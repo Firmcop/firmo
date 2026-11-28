@@ -27,6 +27,8 @@ a{color:#C9A46A}a:hover{color:#E3C48F}
 .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.28em;text-transform:uppercase}
 .serif{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;letter-spacing:-.01em}
 .coll{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:3/4;padding:28px;background:#171512;border:1px solid #2A2722;text-decoration:none;color:#F2EBDF;overflow:hidden;transition:border-color .5s,transform .6s}
+.coll>:not(.coll-bg){position:relative;z-index:1}
+.coll-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .coll:hover{border-color:#C9A46A;color:#F2EBDF;transform:translateY(-6px)}
 .lnk{color:#0D0C0A;text-decoration:none;font-size:12px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;border-bottom:1px solid #7A5C2A;padding:12px 0 4px;display:inline-block}
 .lnk:hover{color:#7A5C2A}
@@ -52,33 +54,7 @@ a{color:#C9A46A}a:hover{color:#E3C48F}
 
 <section aria-label="Introduction" style="position:relative;min-height:820px;overflow:hidden;display:flex;flex-direction:column">
 <div aria-hidden="true" style="position:absolute;inset:0;overflow:hidden">
-<svg class="kb" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
-<defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B0F1C"></stop><stop offset=".55" stop-color="#2A2134"></stop><stop offset="1" stop-color="#9A6247"></stop></linearGradient>
-<radialGradient id="warm" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F2C27B" stop-opacity=".45"></stop><stop offset="1" stop-color="#F2C27B" stop-opacity="0"></stop></radialGradient>
-<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#0D0C0A" stop-opacity="0"></stop><stop offset="1" stop-color="#0D0C0A" stop-opacity=".95"></stop></linearGradient>
-</defs>
-<rect width="1600" height="900" fill="url(#sky)"></rect>
-<g fill="#F2EBDF" opacity=".7"><circle cx="120" cy="80" r="1.4"></circle><circle cx="260" cy="150" r="1"></circle><circle cx="410" cy="60" r="1.6"></circle><circle cx="560" cy="130" r="1"></circle><circle cx="690" cy="40" r="1.2"></circle><circle cx="820" cy="110" r="1.5"></circle><circle cx="960" cy="70" r="1"></circle><circle cx="1090" cy="150" r="1.3"></circle><circle cx="1440" cy="90" r="1.2"></circle><circle cx="1530" cy="200" r="1"></circle><circle cx="340" cy="230" r="1"></circle><circle cx="1000" cy="230" r="1"></circle><circle cx="1380" cy="260" r="1.1"></circle></g>
-<circle cx="1250" cy="190" r="26" fill="#EFE3CC" opacity=".9"></circle>
-<circle cx="1250" cy="190" r="70" fill="#EFE3CC" opacity=".06"></circle>
-<path d="M0 560 C180 500 320 520 470 490 C640 455 760 500 930 470 C1110 440 1260 470 1420 450 C1500 440 1560 446 1600 450 V900 H0 Z" fill="#3A2D3A" opacity=".85"></path>
-<g class="mist"><ellipse cx="800" cy="560" rx="900" ry="34" fill="#D9C2AE" opacity=".09"></ellipse></g>
-<path d="M0 630 C200 590 360 610 520 585 C700 556 860 590 1020 575 C1200 560 1380 590 1600 560 V900 H0 Z" fill="#1E1820"></path>
-<ellipse cx="1080" cy="600" rx="260" ry="120" fill="url(#warm)" class="glow"></ellipse>
-<ellipse cx="860" cy="620" rx="200" ry="90" fill="url(#warm)" class="glow"></ellipse>
-<polygon points="975,640 1080,440 1185,640" fill="#0F0D10"></polygon>
-<polygon class="glow" points="1018,640 1080,520 1142,640" fill="#F2C27B"></polygon>
-<path d="M1080 520 V640 M1049 580 V640 M1111 580 V640 M1040 600 H1120" stroke="#0F0D10" stroke-width="3" fill="none"></path>
-<rect x="730" y="586" width="250" height="56" fill="#121014"></rect>
-<rect x="722" y="580" width="266" height="7" fill="#0A090B"></rect>
-<rect class="glow" x="770" y="600" width="64" height="28" fill="#F2C27B"></rect>
-<rect class="glow" x="852" y="600" width="64" height="28" fill="#E9B46A"></rect>
-<rect x="700" y="642" width="320" height="7" fill="#1A1512"></rect>
-<path d="M0 690 C220 650 420 672 640 650 C860 630 1060 660 1260 645 C1420 634 1520 640 1600 636 V900 H0 Z" fill="#0D0B0D"></path>
-<g fill="#0A090A"><polygon points="140,690 170,560 200,690"></polygon><polygon points="190,700 226,540 262,700"></polygon><polygon points="1380,650 1410,520 1440,650"></polygon><polygon points="1430,660 1470,500 1510,660"></polygon><polygon points="560,665 584,575 608,665"></polygon></g>
-<rect width="1600" height="900" fill="url(#fade)"></rect>
-</svg>
+<img class="kb" src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/home-hero-mx0svtlv.jpg" alt="" fetchpriority="high" style="width:100%;height:100%;object-fit:cover;display:block"><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,12,10,.35) 0%,rgba(13,12,10,.05) 35%,rgba(13,12,10,.55) 70%,#0D0C0A 100%)"></div>
 </div>
 
 <header style="position:relative;z-index:2">
@@ -143,25 +119,25 @@ a{color:#C9A46A}a:hover{color:#E3C48F}
 </div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px">
 <a class="coll" href="collection.html">
-<svg viewBox="0 0 200 140" aria-hidden="true" style="position:absolute;top:22%;left:12%;width:76%"><rect x="12" y="50" width="176" height="62" fill="none" stroke="#C9A46A" stroke-width="1.2"></rect><path d="M30 54 V108 M44 54 V108 M156 54 V108 M170 54 V108" stroke="#C9A46A" stroke-width=".6"></path><rect x="66" y="64" width="68" height="32" fill="#C9A46A" opacity=".18" stroke="#C9A46A" stroke-width="1"></rect><line x1="0" y1="118" x2="200" y2="118" stroke="#3A352D" stroke-width="1"></line></svg>
+<img class="coll-bg" src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/home-coll-container-mx0svt6f.jpg" alt="" loading="lazy"><span class="coll-bg" aria-hidden="true" style="background:linear-gradient(180deg,rgba(13,12,10,0) 35%,rgba(13,12,10,.9) 100%)"></span>
 <span class="eyebrow" style="color:#C9A46A;font-size:10px">01</span>
 <h3 class="serif" style="margin:10px 0 8px;font-size:36px;font-weight:400;line-height:1">Container<br>Residences</h3>
 <span style="font-size:14px;color:#A89E8E;line-height:1.6">Steel-framed homes, joined or stacked.</span>
 </a>
 <a class="coll" href="collection.html">
-<svg viewBox="0 0 200 140" aria-hidden="true" style="position:absolute;top:16%;left:12%;width:76%"><polygon points="40,118 100,14 160,118" fill="none" stroke="#C9A46A" stroke-width="1.2" stroke-linejoin="round"></polygon><polygon points="66,118 100,60 134,118" fill="#C9A46A" opacity=".18" stroke="#C9A46A" stroke-width="1"></polygon><line x1="100" y1="60" x2="100" y2="118" stroke="#C9A46A" stroke-width=".6"></line><line x1="0" y1="118" x2="200" y2="118" stroke="#3A352D" stroke-width="1"></line></svg>
+<img class="coll-bg" src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/home-coll-aframe-mx0svt03.jpg" alt="" loading="lazy"><span class="coll-bg" aria-hidden="true" style="background:linear-gradient(180deg,rgba(13,12,10,0) 35%,rgba(13,12,10,.9) 100%)"></span>
 <span class="eyebrow" style="color:#C9A46A;font-size:10px">02</span>
 <h3 class="serif" style="margin:10px 0 8px;font-size:36px;font-weight:400;line-height:1">A-Frame<br>Retreats</h3>
 <span style="font-size:14px;color:#A89E8E;line-height:1.6">Glazed gables for highland and forest plots.</span>
 </a>
 <a class="coll" href="collection.html">
-<svg viewBox="0 0 200 140" aria-hidden="true" style="position:absolute;top:20%;left:12%;width:76%"><path d="M16 60 L100 22 L184 60" fill="none" stroke="#C9A46A" stroke-width="1.2" stroke-linejoin="round"></path><rect x="30" y="58" width="140" height="60" fill="none" stroke="#C9A46A" stroke-width="1.2"></rect><path d="M30 72 H170 M30 86 H170 M30 100 H170" stroke="#C9A46A" stroke-width=".5" opacity=".7"></path><rect x="52" y="70" width="30" height="24" fill="#C9A46A" opacity=".18" stroke="#C9A46A" stroke-width="1"></rect><line x1="0" y1="118" x2="200" y2="118" stroke="#3A352D" stroke-width="1"></line></svg>
+<img class="coll-bg" src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/home-coll-cabin-mx0svta0.jpg" alt="" loading="lazy"><span class="coll-bg" aria-hidden="true" style="background:linear-gradient(180deg,rgba(13,12,10,0) 35%,rgba(13,12,10,.9) 100%)"></span>
 <span class="eyebrow" style="color:#C9A46A;font-size:10px">03</span>
 <h3 class="serif" style="margin:10px 0 8px;font-size:36px;font-weight:400;line-height:1">Timber<br>Cabins</h3>
 <span style="font-size:14px;color:#A89E8E;line-height:1.6">Warm cypress, deep verandas, quiet rooms.</span>
 </a>
 <a class="coll" href="collection.html">
-<svg viewBox="0 0 200 140" aria-hidden="true" style="position:absolute;top:20%;left:10%;width:80%"><path d="M8 54 L100 32 L192 54 V118 H8 Z" fill="none" stroke="#C9A46A" stroke-width="1.2" stroke-linejoin="round"></path><path d="M54 43 V118 M100 32 V118 M146 43 V118" stroke="#C9A46A" stroke-width=".6"></path><rect x="76" y="76" width="48" height="42" fill="#C9A46A" opacity=".18" stroke="#C9A46A" stroke-width="1"></rect><line x1="0" y1="118" x2="200" y2="118" stroke="#3A352D" stroke-width="1"></line></svg>
+<img class="coll-bg" src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/home-coll-steel-mx0svto8.jpg" alt="" loading="lazy"><span class="coll-bg" aria-hidden="true" style="background:linear-gradient(180deg,rgba(13,12,10,0) 35%,rgba(13,12,10,.9) 100%)"></span>
 <span class="eyebrow" style="color:#C9A46A;font-size:10px">04</span>
 <h3 class="serif" style="margin:10px 0 8px;font-size:36px;font-weight:400;line-height:1">Steel<br>Pavilions</h3>
 <span style="font-size:14px;color:#A89E8E;line-height:1.6">Clear-span halls, showrooms and warehouses.</span>
@@ -173,7 +149,7 @@ a{color:#C9A46A}a:hover{color:#E3C48F}
 <section id="film" aria-labelledby="filmh" style="background:#070605">
 <div style="max-width:1360px;margin:0 auto;padding:110px 32px">
 <div style="position:relative;aspect-ratio:21/9;background:#171512;border:1px solid #2A2722;display:flex;align-items:center;justify-content:center;overflow:hidden">
-<svg viewBox="0 0 1400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%"><rect width="1400" height="600" fill="#14110F"></rect><path d="M0 420 C300 380 520 400 760 370 C1000 340 1200 380 1400 360 V600 H0 Z" fill="#1D1915"></path><rect x="560" y="300" width="300" height="70" fill="#0E0C0A"></rect><rect x="600" y="318" width="70" height="34" fill="#C9A46A" opacity=".55"></rect><rect x="690" y="318" width="70" height="34" fill="#C9A46A" opacity=".4"></rect></svg>
+<img src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/home-film-mx0svtjm.jpg" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div style="position:absolute;inset:0;background:rgba(7,6,5,.45)"></div>
 <div style="position:relative;text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px">
 <a href="#film" aria-label="Play the brand film" style="width:92px;height:92px;border-radius:50%;border:1px solid #C9A46A;display:flex;align-items:center;justify-content:center;color:#C9A46A"><svg width="22" height="22" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5 L12 7 L3 12.5 Z" fill="currentColor"></path></svg></a>
 <h2 id="filmh" class="serif" style="margin:0;font-size:clamp(32px,4vw,56px);font-weight:400;font-style:italic">From steel to sanctuary</h2>
@@ -269,12 +245,12 @@ a{color:#C9A46A}a:hover{color:#E3C48F}
 <a class="lnk-l" href="atelier.html">Shop the atelier</a>
 </div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px">
-<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background-color:#A9744A;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 22px)"></span><span class="serif" style="font-size:22px">Cypress shiplap</span></a>
-<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background-color:#3A3D3F;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.3) 0 2px,transparent 2px 64px)"></span><span class="serif" style="font-size:22px">Fibre cement</span></a>
-<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background-color:#9C7246;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 26px)"></span><span class="serif" style="font-size:22px">Engineered oak</span></a>
-<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background-color:#7D8F74;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 3px,transparent 3px 14px)"></span><span class="serif" style="font-size:22px">Profiled steel</span></a>
-<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background-color:#B9CCD5;background-image:linear-gradient(90deg,transparent 48%,#2A2722 48% 52%,transparent 52%)"></span><span class="serif" style="font-size:22px">Double glazing</span></a>
-<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background-color:#6E3F22;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 40px)"></span><span class="serif" style="font-size:22px">Mahogany doors</span></a>
+<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background:#A9744A url(https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/atelier-cypress-mx0svtdz.jpg) center/cover"></span><span class="serif" style="font-size:22px">Cypress shiplap</span></a>
+<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background:#3A3D3F url(https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/atelier-fibre-cement-mx0svt25.jpg) center/cover"></span><span class="serif" style="font-size:22px">Fibre cement</span></a>
+<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background:#9C7246 url(https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/atelier-oak-mx0svt3t.jpg) center/cover"></span><span class="serif" style="font-size:22px">Engineered oak</span></a>
+<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background:#7D8F74 url(https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/atelier-steel-mx0svth1.jpg) center/cover"></span><span class="serif" style="font-size:22px">Profiled steel</span></a>
+<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background:#B9CCD5 url(https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/atelier-glazing-mx0svso0.jpg) center/cover"></span><span class="serif" style="font-size:22px">Double glazing</span></a>
+<a href="atelier.html" style="text-decoration:none;color:#F2EBDF;display:flex;flex-direction:column;gap:12px"><span style="aspect-ratio:1;background:#6E3F22 url(https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/atelier-mahogany-mx0svta1.jpg) center/cover"></span><span class="serif" style="font-size:22px">Mahogany doors</span></a>
 </div>
 </div>
 </section>
