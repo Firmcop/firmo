@@ -191,7 +191,7 @@
   };
 
   // ---------- profile links and sharing ----------
-  S.SOCIAL = [['social_facebook', 'Facebook'], ['social_instagram', 'Instagram'], ['social_tiktok', 'TikTok'], ['social_linkedin', 'LinkedIn'], ['social_youtube', 'YouTube'], ['google_business_url', 'Google']];
+  S.SOCIAL = [['social_facebook', 'Facebook'], ['social_instagram', 'Instagram'], ['social_tiktok', 'TikTok'], ['social_linkedin', 'LinkedIn'], ['social_youtube', 'YouTube'], ['social_pinterest', 'Pinterest'], ['google_business_url', 'Google']];
   S.socials = (st) => S.SOCIAL.map(([k, label]) => ({ k, label, url: String((st || {})[k] || '').trim() })).filter((x) => /^https:\/\/[^\s"'<>]+$/.test(x.url));
   const tag = (u, src) => u + (u.includes('?') ? '&' : '?') + 'utm_source=' + src + '&utm_medium=share';
   S.shareBar = (url, title) => {

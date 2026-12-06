@@ -47,5 +47,5 @@ update public.leads set channel = public.lead_channel_guess(context, page) where
 insert into public.site_settings(key, label, value) values
   ('social_facebook', 'Facebook page link', ''), ('social_instagram', 'Instagram profile link', ''),
   ('social_tiktok', 'TikTok profile link', ''), ('social_linkedin', 'LinkedIn page link', ''),
-  ('social_youtube', 'YouTube channel link', ''), ('google_business_url', 'Google Business Profile link', '')
+  ('social_youtube', 'YouTube channel link', ''), ('social_pinterest', 'Pinterest profile link', ''), ('google_business_url', 'Google Business Profile link', '')
 on conflict (key) do nothing;
