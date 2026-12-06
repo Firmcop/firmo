@@ -82,6 +82,7 @@ begin
   perform public.social_kick();
   return jsonb_build_object('queued', n);
 end $$;
+revoke all on function public.social_approve(uuid, timestamptz) from public, anon;
 grant execute on function public.social_approve(uuid, timestamptz) to authenticated;
 
 -- take back an approval before it goes out (channels already handed to Buffer or published are not touched)
@@ -96,6 +97,7 @@ begin
     where id = _post and not exists (select 1 from public.social_targets where post_id = _post and status in ('handed_off', 'published', 'sending'));
   return jsonb_build_object('returned', n);
 end $$;
+revoke all on function public.social_unapprove(uuid) from public, anon;
 grant execute on function public.social_unapprove(uuid) to authenticated;
 
 -- a project going live becomes a draft post (photos and link filled in; captions are written in admin)

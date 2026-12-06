@@ -81,7 +81,13 @@ LEAD_CTX = ("<dt>Message</dt><dd>${esc(r.message || '')}</dd>"
             " + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>")
 LEAD_CHANNELS = ("const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['pinterest', 'Pinterest'], ['phone', 'Phone call'], ['walk_in', 'Walk-in or yard visit'], ['referral', 'Referral'], ['website', 'Website'], ['google', 'Google'], ['linkedin', 'LinkedIn'], ['youtube', 'YouTube'], ['email', 'Email'], ['other', 'Other']];\n"
                  "const LEAD_KINDS = ['quote', 'visit', ")
-patch('admin.html', [("const LEAD_KINDS = ['visit', ", "const LEAD_KINDS = ['quote', 'visit', "),
+SOCIAL_JS = '// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(HERE, 'admin-social.js'), encoding='utf-8').read() + '\n// <<< social'
+_ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
+_at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
+if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
+patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', 'leads_new'], ['social', 'Social'], "),
+                     ("\n})();\n</script>", "\n" + SOCIAL_JS + "\n})();\n</script>"),
+                     ("const LEAD_KINDS = ['visit', ", "const LEAD_KINDS = ['quote', 'visit', "),
                      ("const LEAD_KINDS = ['quote', 'visit', ", LEAD_CHANNELS),
                      ("fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, ", "fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, { k: 'channel', label: 'Where from', type: 'select', options: LEAD_CHANNELS }, "),
                      ("{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) },", "{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) }, { k: 'channel', label: 'From', fmt: (v) => esc(String(v || '').replace('_', ' ')) },"),
