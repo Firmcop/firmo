@@ -93,9 +93,9 @@
     if (st.size) act.push(['size', SIZES.find((s) => s[0] === st.size)[1]]); if (st.beds) act.push(['beds', 'Bedrooms: ' + BEDS.find((s) => s[0] === st.beds)[1]]);
     if (st.q) act.push(['q', '“' + st.q + '”']);
     $('#active').innerHTML = act.length ? act.map(([k, l]) => `<button type="button" data-clear="${k}" aria-label="Remove filter ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('') + '<button type="button" data-clear="all">Clear all</button>' : '<span>Showing all designs</span>';
-    $('#count').textContent = list.length + (list.length === 1 ? ' design' : ' designs');
+    $('#count').textContent = list.length + (list.length === 1 ? ' design' : ' designs') + (st.size || st.beds ? ' with a confirmed plan' : '');
     $('#list').innerHTML = list.length ? list.map((d, i) => S.designCard(d, { eager: i < 3 })).join('')
-      : `<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px;font-size:17px;color:var(--ink)">No designs match all of these filters.</p><p style="margin:0 0 16px">Remove a filter, or tell us what you need and we will design it.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn line" type="button" data-clear="all">Clear filters</button><a class="btn" href="/quote">Get a Quote</a></div></div>`;
+      : `<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px;font-size:17px;color:var(--ink)">No designs match all of these filters.</p>${st.size || st.beds ? '<p style="margin:0 0 12px">Floor area and bedroom filters only cover designs with a confirmed plan. Many more can be sized to your needs.</p>' : ''}<p style="margin:0 0 16px">Remove a filter, or tell us what you need and we will design it.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn line" type="button" data-clear="all">Clear filters</button><a class="btn" href="/quote">Get a Quote</a></div></div>`;
     sync();
   }
   document.addEventListener('click', (e) => {

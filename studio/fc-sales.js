@@ -87,7 +87,9 @@
     const rankImg = (u) => (S.isAI(u) ? 1 : 0) + (/unsplash\.com/.test(u) ? 2 : 0);
     const ext = imgs.filter((u) => S.imgKind(u) === 'exterior').sort((a, b) => rankImg(a) - rankImg(b)), int = imgs.filter((u) => S.imgKind(u) === 'interior'), plan = imgs.filter((u) => S.imgKind(u) === 'plan');
     return Object.assign({}, p, { cat, catSlug: cat ? cat.slug : '', root: root ? root.slug : '', use: S.useOf(cat ? cat.slug : ''),
-      imgs, ext, int, plan, cover: ext[0] || imgs[0] || '', facts: S.factsFor(pkg, p.design_slug) });
+      imgs, ext, int, plan, cover: ext[0] || imgs[0] || '',
+      // only the drawn 3D designs have a layout of their own; imported products point at stand-in layouts, so their sizes would be wrong
+      facts: p.kind === 'design' ? S.factsFor(pkg, p.design_slug) : null });
   };
 
   // ---------- projects: completed work, kept apart from concepts ----------
