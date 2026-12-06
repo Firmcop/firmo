@@ -1,0 +1,67 @@
+// Server-rendered design and project pages: /designs/<slug> and /projects/<slug>.
+// Each one is design.html or project.html with its own title, description, canonical link, share image and
+// structured data written in, so search engines and WhatsApp previews see the right page.
+const L = require('./_lib.js');
+const enc = encodeURIComponent;
+const BUILDING = { building: 1, design: 1 };
+// a real Firmcop build (Nyahururu container office): the default share image
+const HERO = L.CFG.url + '/storage/v1/object/public/media/imported/mvkwsqst-3ojd-1788288139516-mdr9y8ddmc.webp';
+const STATIC = {
+  home: { tpl: 'home.html', path: '/' }, designs: { tpl: 'designs.html', path: '/designs' }, projects: { tpl: 'projects.html', path: '/projects' },
+  quote: { tpl: 'quote.html', path: '/quote' }, 'how-we-build': { tpl: 'how-we-build.html', path: '/how-we-build' }, solutions: { tpl: 'solutions.html', path: '/solutions' },
+};
+const realExt = (imgs) => (imgs || []).filter((u) => u && !/-(plan|inside)\.(jpe?g|png|webp)/i.test(u)).sort((a, b) => (/ai-photos|unsplash/.test(a) ? 1 : 0) - (/ai-photos|unsplash/.test(b) ? 1 : 0));
+
+module.exports = async (req, res) => {
+  const u = new URL(req.url, 'http://x'), q = u.searchParams;
+  const kind = q.get('kind'), slug = (q.get('slug') || '').trim();
+  try {
+    const set = await L.settings(), s = L.site(req, set);
+    if (kind === 'static') { // home, catalogue and info pages: same template, server-written canonical and robots
+      const pg = STATIC[slug]; if (!pg) return L.notFound(res, s);
+      const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(pg.path)).catch(() => []))[0] || {};
+      const tpl = L.read(pg.tpl), t = (tpl.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || 'Firmcop';
+      const d = (tpl.match(/<meta name="description" content="([^"]*)"/i) || [])[1] || '';
+      const un = (x) => x.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+      const noindex = !s.index || !!ov.noindex || !!pg.noindex;
+      return L.send(res, 200, L.render(tpl, { canonical: ov.canonical_url || s.base + pg.path, noindex, title: ov.title || un(t), description: ov.description || un(d),
+        image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(HERO, 1200), jsonld: pg.path === '/' ? [L.ORG(s)] : [L.crumbs(s, [['Home', '/'], [un(t).split(' · ')[0], pg.path]])] }), { noindex });
+    }
+    const path = kind === 'design' ? '/designs/' + slug : kind === 'project' ? '/projects/' + slug : null;
+    if (!path || !slug) return L.notFound(res, s);
+    const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(path)).catch(() => []))[0] || {};
+    const base = { canonical: ov.canonical_url || s.base + path, noindex: !s.index || !!ov.noindex };
+    const done = (tpl, m) => L.send(res, 200, L.render(L.read(tpl), Object.assign({}, base, m, {
+      title: ov.title || m.title, ogTitle: ov.title || m.ogTitle || m.title, description: ov.description || m.description,
+      image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : m.image, jsonld: ov.json_ld ? (m.jsonld || []).concat([ov.json_ld]) : m.jsonld,
+    })), { noindex: base.noindex });
+
+    if (kind === 'design') {
+      const p = (await L.rest('catalog_products?select=slug,name,kind,summary,description,seo_title,seo_description,cover_url,images,updated_at,category:catalog_categories(slug,name)&published=eq.true&slug=eq.' + enc(slug)))[0];
+      if (!p) return L.notFound(res, s);
+      if (!BUILDING[p.kind]) { res.statusCode = 301; res.setHeader('Location', '/atelier/' + enc(slug)); return res.end(); }
+      const desc = p.seo_description || L.clip((p.summary || L.text(p.description) || p.name) + ' Designed and built by Firmcop in Kenya. Request a project estimate.', 158);
+      const image = L.img(realExt([p.cover_url].concat(p.images || []))[0] || p.cover_url, 1200);
+      return done('design.html', {
+        title: p.seo_title || `${p.name} · ${p.category ? p.category.name + ' · ' : ''}Designs · Firmcop`, ogTitle: p.seo_title || p.name, description: desc, image, type: 'product',
+        route: { kind: 'design', slug: p.slug },
+        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: image ? [image] : undefined, brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category ? p.category.name : undefined, url: s.base + path },
+          L.crumbs(s, [['Home', '/'], ['Designs', '/designs'], [p.name, path]])],
+      });
+    }
+    const w = (await L.rest('works?select=slug,title,type,location,brief,story,outcome,seo_title,seo_description,images,updated_at,created_at&published=eq.true&slug=eq.' + enc(slug)))[0];
+    if (!w) return L.notFound(res, s);
+    const concept = /^concept-/.test(w.slug) || /concept/i.test(w.title || '');
+    const title = String(w.title || '').replace(/\s*·\s*Concept$/i, '').replace(/(\d)\s*FT\b/g, '$1 ft');
+    const desc = w.seo_description || L.clip(w.brief || L.text(w.story) || `${title}: ${concept ? 'a Firmcop concept design' : 'a project built by Firmcop'}${w.location ? ' in ' + w.location : ''}.`, 158);
+    const image = L.img((w.images || [])[0], 1200);
+    return done('project.html', {
+      title: w.seo_title || `${title}${w.location ? ', ' + w.location : ''} · Projects · Firmcop`, ogTitle: w.seo_title || title, description: desc, image, type: 'article',
+      route: { kind: 'project', slug: w.slug },
+      jsonld: [{ '@context': 'https://schema.org', '@type': 'CreativeWork', name: title, description: desc, image: image || undefined, locationCreated: w.location ? { '@type': 'Place', name: w.location } : undefined, creator: { '@type': 'Organization', name: 'Firmcop' }, url: s.base + path },
+        L.crumbs(s, [['Home', '/'], ['Projects', '/projects'], [title, path]])],
+    });
+  } catch (e) {
+    return L.send(res, 500, L.read('404.html'), { noindex: true, cache: 'no-store' });
+  }
+};

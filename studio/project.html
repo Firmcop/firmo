@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project · Firmcop</title>
+<meta name="description" content="A modular building designed and built by Firmcop in Kenya.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="fc-pages.css">
+<link rel="stylesheet" href="fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.ptop{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:44px;padding:24px 0 40px;align-items:start}
+@media (max-width:960px){.ptop{grid-template-columns:1fr;gap:24px;padding-top:14px}}
+.pg .main{position:relative;aspect-ratio:4/3;background:#ECEAE6;border-radius:4px;overflow:hidden}
+.pg .main img{width:100%;height:100%;object-fit:cover}
+.pg .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pg .thumbs button{width:88px;height:66px;border:2px solid transparent;border-radius:3px;padding:0;background:#ECEAE6 center/cover no-repeat;cursor:pointer}
+.pg .thumbs button[aria-pressed=true]{border-color:var(--ink)}
+.pinfo h1{font-family:var(--display);font-weight:500;font-size:clamp(38px,4.4vw,58px);line-height:1;margin:8px 0 14px}
+.pinfo .lede{font-size:17px;color:#3B3936;margin:0 0 18px}
+.kf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:0 0 22px}
+.kf div{background:#fff;padding:14px 16px}
+.kf dt{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.kf dd{margin:4px 0 0;font-size:17px;font-weight:600}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.ctas .btn{min-height:52px;padding:0 24px;font-size:16px}
+.story{max-width:780px}
+.story p{font-size:17px;color:#3B3936}
+.concept-note{background:#FFF3EA;border-left:3px solid var(--orange);padding:12px 14px;font-size:15px;margin:0 0 18px;border-radius:2px}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main class="wrap" id="main" tabindex="-1">
+  <div id="page"><div class="ptop"><div class="skel" style="aspect-ratio:4/3"></div><div><div class="skel" style="height:44px;width:70%"></div><div class="skel" style="height:160px;margin-top:18px"></div></div></div></div>
+</main>
+<script src="ds-config.js"></script>
+<script src="fc-site.js"></script>
+<script src="fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s), esc = FC.esc, S = FC.S;
+  FC.header($('#fc-head'), 'projects');
+  const slug = FC.routeSlug('p');
+  const fail = (m) => { $('#page').innerHTML = `<div class="empty" style="margin:48px 0">${m} <a class="txtlink" href="/projects">See all projects</a> or <a class="txtlink" href="/quote">ask for a quote</a>.</div>`; };
+  if (!slug) return fail('No project chosen.');
+  const paras = (t) => String(t || '').split(/\n{2,}/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join('');
+
+  S.projects().then((ws) => {
+    const w = ws.find((x) => x.slug === slug);
+    if (!w) return fail('That project is not listed any more.');
+    render(w, ws);
+  }).catch(() => fail('This page could not load just now. Please refresh.'));
+
+  function render(w, ws) {
+    const imgs = (w.images || []).filter(Boolean), use = S.USES.find((u) => u.key === w.use);
+    const label = w.concept ? 'Concept · render' : 'Photo';
+    const kf = [];
+    kf.push(['Status', w.concept ? 'Concept design' : 'Completed']);
+    if (w.location) kf.push(['Location', w.location]);
+    if (w.type) kf.push(['Type', w.type]);
+    if (use) kf.push(['Category', use.label]);
+    document.title = w.name + (w.location ? ', ' + w.location : '') + ' · Projects · Firmcop';
+    $('#page').innerHTML = `
+      <nav class="crumbs" aria-label="Breadcrumb" style="margin-top:22px"><a href="/">Home</a><span aria-hidden="true">›</span><a href="/projects">Projects</a><span aria-hidden="true">›</span><span aria-current="page">${esc(w.name)}</span></nav>
+      <div class="ptop">
+        <div class="pg"><div class="main" id="pmain">${imgs.length ? S.pic(imgs[0], 1100, w.name + ', image 1 of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true }) : '<span class="noimg"></span>'}<span class="badge${w.concept ? '' : ' real'}">${esc(label)}</span></div>
+          ${imgs.length > 1 ? `<div class="thumbs" role="group" aria-label="Project images">${imgs.map((u, i) => `<button type="button" aria-pressed="${i === 0}" data-i="${i}" aria-label="Show image ${i + 1} of ${imgs.length}" style="background-image:url('${esc(FC.img(u, 200))}')"></button>`).join('')}</div>` : ''}
+        </div>
+        <div class="pinfo">
+          <p class="eyebrow">${w.concept ? 'Concept' : 'Completed project'}${w.location ? ' · ' + esc(w.location) : ''}</p>
+          <h1>${esc(w.name)}</h1>
+          ${w.concept ? '<p class="concept-note">This is a concept design shown as 3D renders. It has not been built yet.</p>' : ''}
+          ${w.brief ? `<p class="lede">${esc(w.brief)}</p>` : ''}
+          <dl class="kf">${kf.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+          <div class="ctas"><a class="btn" href="${S.quoteUrl({ project: w.slug })}">Quote a Similar Project</a><a class="btn line" href="${S.designsUrl({ use: w.use })}">Browse ${esc(use ? use.label : 'designs')}</a></div>
+          <p style="margin:14px 0 0;font-size:15px">Want to talk first? <a class="txtlink" href="#" data-fc-wa>WhatsApp us about this project</a></p>
+        </div>
+      </div>
+      ${w.story || w.outcome ? `<section class="sx tight story" style="border-top:1px solid var(--line)" aria-labelledby="st-h"><h2 id="st-h" class="big" style="font-size:clamp(28px,3vw,40px);margin:0 0 14px">${w.concept ? 'About this concept' : 'The project'}</h2>${paras(w.story)}${w.outcome ? `<h3 style="font-family:var(--display);font-size:26px;margin:22px 0 8px">Outcome</h3>${paras(w.outcome)}` : ''}</section>` : ''}
+      <div id="rel"></div>`;
+    $('#page').querySelectorAll('.thumbs button').forEach((b, _, all) => b.onclick = () => {
+      const i = +b.dataset.i;
+      $('#pmain img').outerHTML = S.pic(imgs[i], 1100, w.name + ', image ' + (i + 1) + ' of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true });
+      all.forEach((x) => x.setAttribute('aria-pressed', x === b));
+    });
+    S.designs().then((ds) => {
+      const linked = ds.filter((d) => (w.design_slug && d.design_slug === w.design_slug) || (w.product_slugs || []).includes(d.slug));
+      const more = linked.length ? linked : ds.filter((d) => d.use === w.use).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0)).slice(0, 3);
+      const others = ws.filter((x) => x.slug !== w.slug && !x.concept).slice(0, 3);
+      let h = '';
+      if (more.length) h += `<section class="sx tight" style="padding-top:0"><div class="headrow" style="margin-bottom:22px"><h2 class="big" style="font-size:clamp(28px,3vw,40px);margin:0">${linked.length ? 'The design behind it' : 'Designs for a similar build'}</h2><a class="btn line" href="${S.designsUrl({ use: w.use })}">See all</a></div><div class="dgrid">${more.map((d) => S.designCard(d)).join('')}</div></section>`;
+      if (others.length) h += `<section class="sx tight" style="padding-top:0"><h2 class="big" style="font-size:clamp(28px,3vw,40px);margin:0 0 22px">More completed projects</h2><div class="dgrid">${others.map(S.projectCard).join('')}</div></section>`;
+      $('#rel').innerHTML = h;
+    }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

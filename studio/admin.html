@@ -338,7 +338,7 @@ function contactTools(r) {
 }
 
 // ---------- views ----------
-const LEAD_KINDS = ['visit', 'survey', 'feasibility', 'delivery_quote', 'reservation', 'waitlist', 'info_pack', 'contact', 'callback', 'other'];
+const LEAD_KINDS = ['quote', 'visit', 'survey', 'feasibility', 'delivery_quote', 'reservation', 'waitlist', 'info_pack', 'contact', 'callback', 'other'];
 const VIEWS = {};
 
 VIEWS.dashboard = async (m) => {
@@ -373,7 +373,7 @@ VIEWS.leads = (m) => listView(m, {
     const ev = await api('lead_events?lead_id=eq.' + r.id + '&order=created_at.asc');
     const ctx = r.context && Object.keys(r.context).length ? r.context : null;
     d.el.innerHTML = `${contactTools(r)}
-      <section class="card"><dl class="kv"><dt>Type</dt><dd>${esc(r.kind.replace('_', ' '))}</dd><dt>Received</dt><dd>${when(r.created_at)} · from ${esc(r.page || 'website')}</dd><dt>Phone</dt><dd>${esc(r.phone || '')}</dd><dt>Email</dt><dd>${esc(r.email || '')}</dd><dt>Preferred date</dt><dd>${day(r.preferred_date)}</dd><dt>Message</dt><dd>${esc(r.message || '')}</dd></dl>
+      <section class="card"><dl class="kv"><dt>Type</dt><dd>${esc(r.kind.replace('_', ' '))}</dd><dt>Received</dt><dd>${when(r.created_at)} · from ${esc(r.page || 'website')}</dd><dt>Phone</dt><dd>${esc(r.phone || '')}</dd><dt>Email</dt><dd>${esc(r.email || '')}</dd><dt>Preferred date</dt><dd>${day(r.preferred_date)}</dd><dt>Message</dt><dd>${esc(r.message || '')}</dd>${(() => { const c = r.context || {}; const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : ''; const ref = c.ref_slug ? `<a href="/${c.source === 'project' ? 'projects' : 'designs'}/${encodeURIComponent(c.ref_slug)}" target="_blank" rel="noopener">${esc(c.ref_name || c.ref_slug)}</a>` : ''; return row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref) + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>
       ${ctx ? `<h3 style="margin-top:14px">Details from the page</h3><pre class="json">${esc(JSON.stringify(ctx, null, 2))}</pre>` : ''}</section>
       <section class="card"><form class="f" id="lf"><label class="fl">Status<select name="status">${['new', 'contacted', 'qualified', 'won', 'lost', 'closed'].map((s) => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label><span></span>
         <label class="fl wide">Internal notes<textarea name="internal_notes">${esc(r.internal_notes || '')}</textarea></label><div class="wide tools"><button class="btn" type="submit">Save</button></div></form></section>

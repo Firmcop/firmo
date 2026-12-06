@@ -2,7 +2,7 @@
 // (from the SEO redirects table, which staff edit in the admin), everything else gets the 404 page.
 const L = require('./_lib.js');
 // whole families of old addresses that have no one-to-one match
-const PATTERNS = [[/^\/products\/.+/, '/collection'], [/^\/gallery\/.+/, '/works'], [/^\/leasing\/.+/, '/collection?c=container-dry'], [/^\/industries\/.+/, '/collection'], [/^\/blog\/.+/, '/blog']];
+const PATTERNS = [[/^\/products\/.+/, '/designs'], [/^\/gallery\/.+/, '/projects'], [/^\/leasing\/.+/, '/designs?use=offices&type=containers'], [/^\/industries\/.+/, '/solutions'], [/^\/blog\/.+/, '/blog']];
 module.exports = async (req, res) => {
   const u = new URL(req.url, 'http://x');
   // the rewrite passes the original path as ?path=; fall back to the request path itself

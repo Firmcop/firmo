@@ -178,3 +178,7 @@ fp = os.path.join(out, '3d-studio.html'); t = open(fp).read()
 assert '<meta name="fc-footer" content="none">' in t
 open(fp, 'w').write(t.replace('<meta name="fc-footer" content="none">', '<meta name="fc-footer" content="none">\n<meta name="fc-cart" content="none">', 1))
 print('built', len(os.listdir(out)), 'entries in', out)
+# the sales site (home, designs, projects, quote) sits on top: see /site-sales
+_ov = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'site-sales', 'overlay.py')
+if os.path.exists(_ov):
+    import subprocess; subprocess.run([sys.executable, _ov, out], check=True)

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designs · Modular homes, offices, cafés and steel buildings · Firmcop</title>
+<meta name="description" content="Browse Firmcop modular designs by use, size and construction: container homes, cabins, A-frames, site offices, cafés and steel buildings, built in Kenya.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="fc-pages.css">
+<link rel="stylesheet" href="fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.dhero{background:var(--mist);padding:44px 0 34px;border-bottom:1px solid var(--line)}
+.dhero h1{font-family:var(--display);font-weight:500;font-size:clamp(40px,5vw,68px);line-height:1;margin:8px 0 12px}
+.dhero p{color:var(--muted);font-size:17px;margin:0;max-width:640px}
+.bar2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:6px 0 18px}
+.cta-band{margin:56px 0 88px;background:var(--ink);color:#fff;border-radius:4px;padding:32px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.cta-band h2{font-family:var(--display);font-weight:500;font-size:clamp(28px,3vw,40px);margin:6px 0 0}
+.cta-band p{color:#CFCBC4;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<section class="dhero"><div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span><span aria-current="page">Designs</span></nav>
+  <p class="eyebrow">Designs</p>
+  <h1 id="ttl">Find a design for your use, space and budget</h1>
+  <p id="lede">Every design is fabricated in our Nairobi yard and can be changed to suit your plot. Choose by what you need; we pick the right structure.</p>
+</div></section>
+<main class="wrap" id="main" tabindex="-1" style="padding-top:28px">
+  <div class="filters" role="region" aria-label="Filter designs">
+    <div class="frow" role="group" aria-labelledby="l-use"><span class="lab" id="l-use">What for</span><div id="f-use" style="display:contents"></div></div>
+    <div class="frow" role="group" aria-labelledby="l-type"><span class="lab" id="l-type">Built as</span><div id="f-type" style="display:contents"></div></div>
+    <div class="frow" role="group" aria-labelledby="l-size"><span class="lab" id="l-size">Floor area</span><div id="f-size" style="display:contents"></div></div>
+    <div class="frow" role="group" aria-labelledby="l-beds"><span class="lab" id="l-beds">Bedrooms</span><div id="f-beds" style="display:contents"></div></div>
+    <div class="searchbox"><label for="q" class="lab" style="font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);min-width:118px">Search</label><input id="q" type="search" placeholder="e.g. site office, 2 bedroom, café" autocomplete="off"></div>
+  </div>
+  <div class="bar2"><div class="active-f" id="active" aria-label="Active filters"></div><span class="muted" id="count" role="status" aria-live="polite" style="font-size:15px"></span></div>
+  <div class="dgrid" id="list"><div class="skel" style="height:380px"></div><div class="skel" style="height:380px"></div><div class="skel" style="height:380px"></div></div>
+  <section class="cta-band" aria-labelledby="cb-h"><div><p class="eyebrow" style="color:#BDB8B0">Not quite right?</p><h2 id="cb-h">Send a sketch or a brief, or change a design in 3D</h2><p>We design and price custom buildings too.</p></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="/quote">Get a Quote</a><a class="btn onDark" href="/3d-studio">Open the 3D Studio</a></div></section>
+</main>
+<script src="ds-config.js"></script>
+<script src="fc-site.js"></script>
+<script src="fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s), esc = FC.esc, S = FC.S;
+  FC.header($('#fc-head'), 'designs');
+  const SIZES = [['', 'Any size'], ['0-25', 'Under 25 m²'], ['25-50', '25 to 50 m²'], ['50-80', '50 to 80 m²'], ['80-', 'Over 80 m²']];
+  const BEDS = [['', 'Any'], ['0', 'Studio'], ['1', '1'], ['2', '2'], ['3', '3 or more']];
+  const q = new URLSearchParams(location.search);
+  const st = { use: q.get('use') || '', type: q.get('type') || '', size: q.get('size') || '', beds: q.get('beds') || '', q: q.get('q') || '' };
+  let ALL = [];
+
+  function legacy(cats) { // old /collection?c=<category> links
+    const c = q.get('c'); if (!c) return;
+    const cat = cats.find((x) => x.slug === c); if (!cat) return;
+    if (!cat.parent_id) { if (!st.type) st.type = cat.slug; return; }
+    if (!st.use) st.use = S.useOf(cat.slug);
+    let r = cat, n = 0; while (r.parent_id && n++ < 6) r = cats.find((x) => x.id === r.parent_id) || r;
+    if (!st.type && r) st.type = r.slug;
+  }
+  const inBand = (v, band) => { if (!band) return true; if (v == null) return false; const [lo, hi] = band.split('-').map((x) => (x === '' ? null : Number(x))); return (lo == null || v >= lo) && (hi == null || v < hi); };
+  const match = (d, skip) => (skip === 'use' || !st.use || d.use === st.use) && (skip === 'type' || !st.type || d.root === st.type)
+    && (skip === 'size' || inBand(d.facts && d.facts.area, st.size))
+    && (skip === 'beds' || !st.beds || (d.facts && (st.beds === '3' ? d.facts.beds >= 3 : d.facts.beds === Number(st.beds)) && (st.beds !== '0' || d.facts.area)))
+    && (skip === 'q' || !st.q || (d.name + ' ' + (d.summary || '') + ' ' + (d.cat ? d.cat.name : '') + ' ' + S.useLabel(d.use)).toLowerCase().includes(st.q.toLowerCase()));
+  const count = (k, v) => ALL.filter((d) => match(d, k) && (k === 'use' ? (!v || d.use === v) : k === 'type' ? (!v || d.root === v) : k === 'size' ? inBand(d.facts && d.facts.area, v) : true)).length;
+
+  function chips(el, key, opts) {
+    $(el).innerHTML = opts.map(([v, l, sub]) => { const n = key === 'use' || key === 'type' || key === 'size' ? count(key, v) : null;
+      return `<button type="button" class="fchip" aria-pressed="${st[key] === v}" data-k="${key}" data-v="${esc(v)}">${esc(l)}${sub ? ` <small>${esc(sub)}</small>` : ''}${n != null && v ? ` <small>${n}</small>` : ''}</button>`; }).join('');
+  }
+  function sync() {
+    const u = new URLSearchParams(); ['use', 'type', 'size', 'beds', 'q'].forEach((k) => { if (st[k]) u.set(k, st[k]); });
+    history.replaceState(null, '', '/designs' + (u.toString() ? '?' + u : ''));
+  }
+  function draw() {
+    chips('#f-use', 'use', [['', 'All uses']].concat(S.USES.map((u) => [u.key, u.label, u.sector])));
+    chips('#f-type', 'type', [['', 'Any']].concat(S.TYPES.map((t) => [t.key, t.label])));
+    chips('#f-size', 'size', SIZES); chips('#f-beds', 'beds', BEDS);
+    const list = ALL.filter((d) => match(d));
+    const use = S.USES.find((u) => u.key === st.use);
+    $('#ttl').textContent = use ? use.label : 'Find a design for your use, space and budget';
+    $('#lede').textContent = use ? use.blurb + ' Built in our Nairobi yard and installed across Kenya.' : 'Every design is fabricated in our Nairobi yard and can be changed to suit your plot. Choose by what you need; we pick the right structure.';
+    document.title = (use ? use.label + ' · ' : '') + 'Designs · Firmcop';
+    const act = [];
+    if (st.use) act.push(['use', S.useLabel(st.use)]); if (st.type) act.push(['type', S.typeLabel(st.type)]);
+    if (st.size) act.push(['size', SIZES.find((s) => s[0] === st.size)[1]]); if (st.beds) act.push(['beds', 'Bedrooms: ' + BEDS.find((s) => s[0] === st.beds)[1]]);
+    if (st.q) act.push(['q', '“' + st.q + '”']);
+    $('#active').innerHTML = act.length ? act.map(([k, l]) => `<button type="button" data-clear="${k}" aria-label="Remove filter ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('') + '<button type="button" data-clear="all">Clear all</button>' : '<span>Showing all designs</span>';
+    $('#count').textContent = list.length + (list.length === 1 ? ' design' : ' designs') + (st.size || st.beds ? ' with a confirmed plan' : '');
+    $('#list').innerHTML = list.length ? list.map((d, i) => S.designCard(d, { eager: i < 3 })).join('')
+      : `<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px;font-size:17px;color:var(--ink)">No designs match all of these filters.</p>${st.size || st.beds ? '<p style="margin:0 0 12px">Floor area and bedroom filters only cover designs with a confirmed plan. Many more can be sized to your needs.</p>' : ''}<p style="margin:0 0 16px">Remove a filter, or tell us what you need and we will design it.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn line" type="button" data-clear="all">Clear filters</button><a class="btn" href="/quote">Get a Quote</a></div></div>`;
+    sync();
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k],[data-clear]'); if (!b) return;
+    if (b.dataset.clear) { if (b.dataset.clear === 'all') { Object.keys(st).forEach((k) => (st[k] = '')); $('#q').value = ''; } else { st[b.dataset.clear] = ''; if (b.dataset.clear === 'q') $('#q').value = ''; } draw(); return; }
+    const k = b.dataset.k, v = b.dataset.v; st[k] = st[k] === v ? '' : v; draw();
+    const again = document.querySelector(`[data-k="${k}"][data-v="${CSS.escape(v)}"]`); if (again) again.focus();
+  });
+  let t; $('#q').value = st.q; $('#q').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); draw(); }, 200); });
+  Promise.all([FC.cats('collection'), S.designs()]).then(([cats, ds]) => {
+    ALL = ds.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.facts ? 1 : 0) - (a.facts ? 1 : 0) || (a.sort || 0) - (b.sort || 0));
+    legacy(cats); draw();
+  }).catch(() => { $('#list').innerHTML = '<div class="empty" style="grid-column:1/-1">The designs could not load just now. Please refresh, or <a class="txtlink" href="#" data-fc-wa>WhatsApp us</a>.</div>'; });
+})();
+</script>
+</body>
+</html>

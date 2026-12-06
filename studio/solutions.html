@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solutions · Modular homes, offices, cafés and steel buildings · Firmcop</title>
+<meta name="description" content="Modular building solutions from Firmcop in Kenya: homes and cabins, site offices and facilities, cafés and retail, and steel buildings. Designed, fabricated and installed by one team.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="fc-pages.css">
+<link rel="stylesheet" href="fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.dhero{background:var(--mist);padding:44px 0 34px;border-bottom:1px solid var(--line)}
+.dhero h1{font-family:var(--display);font-weight:500;font-size:clamp(40px,5vw,68px);line-height:1;margin:8px 0 12px}
+.dhero p{color:var(--muted);font-size:17px;margin:0;max-width:680px}
+.sol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:36px;padding:40px 0;border-top:1px solid var(--line);align-items:center}
+.sol:nth-child(even) .ph{order:2}
+@media (max-width:860px){.sol{grid-template-columns:1fr;gap:18px}.sol:nth-child(even) .ph{order:0}}
+.sol .ph{position:relative;aspect-ratio:4/3;background:#ECEAE6;border-radius:4px;overflow:hidden}
+.sol .ph img{width:100%;height:100%;object-fit:cover}
+.sol h2{font-family:var(--display);font-size:clamp(32px,3.6vw,48px);font-weight:500;margin:6px 0 10px;line-height:1}
+.sol p{color:#3B3936;font-size:17px;margin:0 0 12px}
+.sol ul{margin:0 0 18px;padding-left:18px;color:#3B3936;display:grid;gap:4px}
+.sol .ctas{display:flex;flex-wrap:wrap;gap:10px}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<section class="dhero"><div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span><span aria-current="page">Solutions</span></nav>
+  <p class="eyebrow">Solutions</p>
+  <h1>Modular buildings for homes and business</h1>
+  <p>Tell us what you need the building for. We choose the right structure (container, timber cabin, A-frame or steel frame), then design, fabricate and install it.</p>
+</div></section>
+<main class="wrap" id="main" tabindex="-1"><div id="sols" style="margin-bottom:60px"></div></main>
+<script src="ds-config.js"></script>
+<script src="fc-site.js"></script>
+<script src="fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const esc = FC.esc, S = FC.S, el = document.querySelector('#sols');
+  FC.header(document.querySelector('#fc-head'), 'solutions');
+  const MORE = {
+    homes: ['Family homes and holiday homes', 'Guest cabins and staff housing', 'A-frames and short-stay retreats', 'Studio, one, two and three bedroom layouts'],
+    offices: ['Site and sales offices', 'Ablution and washroom blocks', 'Clinics, classrooms and storage', 'Site camps and bunkhouses'],
+    retail: ['Container cafés and kitchens', 'Kiosks and pop-up shops', 'Showrooms and retail fronts', 'Fitted counters, serving hatches and signage'],
+    steel: ['Warehouses and workshops', 'Roof trusses and canopies', 'Mezzanines and stairs', 'Water tank stands'],
+  };
+  const draw = (ds, ws) => {
+    el.innerHTML = S.USES.map((u) => {
+      const mine = (ds || []).filter((d) => d.use === u.key), own = (d) => d.cover && !/unsplash\.com/.test(d.cover), pick = mine.find((d) => d.featured && own(d)) || mine.find(own) || mine.find((d) => d.cover);
+      const built = (ws || []).filter((w) => !w.concept && w.use === u.key);
+      return `<section class="sol" aria-labelledby="s-${u.key}" id="${u.key}">
+        <div class="ph">${pick ? S.pic(pick.cover, 900, '', { sizes: '(max-width:860px) 100vw, 46vw' }) + `<span class="badge">${esc(S.imgLabel(pick.cover))}</span>` : ''}</div>
+        <div><p class="eyebrow">${esc(u.sector)}</p><h2 id="s-${u.key}">${esc(u.label)}</h2><p>${esc(u.blurb)}</p>
+          <ul>${MORE[u.key].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          <div class="ctas"><a class="btn" href="${S.designsUrl({ use: u.key })}">See ${mine.length ? mine.length + ' ' : ''}designs</a>${built.length ? `<a class="btn line" href="${S.projectsUrl({ use: u.key })}">Completed projects</a>` : ''}<a class="btn line" href="/quote">Get a Quote</a></div></div></section>`;
+    }).join('');
+  };
+  draw();
+  Promise.all([S.designs().catch(() => []), S.projects().catch(() => [])]).then(([ds, ws]) => draw(ds, ws));
+})();
+</script>
+</body>
+</html>

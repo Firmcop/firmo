@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firmcop · Modular buildings, designed and built in Kenya</title>
+<meta name="description" content="Firmcop designs, fabricates, delivers and installs modular homes, cabins, site offices, cafés and steel buildings across Kenya from our yard in Utawala, Nairobi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://llzifrmwczpejiagqltx.supabase.co">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="fc-pages.css">
+<link rel="stylesheet" href="fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.shero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);min-height:min(78vh,720px);background:var(--ink);color:#fff}
+.shero .txt{padding:clamp(36px,6vw,88px) clamp(20px,5vw,72px);display:flex;flex-direction:column;justify-content:center}
+.shero h1{font-family:var(--display);font-weight:500;font-size:clamp(44px,5.6vw,82px);line-height:.98;margin:12px 0 18px;letter-spacing:-.01em}
+.shero .sub{font-size:18px;color:#D6D2CB;max-width:520px;margin:0 0 28px}
+.shero .ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.shero .ctas .btn{min-height:54px;padding:0 26px;font-size:16px}
+.shero .ph{position:relative;min-height:320px;background:#2A2A2A}
+.shero .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shero .cap{position:absolute;left:16px;bottom:16px;right:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.shero .cap span{background:rgba(28,28,28,.82);color:#fff;font-size:14px;padding:8px 12px;border-radius:3px}
+.shero .cap a{background:#fff;color:var(--ink);font-weight:600;font-size:14px;padding:9px 14px;border-radius:3px;text-decoration:none}
+.shero .cap a:hover{background:var(--orange)}
+.proof{display:flex;flex-wrap:wrap;gap:8px 26px;margin:30px 0 0;padding:0;list-style:none;font-size:14px;color:#BDB8B0}
+.proof li::before{content:'';display:inline-block;width:6px;height:6px;background:var(--orange);margin-right:9px;vertical-align:middle}
+@media (max-width:900px){.shero{grid-template-columns:1fr;min-height:0}.shero .ph{order:-1;aspect-ratio:4/3;min-height:0}}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media (max-width:1000px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.cats{grid-template-columns:1fr}}
+.cat{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .15s}
+.cat:hover{border-color:var(--ink)}
+.cat .ph{aspect-ratio:4/3;background:#ECEAE6;position:relative}
+.cat .ph img{width:100%;height:100%;object-fit:cover}
+.cat .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cat h3{font-family:var(--display);font-size:28px;font-weight:600;margin:0;line-height:1.05}
+.cat p{margin:0;color:var(--muted);font-size:15px;flex:1}
+.cat .go{font-weight:600;font-size:15px;margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;counter-reset:s;margin:0;padding:0;list-style:none}
+@media (max-width:1000px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+.steps li{border-top:2px solid var(--orange);padding-top:14px}
+.steps li::before{counter-increment:s;content:'0' counter(s);font:600 12px var(--mono);letter-spacing:.14em;color:#BDB8B0}
+.steps h3{font-family:var(--display);font-size:25px;font-weight:600;margin:6px 0 6px;color:#fff}
+.steps p{margin:0;color:#CFCBC4;font-size:15px}
+.how2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin:40px 0 0}
+@media (max-width:700px){.how2{grid-template-columns:1fr}}
+.how2 figure{margin:0;position:relative;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:#2A2A2A}
+.how2 img{width:100%;height:100%;object-fit:cover}
+.how2 figcaption{position:absolute;left:12px;bottom:12px;background:rgba(28,28,28,.85);color:#fff;font-size:13px;padding:6px 10px;border-radius:3px}
+.creds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#3A3A3A;border:1px solid #3A3A3A;border-radius:4px;overflow:hidden;margin:40px 0 0}
+@media (max-width:900px){.creds{grid-template-columns:1fr 1fr}}
+.creds div{background:var(--ink);padding:18px}
+.creds dt{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#BDB8B0}
+.creds dd{margin:6px 0 0;font-size:17px;font-weight:600;color:#fff}
+.creds a{color:#fff}
+.enq{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:4px;padding:clamp(24px,4vw,48px)}
+@media (max-width:860px){.enq{grid-template-columns:1fr}}
+.enq ul{margin:14px 0 0;padding-left:18px;color:#3B3936;display:grid;gap:6px}
+.enq .acts{display:grid;gap:10px}
+.enq .acts .btn{min-height:54px;font-size:16px;justify-content:center}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main id="main" tabindex="-1">
+  <section class="shero" aria-labelledby="h1">
+    <div class="txt">
+      <p class="eyebrow" style="color:#BDB8B0">Firmcop · Nairobi, Kenya</p>
+      <h1 id="h1">Modular buildings, designed and built in Kenya.</h1>
+      <p class="sub">Homes, cabins, site offices, cafés and steel buildings. We design, fabricate in our yard, deliver and install, with one team from first sketch to handover.</p>
+      <div class="ctas"><a class="btn" href="/quote">Get a Quote</a><a class="btn onDark" href="/designs">Browse Designs</a></div>
+      <ul class="proof" id="proof"><li>Building since 2016</li><li>Own fabrication yard in Utawala, Nairobi</li><li>Delivered and installed across Kenya</li></ul>
+    </div>
+    <div class="ph">
+      <img src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/render/image/public/media/imported/mvkwsqst-3ojd-1788288139516-mdr9y8ddmc.webp?width=1400&amp;quality=72"
+        srcset="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/render/image/public/media/imported/mvkwsqst-3ojd-1788288139516-mdr9y8ddmc.webp?width=800&amp;quality=72 800w, https://llzifrmwczpejiagqltx.supabase.co/storage/v1/render/image/public/media/imported/mvkwsqst-3ojd-1788288139516-mdr9y8ddmc.webp?width=1400&amp;quality=72 1400w"
+        sizes="(max-width:900px) 100vw, 54vw" alt="A 20 ft container converted by Firmcop into two offices and a washroom, installed in Nyahururu" fetchpriority="high" decoding="async">
+      <div class="cap"><span>Photo · 20 ft container office, Nyahururu</span><a href="/projects/20ft-container-office-2-offices-plus-washroom-restroom">View Project →</a></div>
+    </div>
+  </section>
+
+  <section class="sx" aria-labelledby="h-cats"><div class="wrap">
+    <div class="headrow"><div><p class="eyebrow">What are you building?</p><h2 id="h-cats" class="big">Choose by what you need</h2></div><a class="btn line" href="/designs">All designs</a></div>
+    <div class="cats" id="cats"></div>
+  </div></section>
+
+  <section class="sx mist" aria-labelledby="h-feat"><div class="wrap">
+    <div class="headrow"><div><p class="eyebrow">Featured designs</p><h2 id="h-feat" class="big">Ready to quote, easy to change</h2></div><a class="btn line" href="/designs">See all designs</a></div>
+    <div class="dgrid" id="feat"><div class="skel" style="height:380px"></div><div class="skel" style="height:380px"></div><div class="skel" style="height:380px"></div></div>
+    <p class="formnote" style="margin-top:16px">Design images are 3D renders or AI illustrations, as labelled on each picture. Every estimate is prepared for your site, finishes and delivery distance.</p>
+  </div></section>
+
+  <section class="sx" aria-labelledby="h-proj"><div class="wrap">
+    <div class="headrow"><div><p class="eyebrow">Completed projects</p><h2 id="h-proj" class="big">Built and handed over</h2></div><a class="btn line" href="/projects">All projects</a></div>
+    <div class="dgrid" id="proj"></div>
+  </div></section>
+
+  <section class="sx dark" aria-labelledby="h-how" id="how"><div class="wrap">
+    <div class="headrow"><div><p class="eyebrow" style="color:#BDB8B0">How we build</p><h2 id="h-how" class="big" style="color:#fff">One team, from design to installation</h2></div><a class="btn onDark" href="/how-we-build">How it works</a></div>
+    <ol class="steps">
+      <li><h3>Brief and design</h3><p>Tell us what you need and where. We propose a layout and adjust it with you.</p></li>
+      <li><h3>Estimate and approval</h3><p>You get a written quote covering the building, delivery and site work. We start once you approve.</p></li>
+      <li><h3>Yard fabrication</h3><p>The building is made in our Utawala yard while your site is prepared.</p></li>
+      <li><h3>Delivery</h3><p>We transport the finished modules and arrange offloading at your site.</p></li>
+      <li><h3>Installation</h3><p>We set, connect and finish on site, then hand over.</p></li>
+    </ol>
+    <div class="how2">
+      <figure><img loading="lazy" decoding="async" src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/render/image/public/media/imported/mvkwsrv5-bfn6-1788288141371-d5i9ikmnhla.webp?width=900&amp;quality=72" alt="The Nyahururu container office built by Firmcop"><figcaption>Photo · Nyahururu container office</figcaption></figure>
+      <figure><img loading="lazy" decoding="async" src="https://llzifrmwczpejiagqltx.supabase.co/storage/v1/render/image/public/media/imported/mvmopjhy-txel-1788288144531-fodkzouucob.webp?width=900&amp;quality=72" alt="Another view of the Nyahururu container office"><figcaption>Photo · Nyahururu container office</figcaption></figure>
+    </div>
+    <dl class="creds" id="creds">
+      <div><dt>Established</dt><dd data-k="founded_year">2016</dd></div>
+      <div><dt>Fabrication yard</dt><dd data-k="contact_address">Utawala, Eastern Bypass, Nairobi</dd></div>
+      <div><dt>Phone and WhatsApp</dt><dd><a data-k="contact_phone" href="tel:+254714521170">+254 714 521 170</a></dd></div>
+      <div><dt>Email</dt><dd><a href="mailto:info@firmcop.com">info@firmcop.com</a></dd></div>
+    </dl>
+  </div></section>
+
+  <section class="sx" aria-labelledby="h-enq"><div class="wrap">
+    <div class="enq">
+      <div><p class="eyebrow">Custom enquiry</p><h2 id="h-enq" class="big" style="margin:6px 0 10px">Have something else in mind?</h2>
+        <p style="font-size:17px;color:#3B3936;margin:0">Send us a brief, a sketch or a photo of something you like. We design custom buildings too.</p>
+        <ul><li>Tell us what it is for and roughly how big</li><li>Say which town or county it will go to</li><li>We reply with next steps and an estimate</li></ul></div>
+      <div class="acts"><a class="btn" href="/quote">Start a custom quote</a><a class="btn line" href="#" data-fc-wa>WhatsApp us</a><a class="btn line" href="/3d-studio">Design it in the 3D Studio</a></div>
+    </div>
+  </div></section>
+</main>
+<script src="ds-config.js"></script>
+<script src="fc-site.js"></script>
+<script src="fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s), esc = FC.esc, S = FC.S;
+  FC.header($('#fc-head'), 'home');
+  FC.ready.then((st) => {
+    document.querySelectorAll('#creds [data-k]').forEach((el) => { const v = st[el.dataset.k]; if (!v) return; el.textContent = el.dataset.k === 'contact_address' ? String(v).replace(/,\s*Kenya$/, '') : v; if (el.dataset.k === 'contact_phone') el.href = 'tel:' + String(v).replace(/\s/g, ''); });
+  }).catch(() => {});
+  S.designs().then((ds) => {
+    $('#cats').innerHTML = S.USES.map((u) => {
+      const mine = ds.filter((d) => d.use === u.key), own = (d) => d.cover && !/unsplash\.com/.test(d.cover);
+      const pick = mine.find((d) => d.featured && own(d) && d.facts) || mine.find((d) => own(d)) || mine.find((d) => d.cover);
+      return `<a class="cat" href="${S.designsUrl({ use: u.key })}"><div class="ph">${pick ? S.pic(pick.cover, 560, '', { sizes: '(max-width:560px) 100vw, (max-width:1000px) 50vw, 300px' }) + `<span class="badge">${esc(S.imgLabel(pick.cover))}</span>` : ''}</div>
+        <div class="bd"><span class="use">${esc(u.sector)}</span><h3>${esc(u.label)}</h3><p>${esc(u.blurb)}</p><span class="go">${mine.length ? mine.length + ' designs' : 'See designs'} →</span></div></a>`;
+    }).join('');
+    const own = (d) => d.cover && !/unsplash\.com/.test(d.cover), rank = (d) => (d.featured ? 4 : 0) + (d.facts ? 2 : 0) + (own(d) ? 1 : 0);
+    const feat = ds.filter((d) => d.cover && own(d)).sort((a, b) => rank(b) - rank(a));
+    const seen = {}, pickF = [];
+    for (const d of feat) { if (pickF.length >= 6) break; if ((seen[d.use] || 0) >= 2 && feat.length > 8) continue; seen[d.use] = (seen[d.use] || 0) + 1; pickF.push(d); }
+    $('#feat').innerHTML = pickF.map((d) => S.designCard(d)).join('');
+  }).catch(() => { $('#feat').innerHTML = '<div class="empty" style="grid-column:1/-1">Designs could not load just now. <a class="txtlink" href="/designs">Browse all designs</a>.</div>'; });
+  S.projects().then((ws) => {
+    const done = ws.filter((w) => !w.concept);
+    $('#proj').innerHTML = done.length ? done.slice(0, 3).map(S.projectCard).join('') : '';
+    if (!done.length) $('#proj').closest('section').hidden = true;
+  }).catch(() => { $('#proj').closest('section').hidden = true; });
+})();
+</script>
+</body>
+</html>

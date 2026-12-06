@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Sales-site overlay: puts the Firmcop sales pages on top of a built Studio folder.
+
+Run after build_site.py (it calls this at the end):  python3 site-sales/overlay.py <studio dir>
+Safe to run twice. Every patch must match exactly once (or already be applied), so a changed
+upstream file fails loudly instead of silently shipping a half-patched site.
+"""
+import json, os, re, shutil, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'studio'))
+
+PAGES = ['home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html']
+ASSETS = ['fc-sales.css', 'fc-sales.js']
+for f in PAGES + ASSETS:
+    shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
+os.makedirs(os.path.join(OUT, 'api'), exist_ok=True)
+shutil.copy(os.path.join(HERE, 'api', 'sales-page.js'), os.path.join(OUT, 'api', 'sales-page.js'))
+
+
+def patch(fn, pairs):
+    fp = os.path.join(OUT, fn)
+    t = open(fp, encoding='utf-8').read()
+    for a, b in pairs:
+        if b in t and a not in t:
+            continue  # already applied
+        n = t.count(a)
+        if n != 1:
+            raise SystemExit(f'overlay: {fn}: expected 1 match, found {n}: {a[:70]!r}')
+        t = t.replace(a, b)
+    open(fp, 'w', encoding='utf-8').write(t)
+
+
+# existing pages that use the shared header get the sales header, palette and footer
+for fn in ['atelier.html', 'blog.html', 'invest.html', 'product.html', 'work.html', '404.html', 'collection.html']:
+    patch(fn, [('<link rel="stylesheet" href="fc-pages.css">', '<link rel="stylesheet" href="fc-pages.css">\n<link rel="stylesheet" href="fc-sales.css">'),
+               ('<script src="fc-site.js"></script>', '<script src="fc-site.js"></script>\n<script src="fc-sales.js"></script>')])
+
+# routes
+vp = os.path.join(OUT, 'vercel.json')
+v = json.load(open(vp))
+STATIC = {'/': 'home', '/designs': 'designs', '/projects': 'projects', '/quote': 'quote', '/how-we-build': 'how-we-build', '/solutions': 'solutions'}
+new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} for p, s in STATIC.items()] + [
+    {'source': '/designs/:slug', 'destination': '/api/sales-page?kind=design&slug=:slug'},
+    {'source': '/projects/:slug', 'destination': '/api/sales-page?kind=project&slug=:slug'},
+]
+drop = {'/', '/collection', '/collection/:slug', '/works', '/works/:slug'} | {r['source'] for r in new_rw}
+v['rewrites'] = new_rw + [r for r in v['rewrites'] if r['source'] not in drop]
+new_rd = [
+    ('/Main.dc.html', '/', True), ('/home.html', '/', True),
+    ('/collection', '/designs', True), ('/collection.html', '/designs', True), ('/collection/:slug', '/designs/:slug', True), ('/Catalog.dc.html', '/designs', True),
+    ('/DesignDetail.dc.html', '/designs/design-container-one-bed-40', True), ('/design.html', '/designs', True), ('/product.html', '/designs', False),
+    ('/works', '/projects', True), ('/works/:slug', '/projects/:slug', True), ('/Projects.dc.html', '/projects', True), ('/work.html', '/projects', True),
+    ('/projects.html', '/projects', True), ('/project.html', '/projects', True), ('/designs.html', '/designs', True),
+    ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/solutions.html', '/solutions', True),
+    ('/how', '/how-we-build', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False),
+]
+src = {r[0] for r in new_rd}
+v['redirects'] = [{'source': a, 'destination': b, 'permanent': p} for a, b, p in new_rd] + [r for r in v.get('redirects', []) if r['source'] not in src]
+v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,404}.html'}
+open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
+
+# the sitemap lists the new addresses
+patch('api/sitemap.js', [
+    ("[['/', '1.0'], ['/collection', '0.9'], ['/atelier', '0.8'], ['/works', '0.8'], ['/3d-studio', '0.8'], ['/blog', '0.8'], ['/invest', '0.8']]",
+     "[['/', '1.0'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']]"),
+    ("if ((c.scopes || []).includes('collection')) add('/collection?c=' + encodeURIComponent(c.slug), null, '0.7'); else if",
+     "if ((c.scopes || []).includes('collection')) return; if"),
+    ("prods.forEach((p) => add((BUILDING[p.kind] ? '/collection/' : '/atelier/')", "['homes', 'offices', 'retail', 'steel'].forEach((u) => add('/designs?use=' + u, null, '0.8'));\n  prods.forEach((p) => add((BUILDING[p.kind] ? '/designs/' : '/atelier/')"),
+    ("add('/works/' + encodeURIComponent(w.slug)", "add('/projects/' + encodeURIComponent(w.slug)"),
+])
+# old-site redirects go straight to the new addresses (no double hop)
+patch('api/go.js', [("[/^\\/products\\/.+/, '/collection'], [/^\\/gallery\\/.+/, '/works'], [/^\\/leasing\\/.+/, '/collection?c=container-dry'], [/^\\/industries\\/.+/, '/collection']",
+                     "[/^\\/products\\/.+/, '/designs'], [/^\\/gallery\\/.+/, '/projects'], [/^\\/leasing\\/.+/, '/designs?use=offices&type=containers'], [/^\\/industries\\/.+/, '/solutions']")])
+# admin: quote requests are a lead type, and the lead page shows what the buyer chose
+LEAD_CTX = ("<dt>Message</dt><dd>${esc(r.message || '')}</dd>"
+            "${(() => { const c = r.context || {}; const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';"
+            " const ref = c.ref_slug ? `<a href=\"/${c.source === 'project' ? 'projects' : 'designs'}/${encodeURIComponent(c.ref_slug)}\" target=\"_blank\" rel=\"noopener\">${esc(c.ref_name || c.ref_slug)}</a>` : '';"
+            " return row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref)"
+            " + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>")
+patch('admin.html', [("const LEAD_KINDS = ['visit', ", "const LEAD_KINDS = ['quote', 'visit', "),
+                     ("<dt>Message</dt><dd>${esc(r.message || '')}</dd></dl>", LEAD_CTX)])
+print('sales overlay applied to', OUT)
