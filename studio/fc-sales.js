@@ -163,6 +163,52 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mob.hidden) { burger.setAttribute('aria-expanded', 'false'); mob.hidden = true; burger.focus(); } });
   };
 
+  // ---------- where visitors came from ----------
+  // The first tagged or outside visit in a browser tab is remembered for that tab and sent with any form,
+  // so a lead shows which platform and post it came from (leads.channel is worked out on the server).
+  const SRC_KEY = 'fc_src';
+  (function remember() {
+    try {
+      const q = new URLSearchParams(location.search), utm = {};
+      ['source', 'medium', 'campaign', 'content', 'term'].forEach((k) => { const v = q.get('utm_' + k); if (v) utm[k] = v.slice(0, 120); });
+      let ref = '';
+      try { const r = document.referrer && new URL(document.referrer); if (r && r.host !== location.host) ref = r.origin + r.pathname.slice(0, 80); } catch (e) {}
+      if (!Object.keys(utm).length && !ref) return;
+      const had = JSON.parse(sessionStorage.getItem(SRC_KEY) || 'null');
+      if (had && !Object.keys(utm).length) return; // keep the first source unless a new tagged link arrives
+      sessionStorage.setItem(SRC_KEY, JSON.stringify({ utm: Object.keys(utm).length ? utm : undefined, referrer: ref || undefined, landing: location.pathname.slice(0, 120) }));
+    } catch (e) { /* storage blocked: the form still works, the source is just unknown */ }
+  })();
+  S.attribution = () => { try { return JSON.parse(sessionStorage.getItem(SRC_KEY) || 'null') || {}; } catch (e) { return {}; } };
+  // every public form goes through these two functions: add the source to what they send
+  const rpc0 = FC.rpc;
+  FC.rpc = function (fn, args) {
+    if ((fn === 'site_submit_lead' || fn === 'site_submit_quote_request') && args && typeof args === 'object') {
+      const a = S.attribution();
+      if (a.utm || a.referrer) args = Object.assign({}, args, { _context: Object.assign({}, args._context || {}, a, { referrer: a.referrer || (args._context || {}).referrer || null }) });
+    }
+    return rpc0.apply(this, [fn, args].concat([].slice.call(arguments, 2)));
+  };
+
+  // ---------- profile links and sharing ----------
+  S.SOCIAL = [['social_facebook', 'Facebook'], ['social_instagram', 'Instagram'], ['social_tiktok', 'TikTok'], ['social_linkedin', 'LinkedIn'], ['social_youtube', 'YouTube'], ['social_pinterest', 'Pinterest'], ['google_business_url', 'Google']];
+  S.socials = (st) => S.SOCIAL.map(([k, label]) => ({ k, label, url: String((st || {})[k] || '').trim() })).filter((x) => /^https:\/\/[^\s"'<>]+$/.test(x.url));
+  const tag = (u, src) => u + (u.includes('?') ? '&' : '?') + 'utm_source=' + src + '&utm_medium=share';
+  S.shareBar = (url, title) => {
+    const full = new URL(url, location.origin).href;
+    return `<div class="sharebar" role="group" aria-label="Share"><span class="lab">Share</span>
+      <a class="btn line sm" href="https://wa.me/?text=${encodeURIComponent(title + ' ' + tag(full, 'whatsapp'))}" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="btn line sm" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(tag(full, 'facebook'))}" target="_blank" rel="noopener">Facebook</a>
+      <button class="btn line sm" type="button" data-fc-copy="${esc(tag(full, 'copy'))}">Copy link</button><span class="copied" role="status" aria-live="polite"></span></div>`;
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fc-copy]'); if (!b) return;
+    const v = b.getAttribute('data-fc-copy'), out = b.parentNode.querySelector('.copied');
+    const ok = () => { if (out) { out.textContent = 'Link copied'; setTimeout(() => (out.textContent = ''), 2500); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok, () => { window.prompt('Copy this link', v); });
+    else window.prompt('Copy this link', v);
+  });
+
   // ---------- footer (pages that ask for the shared one) ----------
   function footer() {
     const m = document.querySelector('meta[name="fc-footer"]');
@@ -176,13 +222,14 @@
       <div><h2>Designs</h2><a href="/designs">All designs</a>${S.USES.map((u) => `<a href="${S.designsUrl({ use: u.key })}">${esc(u.label)}</a>`).join('')}<a href="/3d-studio">3D Studio</a></div>
       <div><h2>Company</h2><a href="/projects">Projects</a><a href="/how-we-build">How We Build</a><a href="/solutions">Solutions</a><a href="/blog">Blog</a><a href="/invest">Invest</a><a href="/atelier">Materials</a></div>
       <div><h2>Talk to us</h2><a href="/quote">Get a Quote</a><a href="#" data-fc-wa>WhatsApp us</a><a href="#" data-fc-lead="visit">Book a yard visit</a><a href="/my-builds">My Builds</a></div></div>
-      <div class="base"><span>© ${new Date().getFullYear()} Firmcop${st.founded_year ? ' · Established ' + esc(st.founded_year) : ''}</span><span style="display:flex;gap:14px;align-items:center">${FC.staffLink('#BDB8B0')}</span></div>`;
+      <div class="base"><span>© ${new Date().getFullYear()} Firmcop${st.founded_year ? ' · Established ' + esc(st.founded_year) : ''}</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span data-f="soc" style="display:contents"></span>${FC.staffLink('#BDB8B0')}</span></div>`;
     document.body.appendChild(f);
     FC.ready.then((s) => {
       const q = (k) => f.querySelector(`[data-f="${k}"]`);
       if (s.contact_address) q('addr').textContent = s.contact_address;
       if (s.contact_phone) { q('tel').textContent = s.contact_phone; q('tel').href = 'tel:' + String(s.contact_phone).replace(/\s/g, ''); }
       if (s.contact_email) { q('mail').textContent = s.contact_email; q('mail').href = 'mailto:' + s.contact_email; }
+      q('soc').innerHTML = S.socials(s).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener me">${esc(x.label)}</a>`).join('');
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', footer); else footer();

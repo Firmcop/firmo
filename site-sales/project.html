@@ -79,6 +79,7 @@
           <dl class="kf">${kf.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           <div class="ctas"><a class="btn" href="${S.quoteUrl({ project: w.slug })}">Quote a Similar Project</a><a class="btn line" href="${S.designsUrl({ use: w.use })}">Browse ${esc(use ? use.label : 'designs')}</a></div>
           <p style="margin:14px 0 0;font-size:15px">Want to talk first? <a class="txtlink" href="#" data-fc-wa>WhatsApp us about this project</a></p>
+          ${S.shareBar(S.projectUrl(w.slug), w.name + ' · Firmcop')}
         </div>
       </div>
       ${w.story || w.outcome ? `<section class="sx tight story" style="border-top:1px solid var(--line)" aria-labelledby="st-h"><h2 id="st-h" class="big" style="font-size:clamp(28px,3vw,40px);margin:0 0 14px">${w.concept ? 'About this concept' : 'The project'}</h2>${paras(w.story)}${w.outcome ? `<h3 style="font-family:var(--display);font-size:26px;margin:22px 0 8px">Outcome</h3>${paras(w.outcome)}` : ''}</section>` : ''}

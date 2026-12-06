@@ -199,7 +199,7 @@ where email = '${esc(ME.email)}';</pre>
 
 // ---------- shell ----------
 const NAV = [
-  ['dashboard', 'Dashboard'], ['leads', 'Leads', 'leads_new'], ['quotes', 'Quotes', 'quotes_review'], ['orders', 'Atelier orders', 'orders_pending'],
+  ['dashboard', 'Dashboard'], ['leads', 'Leads', 'leads_new'], ['social', 'Social'], ['quotes', 'Quotes', 'quotes_review'], ['orders', 'Atelier orders', 'orders_pending'],
   ['builds', 'Client builds', 'variations_pending'], ['collection', 'Collection'], ['catalogue', 'Catalogue', 'low_stock'], ['works', 'Works'], ['opps', 'Invest'],
   ['designs', 'Designs', 'designs_review'], ['projects', 'Studio projects'], ['aframe', 'A-frame engineering'], ['blog', 'Blog'], ['seo', 'SEO'], ['subscribers', 'Subscribers'], ['library', 'Image library'], ['media', 'Photo optimiser'], ['ai', 'AI helper'], ['settings', 'Site settings'], ['team', 'Team']
 ];
@@ -338,6 +338,7 @@ function contactTools(r) {
 }
 
 // ---------- views ----------
+const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['pinterest', 'Pinterest'], ['phone', 'Phone call'], ['walk_in', 'Walk-in or yard visit'], ['referral', 'Referral'], ['website', 'Website'], ['google', 'Google'], ['linkedin', 'LinkedIn'], ['youtube', 'YouTube'], ['email', 'Email'], ['other', 'Other']];
 const LEAD_KINDS = ['quote', 'visit', 'survey', 'feasibility', 'delivery_quote', 'reservation', 'waitlist', 'info_pack', 'contact', 'callback', 'other'];
 const VIEWS = {};
 
@@ -363,17 +364,17 @@ VIEWS.dashboard = async (m) => {
 
 VIEWS.leads = (m) => listView(m, {
   table: 'leads', title: 'Leads', eyebrow: 'Sales', search: ['name', 'phone', 'email', 'code', 'message'], filter: { col: 'status', options: ['new', 'contacted', 'qualified', 'won', 'lost', 'closed'] },
-  cols: [{ k: 'code', label: 'Ref', fmt: (v) => `<span class="mono">${esc(v)}</span>` }, { k: 'created_at', label: 'Received', fmt: when }, { k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) },
+  cols: [{ k: 'code', label: 'Ref', fmt: (v) => `<span class="mono">${esc(v)}</span>` }, { k: 'created_at', label: 'Received', fmt: when }, { k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) }, { k: 'channel', label: 'From', fmt: (v) => esc(String(v || '').replace('_', ' ')) },
     { k: 'name', label: 'Name', fmt: (v, r) => esc(v) + (r.context && r.context.design ? `<br><span class="small muted">${esc(r.context.design)}</span>` : (r.context && r.context.opportunity ? `<br><span class="small muted">${esc(r.context.opportunity)}</span>` : '')) },
     { k: 'phone', label: 'Phone' }, { k: 'preferred_date', label: 'Date', fmt: day }, { k: 'status', label: 'Status', fmt: pill }],
-  fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, { k: 'status', label: 'Status', type: 'select', options: ['new', 'contacted', 'qualified', 'won', 'lost', 'closed'] }, { k: 'name', label: 'Name', req: true }, { k: 'phone', label: 'Phone', type: 'tel' }, { k: 'email', label: 'Email', type: 'email' }, { k: 'preferred_date', label: 'Preferred date', type: 'date' }, { k: 'message', label: 'Message', type: 'textarea' }, { k: 'internal_notes', label: 'Internal notes', type: 'textarea' }],
+  fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, { k: 'channel', label: 'Where from', type: 'select', options: LEAD_CHANNELS }, { k: 'status', label: 'Status', type: 'select', options: ['new', 'contacted', 'qualified', 'won', 'lost', 'closed'] }, { k: 'name', label: 'Name', req: true }, { k: 'phone', label: 'Phone', type: 'tel' }, { k: 'email', label: 'Email', type: 'email' }, { k: 'preferred_date', label: 'Preferred date', type: 'date' }, { k: 'message', label: 'Message', type: 'textarea' }, { k: 'internal_notes', label: 'Internal notes', type: 'textarea' }],
   newLabel: 'Add a lead', defaults: { kind: 'contact', status: 'new', context: {} },
   label: (r) => r.code + ' · ' + r.name,
   detail: async (r, d, reload) => {
     const ev = await api('lead_events?lead_id=eq.' + r.id + '&order=created_at.asc');
     const ctx = r.context && Object.keys(r.context).length ? r.context : null;
     d.el.innerHTML = `${contactTools(r)}
-      <section class="card"><dl class="kv"><dt>Type</dt><dd>${esc(r.kind.replace('_', ' '))}</dd><dt>Received</dt><dd>${when(r.created_at)} · from ${esc(r.page || 'website')}</dd><dt>Phone</dt><dd>${esc(r.phone || '')}</dd><dt>Email</dt><dd>${esc(r.email || '')}</dd><dt>Preferred date</dt><dd>${day(r.preferred_date)}</dd><dt>Message</dt><dd>${esc(r.message || '')}</dd>${(() => { const c = r.context || {}; const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : ''; const ref = c.ref_slug ? `<a href="/${c.source === 'project' ? 'projects' : 'designs'}/${encodeURIComponent(c.ref_slug)}" target="_blank" rel="noopener">${esc(c.ref_name || c.ref_slug)}</a>` : ''; return row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref) + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>
+      <section class="card"><dl class="kv"><dt>Type</dt><dd>${esc(r.kind.replace('_', ' '))}</dd><dt>Received</dt><dd>${when(r.created_at)} · from ${esc(r.page || 'website')}</dd><dt>Phone</dt><dd>${esc(r.phone || '')}</dd><dt>Email</dt><dd>${esc(r.email || '')}</dd><dt>Preferred date</dt><dd>${day(r.preferred_date)}</dd><dt>Message</dt><dd>${esc(r.message || '')}</dd>${(() => { const c = r.context || {}; const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : ''; const ref = c.ref_slug ? `<a href="/${c.source === 'project' ? 'projects' : 'designs'}/${encodeURIComponent(c.ref_slug)}" target="_blank" rel="noopener">${esc(c.ref_name || c.ref_slug)}</a>` : ''; const src = r.channel ? esc(String(r.channel).replace('_', ' ')) + (c.utm && c.utm.campaign ? ' · ' + esc(c.utm.campaign) : '') + (c.utm && c.utm.content ? ' · ' + esc(c.utm.content) : '') : ''; return row('Where from', src) + row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref) + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>
       ${ctx ? `<h3 style="margin-top:14px">Details from the page</h3><pre class="json">${esc(JSON.stringify(ctx, null, 2))}</pre>` : ''}</section>
       <section class="card"><form class="f" id="lf"><label class="fl">Status<select name="status">${['new', 'contacted', 'qualified', 'won', 'lost', 'closed'].map((s) => `<option ${s === r.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label><span></span>
         <label class="fl wide">Internal notes<textarea name="internal_notes">${esc(r.internal_notes || '')}</textarea></label><div class="wide tools"><button class="btn" type="submit">Save</button></div></form></section>
@@ -1890,6 +1891,142 @@ const _origLeads = VIEWS.leads;
 VIEWS.leads = async (m) => { const h = await _origLeads(m); LIST_EDIT = h.edit; return h; };
 
 boot();
+// >>> social (site-sales/admin-social.js)
+// ---------- Social: draft, approve and schedule posts (added by site-sales/overlay.py) ----------
+// Posts are written here (by hand or with the AI helper), approved by staff, then sent by the social-publish
+// function: Facebook and Instagram straight through Meta, TikTok, LinkedIn and Pinterest through Buffer.
+const SOC_CH = [['facebook', 'Facebook', 0], ['instagram', 'Instagram', 2200], ['tiktok', 'TikTok', 2200], ['linkedin', 'LinkedIn', 3000], ['pinterest', 'Pinterest', 500]];
+const SOC_LIVE = ['sending', 'handed_off', 'published'];
+async function socialFn(body) {
+  const cfg = window.FC_SUPA, t = await FC.auth.token();
+  const r = await fetch(cfg.url + '/functions/v1/social-publish', { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'The publisher did not answer (' + r.status + ')'); return j;
+}
+const socLocal = (d) => { if (!d) return ''; const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const socImg = (u) => /\/storage\/v1\/object\/public\//.test(u || '') ? u.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?width=240&quality=60' : u;
+(function socCss() { if (document.getElementById('soc-css')) return; const s = document.createElement('style'); s.id = 'soc-css';
+  s.textContent = '#sf div.fl textarea,#sf div.fl input:not([type=checkbox]){font:inherit;font-weight:400;font-size:15px;padding:9px 11px;border:1.5px solid #BDB29C;border-radius:4px;background:#fff;min-height:42px;width:100%;box-sizing:border-box}#sf div.fl textarea{min-height:80px;resize:vertical}#sf div.fl{display:grid;gap:4px;font-size:13px}#sf div.fl>span:first-child{font-weight:600;color:#3B3832}#sf input[type=checkbox]{width:18px;height:18px}';
+  document.head.appendChild(s); })();
+const socTarget = (p, ch) => (p.targets || []).find((t) => t.channel === ch);
+const socLabel = { draft: 'draft', queued: 'waiting', sending: 'sending', handed_off: 'scheduled in Buffer', published: 'published', failed: 'failed', skipped: 'not used' };
+
+VIEWS.social = async (m) => {
+  const posts = await api('social_posts?select=*,targets:social_targets(*)&order=created_at.desc&limit=80');
+  const open = posts.filter((p) => ['draft', 'approved'].includes(p.status)), past = posts.filter((p) => !['draft', 'approved'].includes(p.status));
+  const row = (p) => `<tr data-id="${p.id}" style="cursor:pointer"><td><b>${esc(p.title)}</b><br><span class="small muted">${esc(p.source_kind || 'manual')}${p.link_path ? ' · ' + esc(p.link_path) : ''}</span></td>
+    <td class="small">${p.scheduled_at ? when(p.scheduled_at) : '<span class="muted">not set</span>'}</td>
+    <td>${SOC_CH.map(([k, l]) => { const t = socTarget(p, k); return t && t.status !== 'skipped' ? `<span class="pill ${t.status === 'published' ? 'done' : t.status === 'failed' ? 'rejected' : t.status === 'draft' ? 'draft' : 'pending'}" title="${esc(l + ': ' + (socLabel[t.status] || t.status) + (t.error ? ' (' + t.error + ')' : ''))}">${esc(l)}</span>` : ''; }).join(' ')}</td>
+    <td>${pill(p.status)}</td></tr>`;
+  const table = (list, empty) => list.length ? `<div class="tablewrap"><table><thead><tr><th>Post</th><th>Goes out</th><th>Channels</th><th>Status</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : `<p class="muted small">${empty}</p>`;
+  m.innerHTML = `<div class="top"><div><p class="eb">Marketing</p><h1>Social</h1></div><div class="tools"><button class="btn" type="button" id="snew">New post</button></div></div>
+    <p class="muted" style="margin-top:0">Write a post once, check the caption for each channel, then approve it. Nothing is posted until someone approves it. Facebook and Instagram are posted directly; TikTok, LinkedIn and Pinterest go through Buffer.</p>
+    <section class="card" id="sconn"><h3 style="margin-top:0">Connected accounts</h3><p class="muted small">Checking…</p></section>
+    <section class="card" style="margin-top:12px"><h3 style="margin-top:0">To approve or going out</h3>${table(open, 'Nothing waiting. Publishing a project creates a draft here automatically, or start one with New post.')}</section>
+    <section class="card" style="margin-top:12px"><h3 style="margin-top:0">Sent and closed</h3>${table(past, 'Nothing sent yet.')}</section>`;
+  m.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = () => socialEdit(posts.find((p) => p.id === tr.dataset.id), () => VIEWS.social(m)));
+  $('#snew', m).onclick = () => socialEdit(null, () => VIEWS.social(m));
+  socialFn({ action: 'status' }).then((s) => {
+    const line = (label, x, how) => `<tr><td>${esc(label)}</td><td>${x && x.ok ? pill('yes') + ' ' + esc(x.name || '') : x && x.error ? '<span class="pill rejected">problem</span> <span class="small">' + esc(x.error) + '</span>' : '<span class="small muted">not connected</span>'}</td><td class="small">${x && x.ok ? '' : how}</td></tr>`;
+    const bch = (svc) => s.buffer && s.buffer.ok ? (s.buffer.channels.find((c) => c.service === svc) ? { ok: true, name: s.buffer.channels.find((c) => c.service === svc).name } : { ok: false }) : s.buffer;
+    $('#sconn', m).innerHTML = `<h3 style="margin-top:0">Connected accounts</h3><div class="tablewrap"><table><thead><tr><th>Channel</th><th>Status</th><th>To connect</th></tr></thead><tbody>
+      ${line('Facebook (direct)', s.facebook, 'Add <span class="mono">META_PAGE_ID</span> and <span class="mono">META_PAGE_TOKEN</span> in Supabase › Edge Functions › Secrets.')}
+      ${line('Instagram (direct)', s.instagram, 'Add <span class="mono">META_IG_USER_ID</span> (uses the same page token).')}
+      ${line('Buffer', s.buffer, 'Add <span class="mono">BUFFER_API_KEY</span> (buffer.com › Settings › API).')}
+      ${line('TikTok (Buffer)', bch('tiktok'), 'Connect TikTok inside Buffer.')}${line('LinkedIn (Buffer)', bch('linkedin'), 'Connect the LinkedIn page inside Buffer.')}${line('Pinterest (Buffer)', bch('pinterest'), 'Connect Pinterest inside Buffer.')}
+      </tbody></table></div><p class="small muted" style="margin:8px 0 0">Approved posts for a channel that is not connected wait in the queue and go out once it is.</p>`;
+  }).catch((e) => { $('#sconn', m).innerHTML = `<h3 style="margin-top:0">Connected accounts</h3><p class="small">${esc(e.message)}</p>`; });
+};
+
+async function socialEdit(p, reload) {
+  let isNew = !p; p = p || { title: '', source_kind: 'manual', source_slug: null, link_path: '', media: [], status: 'draft', scheduled_at: null, notes: '', targets: [] };
+  const locked = p.status === 'done' || p.status === 'rejected';
+  const [works, designs] = await Promise.all([api('works?select=slug,title,images&published=eq.true&order=created_at.desc&limit=60').catch(() => []), api('catalog_products?select=slug,name,images,cover_url&published=eq.true&kind=in.(building,design)&order=name.asc&limit=300').catch(() => [])]);
+  const pool = new Set((p.media || []).filter(Boolean));
+  const srcImgs = () => { if (p.source_kind === 'project') { const w = works.find((x) => x.slug === p.source_slug); return w ? w.images || [] : []; } if (p.source_kind === 'design') { const d = designs.find((x) => x.slug === p.source_slug); return d ? [d.cover_url].concat(d.images || []).filter(Boolean) : []; } return []; };
+  const html = `<form class="f" id="sf">
+    <label class="fl">Based on<select name="source_kind" ${locked ? 'disabled' : ''}>${[['manual', 'Nothing (write freely)'], ['project', 'A project'], ['design', 'A design']].map(([v, l]) => `<option value="${v}" ${p.source_kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="fl" id="srcwrap">Which one<select name="source_slug" ${locked ? 'disabled' : ''}></select></label>
+    <label class="fl wide">Name in this list<input name="title" required value="${esc(p.title)}" ${locked ? 'disabled' : ''}></label>
+    <label class="fl wide">Links to (page on the site)<input name="link_path" value="${esc(p.link_path || '')}" placeholder="/projects/… or /designs/…" ${locked ? 'disabled' : ''}><span class="small muted">Each channel gets this link with its own tag, so quote requests show where they came from.</span></label>
+    <div class="fl wide"><span>Photos <span class="small muted">(ticked ones are posted, in this order; Instagram needs at least one)</span></span><div id="simgs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:6px"><input id="saddurl" placeholder="Add a photo by link (https://…)" style="flex:1" ${locked ? 'disabled' : ''}><button class="btn line sm" type="button" id="sadd" ${locked ? 'disabled' : ''}>Add</button></div></div>
+    <label class="fl wide">Notes for the AI writer <span class="small muted">(facts to mention; optional)</span><textarea name="notes" rows="2" ${locked ? 'disabled' : ''}>${esc(p.notes || '')}</textarea></label>
+    <div class="wide tools"><button class="btn line" type="button" id="sai" ${locked ? 'disabled' : ''}>Write captions with AI</button><span class="small muted" id="saimsg">Fills the empty captions below. Clear a caption to have it rewritten.</span></div>
+    ${SOC_CH.map(([k, l, max]) => { const t = socTarget(p, k) || {}, on = isNew || (t.status && t.status !== 'skipped'), sent = SOC_LIVE.includes(t.status);
+      return `<div class="fl wide" style="border-top:1px solid var(--line);padding-top:10px"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="on_${k}" ${on ? 'checked' : ''} ${sent || locked ? 'disabled' : ''}> ${l}
+        ${t.status ? `<span class="pill ${t.status === 'published' ? 'done' : t.status === 'failed' ? 'rejected' : 'draft'}">${esc(socLabel[t.status] || t.status)}</span>` : ''}${t.external_url ? ` <a class="small" href="${esc(t.external_url)}" target="_blank" rel="noopener">View post</a>` : ''}</label>
+        <textarea name="cap_${k}" rows="${k === 'pinterest' ? 2 : 4}" ${sent || locked ? 'disabled' : ''} placeholder="${k === 'instagram' || k === 'tiktok' ? 'Links do not work in these captions: say “Link in bio”.' : 'The link is added automatically.'}">${esc(t.caption || '')}</textarea>
+        <span class="small muted" data-count="${k}" data-max="${max}"></span>${t.error ? `<span class="small" style="color:var(--bad)">${esc(t.error)}</span>` : ''}</div>`; }).join('')}
+    <label class="fl">Post on <span class="small muted">(your local time; empty = as soon as approved)</span><input type="datetime-local" name="when" value="${socLocal(p.scheduled_at)}" ${locked ? 'disabled' : ''}></label><span></span>
+    <div class="wide tools" style="flex-wrap:wrap">
+      ${locked ? '' : '<button class="btn line" type="submit">Save draft</button><button class="btn" type="button" id="sappr">Approve and schedule</button>'}
+      ${p.status === 'approved' ? '<button class="btn line" type="button" id="sback">Take back approval</button>' : ''}
+      ${!isNew && p.status === 'draft' ? '<button class="btn line" type="button" id="srej">Reject</button><button class="btn line" type="button" id="sdel">Delete</button>' : ''}
+      ${(p.targets || []).some((t) => t.status === 'failed') ? '<button class="btn line" type="button" id="sretry">Retry failed channels</button>' : ''}
+    </div></form>`;
+  drawer(isNew ? 'New social post' : p.title, 'Social', html, (d) => {
+    const f = $('#sf', d.el);
+    const fillSrc = () => {
+      const k = f.source_kind.value, list = k === 'project' ? works.map((w) => [w.slug, w.title]) : k === 'design' ? designs.map((x) => [x.slug, x.name]) : [];
+      $('#srcwrap', d.el).hidden = !list.length;
+      f.source_slug.innerHTML = '<option value="">Choose…</option>' + list.map(([v, l]) => `<option value="${esc(v)}" ${p.source_slug === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    };
+    const drawImgs = () => {
+      const all = Array.from(new Set([...pool, ...srcImgs()])).slice(0, 24);
+      $('#simgs', d.el).innerHTML = all.length ? all.map((u) => `<label style="position:relative;display:block;width:96px;cursor:pointer"><img src="${esc(socImg(u))}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:4px;border:2px solid ${pool.has(u) ? 'var(--ink, #1C1C1C)' : 'transparent'}"><input type="checkbox" data-u="${esc(u)}" ${pool.has(u) ? 'checked' : ''} ${locked ? 'disabled' : ''} style="position:absolute;top:4px;left:4px" aria-label="Use this photo"></label>`).join('') : '<span class="small muted">No photos yet. Choose a project or design, or add one by link.</span>';
+      $('#simgs', d.el).querySelectorAll('input[data-u]').forEach((c) => c.onchange = () => { if (c.checked) pool.add(c.dataset.u); else pool.delete(c.dataset.u); drawImgs(); });
+    };
+    const count = () => d.el.querySelectorAll('[data-count]').forEach((s) => { const k = s.dataset.count, n = f['cap_' + k].value.length, max = +s.dataset.max; s.textContent = n ? n + (max ? ' / ' + max : '') + ' characters' : ''; s.style.color = max && n > max ? 'var(--bad)' : ''; });
+    fillSrc(); drawImgs(); count();
+    d.el.querySelectorAll('textarea[name^="cap_"]').forEach((t) => t.oninput = count);
+    f.source_kind.onchange = () => { p.source_kind = f.source_kind.value; p.source_slug = null; fillSrc(); drawImgs(); };
+    f.source_slug.onchange = () => {
+      p.source_slug = f.source_slug.value || null; const k = p.source_kind;
+      const w = k === 'project' ? works.find((x) => x.slug === p.source_slug) : null, g = k === 'design' ? designs.find((x) => x.slug === p.source_slug) : null;
+      if (w) { if (!f.title.value) f.title.value = 'Project: ' + w.title; f.link_path.value = '/projects/' + w.slug; }
+      if (g) { if (!f.title.value) f.title.value = 'Design: ' + g.name; f.link_path.value = '/designs/' + g.slug; }
+      if (!pool.size) srcImgs().slice(0, 4).forEach((u) => pool.add(u));
+      drawImgs();
+    };
+    $('#sadd', d.el).onclick = () => { const u = $('#saddurl', d.el).value.trim(); if (!/^https:\/\/\S+$/.test(u)) return toast('Paste a full https:// link to a photo', true); pool.add(u); $('#saddurl', d.el).value = ''; drawImgs(); };
+
+    const save = async () => {
+      if (!f.title.value.trim()) { f.title.focus(); throw new Error('Give the post a name'); }
+      for (const [k, l, max] of SOC_CH) if (max && f['on_' + k].checked && f['cap_' + k].value.length > max) throw new Error(l + ' caption is too long');
+      const body = { title: f.title.value.trim(), source_kind: f.source_kind.value, source_slug: p.source_slug || null, link_path: f.link_path.value.trim() || null, media: Array.from(pool), notes: f.notes.value.trim() || null,
+        scheduled_at: f.when.value ? new Date(f.when.value).toISOString() : null };
+      if (isNew && !p.id) p = Object.assign(p, (await api('social_posts', { method: 'POST', body, headers: { Prefer: 'return=representation' } }))[0]);
+      else Object.assign(p, (await api('social_posts?id=eq.' + p.id, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } }))[0]);
+      const rows = SOC_CH.filter(([k]) => { const t = socTarget(p, k); return !(t && SOC_LIVE.includes(t.status)); })
+        .map(([k]) => { const t = socTarget(p, k), on = f['on_' + k].checked; return { post_id: p.id, channel: k, caption: f['cap_' + k].value.trim(), status: on ? (t && t.status === 'queued' ? 'queued' : t && t.status === 'failed' ? 'failed' : 'draft') : 'skipped' }; });
+      if (rows.length) p.targets = (await api('social_targets?on_conflict=post_id,channel', { method: 'POST', body: rows, headers: { Prefer: 'resolution=merge-duplicates,return=representation' } })).concat((p.targets || []).filter((t) => SOC_LIVE.includes(t.status)));
+      isNew = false;
+    };
+    const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } btn.disabled = false; };
+    f.onsubmit = (e) => { e.preventDefault(); busy(e.submitter || f.querySelector('[type=submit]'), async () => { await save(); toast('Saved'); d.close(); reload(); }); };
+    if ($('#sai', d.el)) $('#sai', d.el).onclick = (e) => busy(e.target, async () => {
+      const want = SOC_CH.map(([k]) => k).filter((k) => f['on_' + k].checked && !f['cap_' + k].disabled && !f['cap_' + k].value.trim());
+      if (!want.length) return toast('Every ticked channel already has a caption. Clear one to rewrite it.');
+      $('#saimsg', d.el).textContent = 'Writing…'; await save();
+      const r = await aiCall({ task: 'social_caption', post_id: p.id, channels: want });
+      want.forEach((k) => { if (r[k]) f['cap_' + k].value = r[k]; }); count();
+      $('#saimsg', d.el).textContent = 'Done. Read each caption and correct anything that is not right before approving.';
+    });
+    if ($('#sappr', d.el)) $('#sappr', d.el).onclick = (e) => busy(e.target, async () => {
+      if (!SOC_CH.some(([k]) => f['on_' + k].checked && f['cap_' + k].value.trim())) throw new Error('Write a caption for at least one channel');
+      if (f.on_instagram.checked && f.cap_instagram.value.trim() && !pool.size) throw new Error('Instagram needs at least one photo: tick a photo or untick Instagram');
+      await save();
+      const r = await rpc('social_approve', { _post: p.id, _at: f.when.value ? new Date(f.when.value).toISOString() : null });
+      toast(`Approved: ${r.queued} channel${r.queued === 1 ? '' : 's'} queued`); d.close(); reload();
+    });
+    if ($('#sback', d.el)) $('#sback', d.el).onclick = (e) => busy(e.target, async () => { await rpc('social_unapprove', { _post: p.id }); toast('Back to draft'); d.close(); reload(); });
+    if ($('#srej', d.el)) $('#srej', d.el).onclick = (e) => busy(e.target, async () => { await api('social_posts?id=eq.' + p.id, { method: 'PATCH', body: { status: 'rejected' } }); toast('Rejected'); d.close(); reload(); });
+    if ($('#sdel', d.el)) $('#sdel', d.el).onclick = (e) => { if (!confirmInline(e.target, 'Delete for good?')) return; busy(e.target, async () => { await api('social_posts?id=eq.' + p.id, { method: 'DELETE' }); toast('Deleted'); d.close(); reload(); }); };
+    if ($('#sretry', d.el)) $('#sretry', d.el).onclick = (e) => busy(e.target, async () => { await rpc('social_approve', { _post: p.id, _at: null }); toast('Failed channels queued again'); d.close(); reload(); });
+  });
+}
+
+// <<< social
 })();
 </script>
 </body>

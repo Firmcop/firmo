@@ -2,7 +2,7 @@
 // model, monthly limit and usage log live in one place.
 // Provider: whichever key is set in Supabase (Edge Functions > Secrets), or the one named in site setting ai_provider:
 //   GEMINI_API_KEY (Google AI Studio)  ·  ANTHROPIC_API_KEY (Claude)  ·  OPENAI_API_KEY  ·  AI_API_KEY (OpenRouter)
-// Tasks: status, test, blog_draft, invest_description, product_description.
+// Tasks: status, test, blog_draft, invest_description, product_description, social_caption.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -184,6 +184,38 @@ Use only the facts given. Returns are projections, never promises: say "projecte
 {"summary": "one or two sentences for the card, under 200 characters", "story": "4 to 6 short paragraphs of plain text separated by blank lines: the place, the unit, who it is for (guests or tenants), how it is managed and how income works, the stage and what happens next", "highlights": ["4 to 6 short highlights, each under 60 characters"]}`,
       max: 2500,
       finish: (r) => ({ summary: String(r.summary || "").slice(0, 220), story: String(r.story || "").slice(0, 5000), highlights: (r.highlights || []).map((x: string) => String(x).slice(0, 80)).slice(0, 8) }),
+    };
+  },
+  social_caption: async (b) => {
+    const id = String(b.post_id || ""); if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error("Which post?");
+    const p = (await rest(`social_posts?select=*&id=eq.${id}`))[0]; if (!p) throw new Error("That post is gone");
+    const want = (Array.isArray(b.channels) && b.channels.length ? b.channels : ["facebook", "instagram", "tiktok", "linkedin", "pinterest"]).filter((c: string) => ["facebook", "instagram", "tiktok", "linkedin", "pinterest"].includes(c));
+    let facts: Record<string, unknown> = { title: p.title, notes: p.notes };
+    if (p.source_kind === "project" && p.source_slug) {
+      const w = (await rest(`works?select=title,type,location,brief,story,outcome,area_m2,weeks&slug=eq.${encodeURIComponent(p.source_slug)}`))[0];
+      if (w) facts = { kind: /concept/i.test(w.title) ? "concept design shown as 3D renders, not built yet" : "completed Firmcop build; the photos are real", ...w, notes: p.notes };
+    } else if (p.source_kind === "design" && p.source_slug) {
+      const d = (await rest(`catalog_products?select=name,summary,description,features,category:catalog_categories(name)&slug=eq.${encodeURIComponent(p.source_slug)}`))[0];
+      if (d) facts = { kind: "design from the Firmcop catalogue; the images are 3D renders or illustrations, not photos of a finished build", ...d, notes: p.notes };
+    } else if (p.source_kind === "blog" && p.source_slug) {
+      const a = (await rest(`blog_posts?select=title,excerpt&slug=eq.${encodeURIComponent(p.source_slug)}`).catch(() => []))[0];
+      if (a) facts = { kind: "blog article on the Firmcop website", ...a, notes: p.notes };
+    }
+    return {
+      system: `You write social media captions for Firmcop, a modular building company with a fabrication yard in Utawala, Nairobi, Kenya. Staff read and edit every caption before it is posted.
+${VOICE}
+- Use only the facts given. Never mention a price, a delivery time, a client's name or a location that is not in the facts.
+- If the images are 3D renders or illustrations, say so plainly (for example "3D render of the design"); never describe them as a finished build.
+- End with one clear next step: get a quote, or message on WhatsApp.
+- facebook: 2 to 4 short sentences; the link is added automatically, do not write a URL.
+- instagram: a strong first line, 2 to 4 short sentences, then "Link in bio to get a quote." then 5 to 8 relevant hashtags on the last line.
+- tiktok: one or two punchy lines plus 3 to 5 hashtags; no URL.
+- linkedin: 3 to 5 sentences for businesses and project managers (site offices, camps, commercial use where it fits); no hashtags beyond 3; no URL.
+- pinterest: one descriptive sentence under 200 characters with key words a buyer would search; no hashtags, no URL.
+- Kenyan context hashtags such as #Kenya #Nairobi #ContainerHomesKenya #ModularBuildings only where they fit.`,
+      user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nWrite captions for: ${want.join(", ")}.\nReply with one JSON object and nothing else, with exactly those keys, each a string.`,
+      max: 1800,
+      finish: (o) => Object.fromEntries(want.map((c: string) => [c, String(o[c] || "").replace(/https?:\/\/\S+/g, "").trim().slice(0, c === "pinterest" ? 480 : 2000)])),
     };
   },
   product_description: async (b) => {

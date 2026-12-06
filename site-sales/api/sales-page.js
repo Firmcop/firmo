@@ -9,6 +9,7 @@ const HERO = L.CFG.url + '/storage/v1/object/public/media/imported/mvkwsqst-3ojd
 const STATIC = {
   home: { tpl: 'home.html', path: '/' }, designs: { tpl: 'designs.html', path: '/designs' }, projects: { tpl: 'projects.html', path: '/projects' },
   quote: { tpl: 'quote.html', path: '/quote' }, 'how-we-build': { tpl: 'how-we-build.html', path: '/how-we-build' }, solutions: { tpl: 'solutions.html', path: '/solutions' },
+  links: { tpl: 'links.html', path: '/links', noindex: true },
 };
 const realExt = (imgs) => (imgs || []).filter((u) => u && !/-(plan|inside)\.(jpe?g|png|webp)/i.test(u)).sort((a, b) => (/ai-photos|unsplash/.test(a) ? 1 : 0) - (/ai-photos|unsplash/.test(b) ? 1 : 0));
 

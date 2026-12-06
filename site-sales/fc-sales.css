@@ -150,3 +150,9 @@ details.more summary{cursor:pointer;min-height:48px;display:flex;align-items:cen
 details.more[open]{padding-bottom:14px}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* share bar on design and project pages */
+.sharebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 0}
+.sharebar .lab{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px}
+.sharebar .copied{font-size:14px;color:var(--muted)}

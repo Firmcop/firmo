@@ -10,7 +10,7 @@ import json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'studio'))
 
-PAGES = ['home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html']
+PAGES = ['home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html']
 ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
@@ -22,7 +22,7 @@ def patch(fn, pairs):
     fp = os.path.join(OUT, fn)
     t = open(fp, encoding='utf-8').read()
     for a, b in pairs:
-        if b in t and a not in t:
+        if b in t:
             continue  # already applied
         n = t.count(a)
         if n != 1:
@@ -39,7 +39,7 @@ for fn in ['atelier.html', 'blog.html', 'invest.html', 'product.html', 'work.htm
 # routes
 vp = os.path.join(OUT, 'vercel.json')
 v = json.load(open(vp))
-STATIC = {'/': 'home', '/designs': 'designs', '/projects': 'projects', '/quote': 'quote', '/how-we-build': 'how-we-build', '/solutions': 'solutions'}
+STATIC = {'/': 'home', '/designs': 'designs', '/projects': 'projects', '/quote': 'quote', '/how-we-build': 'how-we-build', '/solutions': 'solutions', '/links': 'links'}
 new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} for p, s in STATIC.items()] + [
     {'source': '/designs/:slug', 'destination': '/api/sales-page?kind=design&slug=:slug'},
     {'source': '/projects/:slug', 'destination': '/api/sales-page?kind=project&slug=:slug'},
@@ -52,12 +52,12 @@ new_rd = [
     ('/DesignDetail.dc.html', '/designs/design-container-one-bed-40', True), ('/design.html', '/designs', True), ('/product.html', '/designs', False),
     ('/works', '/projects', True), ('/works/:slug', '/projects/:slug', True), ('/Projects.dc.html', '/projects', True), ('/work.html', '/projects', True),
     ('/projects.html', '/projects', True), ('/project.html', '/projects', True), ('/designs.html', '/designs', True),
-    ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/solutions.html', '/solutions', True),
+    ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/solutions.html', '/solutions', True), ('/links.html', '/links', True),
     ('/how', '/how-we-build', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False),
 ]
 src = {r[0] for r in new_rd}
 v['redirects'] = [{'source': a, 'destination': b, 'permanent': p} for a, b, p in new_rd] + [r for r in v.get('redirects', []) if r['source'] not in src]
-v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,404}.html'}
+v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,links,404}.html'}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 
 # the sitemap lists the new addresses
@@ -76,8 +76,20 @@ patch('api/go.js', [("[/^\\/products\\/.+/, '/collection'], [/^\\/gallery\\/.+/,
 LEAD_CTX = ("<dt>Message</dt><dd>${esc(r.message || '')}</dd>"
             "${(() => { const c = r.context || {}; const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';"
             " const ref = c.ref_slug ? `<a href=\"/${c.source === 'project' ? 'projects' : 'designs'}/${encodeURIComponent(c.ref_slug)}\" target=\"_blank\" rel=\"noopener\">${esc(c.ref_name || c.ref_slug)}</a>` : '';"
-            " return row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref)"
+            " const src = r.channel ? esc(String(r.channel).replace('_', ' ')) + (c.utm && c.utm.campaign ? ' · ' + esc(c.utm.campaign) : '') + (c.utm && c.utm.content ? ' · ' + esc(c.utm.content) : '') : '';"
+            " return row('Where from', src) + row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref)"
             " + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>")
-patch('admin.html', [("const LEAD_KINDS = ['visit', ", "const LEAD_KINDS = ['quote', 'visit', "),
+LEAD_CHANNELS = ("const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['pinterest', 'Pinterest'], ['phone', 'Phone call'], ['walk_in', 'Walk-in or yard visit'], ['referral', 'Referral'], ['website', 'Website'], ['google', 'Google'], ['linkedin', 'LinkedIn'], ['youtube', 'YouTube'], ['email', 'Email'], ['other', 'Other']];\n"
+                 "const LEAD_KINDS = ['quote', 'visit', ")
+SOCIAL_JS = '// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(HERE, 'admin-social.js'), encoding='utf-8').read() + '\n// <<< social'
+_ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
+_at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
+if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
+patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', 'leads_new'], ['social', 'Social'], "),
+                     ("\n})();\n</script>", "\n" + SOCIAL_JS + "\n})();\n</script>"),
+                     ("const LEAD_KINDS = ['visit', ", "const LEAD_KINDS = ['quote', 'visit', "),
+                     ("const LEAD_KINDS = ['quote', 'visit', ", LEAD_CHANNELS),
+                     ("fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, ", "fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, { k: 'channel', label: 'Where from', type: 'select', options: LEAD_CHANNELS }, "),
+                     ("{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) },", "{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) }, { k: 'channel', label: 'From', fmt: (v) => esc(String(v || '').replace('_', ' ')) },"),
                      ("<dt>Message</dt><dd>${esc(r.message || '')}</dd></dl>", LEAD_CTX)])
 print('sales overlay applied to', OUT)
