@@ -209,6 +209,45 @@ def portal(s):
     return scripts(staff_links(html), p) + head + logic + tail
 
 
+PHOTO = 'https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/library/ai-photos/'
+MAIN_PHOTOS = {  # AI-generated stand-ins (Admin › Media › Website); replace with real photography later
+    'hero': PHOTO + 'home-hero-mx0svtlv.jpg', 'film': PHOTO + 'home-film-mx0svtjm.jpg',
+    'coll': [PHOTO + 'home-coll-container-mx0svt6f.jpg', PHOTO + 'home-coll-aframe-mx0svt03.jpg',
+             PHOTO + 'home-coll-cabin-mx0svta0.jpg', PHOTO + 'home-coll-steel-mx0svto8.jpg'],
+    'atelier': {'Cypress shiplap': 'atelier-cypress-mx0svtdz.jpg', 'Fibre cement': 'atelier-fibre-cement-mx0svt25.jpg',
+                'Engineered oak': 'atelier-oak-mx0svt3t.jpg', 'Profiled steel': 'atelier-steel-mx0svth1.jpg',
+                'Double glazing': 'atelier-glazing-mx0svso0.jpg', 'Mahogany doors': 'atelier-mahogany-mx0svta1.jpg'},
+}
+
+
+def main_photos(s):
+    """Home page: photos in place of the drawn hero, collection tiles, film frame and material swatches."""
+    p = 'Main'
+    # hero: the drawn dusk scene becomes a photo, with the same slow zoom and a fade into the page
+    i = s.index('<svg class="kb"'); j = s.index('</svg>', i) + len('</svg>')
+    s = s[:i] + (f'<img class="kb" src="{MAIN_PHOTOS["hero"]}" alt="" fetchpriority="high" style="width:100%;height:100%;object-fit:cover;display:block">'
+                 '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,12,10,.35) 0%,rgba(13,12,10,.05) 35%,rgba(13,12,10,.55) 70%,#0D0C0A 100%)"></div>') + s[j:]
+    # collection tiles: photo behind, line drawing removed, text kept readable
+    s = rep(s, '.coll:hover{', '.coll>:not(.coll-bg){position:relative;z-index:1}\n.coll-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}\n.coll:hover{', p)
+    parts = s.split('<a class="coll" href="collection.html">\n<svg ')
+    assert len(parts) == 5, f'{p}: expected 4 collection tiles, found {len(parts) - 1}'
+    for k in range(1, 5):
+        rest = parts[k][parts[k].index('</svg>') + len('</svg>'):]
+        parts[k] = (f'<img class="coll-bg" src="{MAIN_PHOTOS["coll"][k - 1]}" alt="" loading="lazy">'
+                    '<span class="coll-bg" aria-hidden="true" style="background:linear-gradient(180deg,rgba(13,12,10,0) 35%,rgba(13,12,10,.9) 100%)"></span>' + rest)
+    s = '<a class="coll" href="collection.html">\n'.join(parts)
+    # film frame: a still from the yard instead of the drawing
+    i = s.index('<svg viewBox="0 0 1400 600"'); j = s.index('</svg>', i) + len('</svg>')
+    s = s[:i] + (f'<img src="{MAIN_PHOTOS["film"]}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">'
+                 '<div style="position:absolute;inset:0;background:rgba(7,6,5,.45)"></div>') + s[j:]
+    # atelier swatches: close-up photos of each finish
+    for name, fn in MAIN_PHOTOS['atelier'].items():
+        m = re.search(r'<span style="aspect-ratio:1;background-color:(#[0-9A-Fa-f]{6});[^"]*"></span><span class="serif" style="font-size:22px">' + re.escape(name) + '<', s)
+        assert m, f'{p}: atelier swatch {name!r} not found'
+        s = s[:m.start()] + f'<span style="aspect-ratio:1;background:{m.group(1)} url({PHOTO + fn}) center/cover"></span><span class="serif" style="font-size:22px">{name}<' + s[m.end():]
+    return s
+
+
 def simple(name):
     def f(s):
         html, js = split(s)
@@ -217,7 +256,7 @@ def simple(name):
 
 
 PATCH = {
-    'Main': simple('Main'), 'Projects': projects, 'Store': store, 'Opportunities': opportunities, 'DesignDetail': design_detail,
+    'Main': lambda s: main_photos(simple('Main')(s)),'Projects': projects, 'Store': store, 'Opportunities': opportunities, 'DesignDetail': design_detail,
     'Invest': invest, 'Configurator': configurator, 'Portal': portal, 'Team': simple('Team')
 }
 
