@@ -119,7 +119,7 @@
         <div class="foot">${d.price ? `<span class="est"><b>From KES ${FC.fmt(d.price)}</b></span>` : '<span class="est">Request a project estimate</span>'}<span class="go" aria-hidden="true">View design →</span></div></div></a>`;
   };
   S.projectCard = (w) => `<a class="dcard" href="${S.projectUrl(w.slug)}">
-      <div class="ph">${S.pic(w.cover, 640, '', { sizes: '(max-width:700px) 100vw, 400px' })}<span class="badge${w.concept ? '' : ' real'}">${w.concept ? 'Concept · render' : 'Completed'}</span></div>
+      <div class="ph">${S.pic(w.cover, 640, '', { sizes: '(max-width:700px) 100vw, 400px' })}<span class="badge${w.concept ? '' : ' real'}">${w.concept ? 'Concept · ' + S.imgLabel(w.cover) : 'Completed'}</span></div>
       <div class="bd"><span class="use">${esc(S.useLabel(w.use))}${w.location ? ' · ' + esc(w.location) : ''}</span><h3>${esc(w.name)}</h3>
         ${w.story || w.brief ? `<p class="facts">${esc(String(w.brief || w.story).slice(0, 150))}${String(w.brief || w.story).length > 150 ? '…' : ''}</p>` : ''}
         <div class="foot"><span>${w.concept ? 'Concept design' : 'Built by Firmcop'}</span><span class="go" aria-hidden="true">${w.concept ? 'View concept' : 'View project'} →</span></div></div></a>`;

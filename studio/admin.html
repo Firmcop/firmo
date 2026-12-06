@@ -1918,13 +1918,14 @@ VIEWS.social = async (m) => {
     <td>${SOC_CH.map(([k, l]) => { const t = socTarget(p, k); return t && t.status !== 'skipped' ? `<span class="pill ${t.status === 'published' ? 'done' : t.status === 'failed' ? 'rejected' : t.status === 'draft' ? 'draft' : 'pending'}" title="${esc(l + ': ' + (socLabel[t.status] || t.status) + (t.error ? ' (' + t.error + ')' : ''))}">${esc(l)}</span>` : ''; }).join(' ')}</td>
     <td>${pill(p.status)}</td></tr>`;
   const table = (list, empty) => list.length ? `<div class="tablewrap"><table><thead><tr><th>Post</th><th>Goes out</th><th>Channels</th><th>Status</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>` : `<p class="muted small">${empty}</p>`;
-  m.innerHTML = `<div class="top"><div><p class="eb">Marketing</p><h1>Social</h1></div><div class="tools"><button class="btn" type="button" id="snew">New post</button></div></div>
+  m.innerHTML = `<div class="top"><div><p class="eb">Marketing</p><h1>Social</h1></div><div class="tools">${ME.role === 'admin' ? '<button class="btn line" type="button" id="sset">Set up connections</button>' : ''}<button class="btn" type="button" id="snew">New post</button></div></div>
     <p class="muted" style="margin-top:0">Write a post once, check the caption for each channel, then approve it. Nothing is posted until someone approves it. Facebook and Instagram are posted directly; TikTok, LinkedIn and Pinterest go through Buffer.</p>
     <section class="card" id="sconn"><h3 style="margin-top:0">Connected accounts</h3><p class="muted small">Checking…</p></section>
     <section class="card" style="margin-top:12px"><h3 style="margin-top:0">To approve or going out</h3>${table(open, 'Nothing waiting. Publishing a project creates a draft here automatically, or start one with New post.')}</section>
     <section class="card" style="margin-top:12px"><h3 style="margin-top:0">Sent and closed</h3>${table(past, 'Nothing sent yet.')}</section>`;
   m.querySelectorAll('tr[data-id]').forEach((tr) => tr.onclick = () => socialEdit(posts.find((p) => p.id === tr.dataset.id), () => VIEWS.social(m)));
   $('#snew', m).onclick = () => socialEdit(null, () => VIEWS.social(m));
+  if ($('#sset', m)) $('#sset', m).onclick = () => socialSetup(() => VIEWS.social(m));
   socialFn({ action: 'status' }).then((s) => {
     const line = (label, x, how) => `<tr><td>${esc(label)}</td><td>${x && x.ok ? pill('yes') + ' ' + esc(x.name || '') : x && x.error ? '<span class="pill rejected">problem</span> <span class="small">' + esc(x.error) + '</span>' : '<span class="small muted">not connected</span>'}</td><td class="small">${x && x.ok ? '' : how}</td></tr>`;
     const bch = (svc) => s.buffer && s.buffer.ok ? (s.buffer.channels.find((c) => c.service === svc) ? { ok: true, name: s.buffer.channels.find((c) => c.service === svc).name } : { ok: false }) : s.buffer;
@@ -1933,7 +1934,7 @@ VIEWS.social = async (m) => {
       ${line('Instagram (direct)', s.instagram, 'Add <span class="mono">META_IG_USER_ID</span> (uses the same page token).')}
       ${line('Buffer', s.buffer, 'Add <span class="mono">BUFFER_API_KEY</span> (buffer.com › Settings › API).')}
       ${line('TikTok (Buffer)', bch('tiktok'), 'Connect TikTok inside Buffer.')}${line('LinkedIn (Buffer)', bch('linkedin'), 'Connect the LinkedIn page inside Buffer.')}${line('Pinterest (Buffer)', bch('pinterest'), 'Connect Pinterest inside Buffer.')}
-      </tbody></table></div><p class="small muted" style="margin:8px 0 0">Approved posts for a channel that is not connected wait in the queue and go out once it is.</p>`;
+      </tbody></table></div><p class="small muted" style="margin:8px 0 0">Approved posts for a channel that is not connected wait in the queue and go out once it is.${s.meta_token_expires ? ' Facebook connection ' + (s.meta_token_expires === 'never' ? 'does not expire.' : 'expires ' + esc(when(s.meta_token_expires)) + ': reconnect before then.') : ''}</p>`;
   }).catch((e) => { $('#sconn', m).innerHTML = `<h3 style="margin-top:0">Connected accounts</h3><p class="small">${esc(e.message)}</p>`; });
 };
 
@@ -2023,6 +2024,47 @@ async function socialEdit(p, reload) {
     if ($('#srej', d.el)) $('#srej', d.el).onclick = (e) => busy(e.target, async () => { await api('social_posts?id=eq.' + p.id, { method: 'PATCH', body: { status: 'rejected' } }); toast('Rejected'); d.close(); reload(); });
     if ($('#sdel', d.el)) $('#sdel', d.el).onclick = (e) => { if (!confirmInline(e.target, 'Delete for good?')) return; busy(e.target, async () => { await api('social_posts?id=eq.' + p.id, { method: 'DELETE' }); toast('Deleted'); d.close(); reload(); }); };
     if ($('#sretry', d.el)) $('#sretry', d.el).onclick = (e) => busy(e.target, async () => { await rpc('social_approve', { _post: p.id, _at: null }); toast('Failed channels queued again'); d.close(); reload(); });
+  });
+}
+
+// ---------- Set up connections (admins): keys go to Supabase Vault and are never shown again ----------
+const SOC_KEYS = [
+  ['META_APP_ID', 'Meta app ID', 'developers.facebook.com › your app › App settings › Basic › App ID'],
+  ['META_APP_SECRET', 'Meta app secret', 'Same page › App secret (Show). Lets the connection last instead of expiring within hours.'],
+  ['BUFFER_API_KEY', 'Buffer API key', 'buffer.com › Settings › API › create a key'],
+  ['META_PAGE_ID', 'Facebook page ID', 'Filled in by "Connect Facebook and Instagram" below'],
+  ['META_PAGE_TOKEN', 'Facebook page token', 'Filled in by "Connect Facebook and Instagram" below'],
+  ['META_IG_USER_ID', 'Instagram account ID', 'Filled in by "Connect Facebook and Instagram" below']];
+async function socialSetup(reload) {
+  const [st, board] = await Promise.all([rpc('social_secret_status', {}).catch(() => ({})), api('site_settings?select=value&key=eq.social_pinterest_board').then((r) => (r[0] || {}).value || '').catch(() => '')]);
+  const row = ([k, l, hint]) => { const s = st[k]; return `<div class="fl wide" data-key="${k}"><span>${esc(l)} ${s ? '<span class="pill yes">set</span> <span class="small mono">' + esc(s.shown) + '</span>' : '<span class="small muted">not set</span>'}</span>
+    <div style="display:flex;gap:8px"><input type="${/SECRET|TOKEN|KEY/.test(k) ? 'password' : 'text'}" autocomplete="off" placeholder="${s ? 'Paste a new value to replace it' : 'Paste here'}" style="flex:1"><button class="btn line sm" type="button" data-save="${k}">Save</button>${s ? `<button class="btn line sm" type="button" data-clear="${k}">Remove</button>` : ''}</div><span class="small muted">${esc(hint)}</span></div>`; };
+  drawer('Set up connections', 'Social', `<form class="f" id="sf" onsubmit="return false">
+    <section class="card wide" style="background:#F3F6FB"><h3 style="margin-top:0">Connect Facebook and Instagram</h3>
+      <ol class="small" style="margin:0 0 10px;padding-left:18px;display:grid;gap:4px"><li>Save the Meta app ID and app secret below first.</li><li>In Meta's <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a>, choose your app, click <b>Generate Access Token</b> and allow the FClConcepts page and the Instagram account.</li><li>Paste that token here and choose the page. The page token and Instagram ID are found and saved for you.</li></ol>
+      <div class="fl"><span>Access token from the Explorer</span><div style="display:flex;gap:8px"><input id="utok" type="password" autocomplete="off" placeholder="Paste the token" style="flex:1"><button class="btn sm" type="button" id="mfind">Find my pages</button></div></div>
+      <div id="mpages" style="margin-top:10px"></div></section>
+    ${SOC_KEYS.slice(0, 3).map(row).join('')}
+    <div class="fl wide"><span>Pinterest board ID <span class="small muted">(optional)</span></span><div style="display:flex;gap:8px"><input id="pboard" value="${esc(board)}" placeholder="Leave empty to use Buffer's default board" style="flex:1"><button class="btn line sm" type="button" id="pbsave">Save</button></div></div>
+    <details class="wide"><summary class="small">Enter the Facebook and Instagram details by hand instead</summary><div style="display:grid;gap:12px;margin-top:10px">${SOC_KEYS.slice(3).map(row).join('')}</div></details>
+    <div class="wide tools"><button class="btn" type="button" id="sdone">Done, check connections</button></div></form>`, (d) => {
+    const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch (e) { toast(e.message, true); } btn.disabled = false; };
+    const again = () => { d.close(); socialSetup(reload); };
+    d.el.querySelectorAll('[data-save]').forEach((b) => b.onclick = () => busy(b, async () => { const k = b.dataset.save, v = b.parentNode.querySelector('input').value.trim(); if (!v) throw new Error('Paste a value first'); await rpc('social_set_secret', { _name: k, _value: v }); toast('Saved'); again(); }));
+    d.el.querySelectorAll('[data-clear]').forEach((b) => b.onclick = () => { if (!confirmInline(b, 'Remove?')) return; busy(b, async () => { await rpc('social_set_secret', { _name: b.dataset.clear, _value: '' }); toast('Removed'); again(); }); });
+    $('#pbsave', d.el).onclick = (e) => busy(e.target, async () => { await api('site_settings?on_conflict=key', { method: 'POST', body: [{ key: 'social_pinterest_board', label: 'Pinterest board ID', value: $('#pboard', d.el).value.trim() }], headers: { Prefer: 'resolution=merge-duplicates' } }); toast('Saved'); });
+    $('#mfind', d.el).onclick = (e) => busy(e.target, async () => {
+      const tok = $('#utok', d.el).value.trim(); if (!tok) throw new Error('Paste the access token from the Graph API Explorer');
+      const r = await socialFn({ action: 'meta_pages', user_token: tok });
+      $('#mpages', d.el).innerHTML = (r.long ? '' : '<p class="small" style="color:var(--warn)">The Meta app ID and secret are not saved, so this connection would stop working within hours. Save them first, then find your pages again.</p>')
+        + (r.pages.length ? r.pages.map((p) => `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><span><b>${esc(p.name)}</b><br><span class="small muted">${p.instagram ? 'Instagram: @' + esc(p.instagram.username || p.instagram.id) : 'No Instagram business account linked to this page'}</span></span><button class="btn sm" type="button" data-page="${esc(p.id)}">Use this page</button></div>`).join('')
+          : '<p class="small">No pages came back. In the Explorer, make sure you allowed the page when generating the token.</p>');
+      $('#mpages', d.el).querySelectorAll('[data-page]').forEach((b) => b.onclick = () => busy(b, async () => {
+        const s = await socialFn({ action: 'meta_save', user_token: tok, page_id: b.dataset.page });
+        toast(`Connected ${s.page}${s.instagram ? ' and Instagram @' + s.instagram : ''}${s.expires === 'never' ? ' (does not expire)' : ''}`); $('#utok', d.el).value = ''; again();
+      }));
+    });
+    $('#sdone', d.el).onclick = () => { d.close(); reload(); };
   });
 }
 

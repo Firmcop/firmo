@@ -58,7 +58,7 @@
 
   function render(w, ws) {
     const imgs = (w.images || []).filter(Boolean), use = S.USES.find((u) => u.key === w.use);
-    const label = w.concept ? 'Concept · render' : 'Photo';
+    const label = (u) => w.concept ? 'Concept · ' + S.imgLabel(u) : 'Photo';
     const kf = [];
     kf.push(['Status', w.concept ? 'Concept design' : 'Completed']);
     if (w.location) kf.push(['Location', w.location]);
@@ -68,13 +68,13 @@
     $('#page').innerHTML = `
       <nav class="crumbs" aria-label="Breadcrumb" style="margin-top:22px"><a href="/">Home</a><span aria-hidden="true">›</span><a href="/projects">Projects</a><span aria-hidden="true">›</span><span aria-current="page">${esc(w.name)}</span></nav>
       <div class="ptop">
-        <div class="pg"><div class="main" id="pmain">${imgs.length ? S.pic(imgs[0], 1100, w.name + ', image 1 of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true }) : '<span class="noimg"></span>'}<span class="badge${w.concept ? '' : ' real'}">${esc(label)}</span></div>
+        <div class="pg"><div class="main" id="pmain">${imgs.length ? S.pic(imgs[0], 1100, w.name + ', image 1 of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true }) : '<span class="noimg"></span>'}<span class="badge${w.concept ? '' : ' real'}" id="plabel">${esc(label(imgs[0] || ''))}</span></div>
           ${imgs.length > 1 ? `<div class="thumbs" role="group" aria-label="Project images">${imgs.map((u, i) => `<button type="button" aria-pressed="${i === 0}" data-i="${i}" aria-label="Show image ${i + 1} of ${imgs.length}" style="background-image:url('${esc(FC.img(u, 200))}')"></button>`).join('')}</div>` : ''}
         </div>
         <div class="pinfo">
           <p class="eyebrow">${w.concept ? 'Concept' : 'Completed project'}${w.location ? ' · ' + esc(w.location) : ''}</p>
           <h1>${esc(w.name)}</h1>
-          ${w.concept ? '<p class="concept-note">This is a concept design shown as 3D renders. It has not been built yet.</p>' : ''}
+          ${w.concept ? '<p class="concept-note">This is a concept design, shown as 3D renders and AI illustrations. It has not been built yet.</p>' : ''}
           ${w.brief ? `<p class="lede">${esc(w.brief)}</p>` : ''}
           <dl class="kf">${kf.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           <div class="ctas"><a class="btn" href="${S.quoteUrl({ project: w.slug })}">Quote a Similar Project</a><a class="btn line" href="${S.designsUrl({ use: w.use })}">Browse ${esc(use ? use.label : 'designs')}</a></div>
@@ -87,6 +87,7 @@
     $('#page').querySelectorAll('.thumbs button').forEach((b, _, all) => b.onclick = () => {
       const i = +b.dataset.i;
       $('#pmain img').outerHTML = S.pic(imgs[i], 1100, w.name + ', image ' + (i + 1) + ' of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true });
+      $('#plabel').textContent = label(imgs[i]);
       all.forEach((x) => x.setAttribute('aria-pressed', x === b));
     });
     S.designs().then((ds) => {
