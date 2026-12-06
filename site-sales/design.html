@@ -84,7 +84,7 @@
       <div class="dtop">
         <div class="gal"><div class="main" id="gmain">${views.length ? S.pic(views[0][1], 1100, d.name + ', ' + views[0][0].toLowerCase(), { sizes: '(max-width:960px) 100vw, 720px', eager: true }) : ''}${views.length ? `<span class="badge" id="glabel">${esc(S.imgLabel(views[0][1]))}</span>` : ''}</div>
           ${views.length > 1 ? `<div class="tabs" role="group" aria-label="Images">${views.map(([l, u], i) => `<button type="button" aria-pressed="${i === 0}" data-i="${i}"><span style="background-image:url('${esc(FC.img(u, 200))}')"></span>${esc(l)}</button>`).join('')}</div>` : ''}
-          <p class="note">Images are 3D renders and plans of this design, not photos of a finished build. Finishes and layout can be changed.</p></div>
+          <p class="note">${views.some(([, u]) => S.isAI(u)) ? 'Images are 3D renders, AI illustrations and plans of this design' : views.some(([, u]) => /unsplash\.com/.test(u)) ? 'Images include stock photos for reference' : 'Images are 3D renders and plans of this design'}, not photos of a finished Firmcop build. Finishes and layout can be changed.</p></div>
         <div class="info">
           <p class="eyebrow">${esc([use && use.label, typeL].filter(Boolean).join(' · '))}</p>
           <h1>${esc(d.name)}</h1>

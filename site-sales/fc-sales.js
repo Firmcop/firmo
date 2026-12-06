@@ -34,7 +34,8 @@
 
   // ---------- images: say what they are ----------
   S.imgKind = (u) => /-plan\.(jpe?g|png|webp)/i.test(u) ? 'plan' : /-inside\.(jpe?g|png|webp)/i.test(u) ? 'interior' : 'exterior';
-  S.imgLabel = (u, realPhotos) => realPhotos ? 'Photo' : /unsplash\.com/.test(u) ? 'Stock photo' : S.imgKind(u) === 'plan' ? 'Floor plan' : '3D render';
+  S.isAI = (u) => /\/library\/ai-photos\//.test(u || '');
+  S.imgLabel = (u, realPhotos) => realPhotos ? 'Photo' : /unsplash\.com/.test(u) ? 'Stock photo' : S.isAI(u) ? 'AI illustration' : S.imgKind(u) === 'plan' ? 'Floor plan' : '3D render';
   S.pic = (u, w, alt, opts) => {
     opts = opts || {};
     if (!u) return '<span class="noimg" aria-hidden="true"></span>';
@@ -83,7 +84,8 @@
     const cat = cats.find((c) => c.id === p.category_id) || null; let root = cat, n = 0;
     while (root && root.parent_id && n++ < 6) root = cats.find((c) => c.id === root.parent_id);
     const imgs = [p.cover_url].concat(p.images || []).filter((u, i, a) => u && a.indexOf(u) === i);
-    const ext = imgs.filter((u) => S.imgKind(u) === 'exterior'), int = imgs.filter((u) => S.imgKind(u) === 'interior'), plan = imgs.filter((u) => S.imgKind(u) === 'plan');
+    const rankImg = (u) => (S.isAI(u) ? 1 : 0) + (/unsplash\.com/.test(u) ? 2 : 0);
+    const ext = imgs.filter((u) => S.imgKind(u) === 'exterior').sort((a, b) => rankImg(a) - rankImg(b)), int = imgs.filter((u) => S.imgKind(u) === 'interior'), plan = imgs.filter((u) => S.imgKind(u) === 'plan');
     return Object.assign({}, p, { cat, catSlug: cat ? cat.slug : '', root: root ? root.slug : '', use: S.useOf(cat ? cat.slug : ''),
       imgs, ext, int, plan, cover: ext[0] || imgs[0] || '', facts: S.factsFor(pkg, p.design_slug) });
   };
