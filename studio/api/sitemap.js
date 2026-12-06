@@ -16,10 +16,11 @@ module.exports = async (req, res) => {
   const hidden = new Set(ovs.map((o) => o.path)), day = (d) => (d ? new Date(d) : new Date()).toISOString().slice(0, 10);
   const urls = [];
   const add = (p, lastmod, pri, imgs) => { if (hidden.has(p.split('?')[0])) return; urls.push(`  <url><loc>${x(s.base + p)}</loc><lastmod>${day(lastmod)}</lastmod><priority>${pri}</priority>${(imgs || []).filter(Boolean).slice(0, 5).map((i) => `<image:image><image:loc>${x(i)}</image:loc></image:image>`).join('')}</url>`); };
-  [['/', '1.0'], ['/collection', '0.9'], ['/atelier', '0.8'], ['/works', '0.8'], ['/3d-studio', '0.8'], ['/blog', '0.8'], ['/invest', '0.8']].forEach(([p, pr]) => add(p, null, pr));
-  cats.forEach((c) => { if ((c.scopes || []).includes('collection')) add('/collection?c=' + encodeURIComponent(c.slug), null, '0.7'); else if ((c.scopes || []).includes('atelier')) add('/atelier?c=' + encodeURIComponent(c.slug), null, '0.5'); });
-  prods.forEach((p) => add((BUILDING[p.kind] ? '/collection/' : '/atelier/') + encodeURIComponent(p.slug), p.updated_at, BUILDING[p.kind] ? '0.8' : '0.5', [L.img(p.cover_url, 1200)]));
-  works.forEach((w) => add('/works/' + encodeURIComponent(w.slug), w.updated_at, '0.7', (w.images || []).map((i) => L.img(i, 1200))));
+  [['/', '1.0'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));
+  cats.forEach((c) => { if ((c.scopes || []).includes('collection')) return; if ((c.scopes || []).includes('atelier')) add('/atelier?c=' + encodeURIComponent(c.slug), null, '0.5'); });
+  ['homes', 'offices', 'retail', 'steel'].forEach((u) => add('/designs?use=' + u, null, '0.8'));
+  prods.forEach((p) => add((BUILDING[p.kind] ? '/designs/' : '/atelier/') + encodeURIComponent(p.slug), p.updated_at, BUILDING[p.kind] ? '0.8' : '0.5', [L.img(p.cover_url, 1200)]));
+  works.forEach((w) => add('/projects/' + encodeURIComponent(w.slug), w.updated_at, '0.7', (w.images || []).map((i) => L.img(i, 1200))));
   bcats.filter((c) => posts.some((p) => p.category === c.slug)).forEach((c) => add('/blog/category/' + encodeURIComponent(c.slug), null, '0.5'));
   invs.forEach((o) => add('/invest/' + encodeURIComponent(o.slug), o.updated_at, '0.7', (o.media || []).filter((m) => m && m.type !== 'video' && m.url).slice(0, 8).map((m) => L.img(m.url, 1200)).concat(o.image_url && !(o.media || []).length ? [L.img(o.image_url, 1200)] : [])));
   posts.forEach((p) => add('/blog/' + encodeURIComponent(p.slug), p.updated_at, '0.7', [L.img(p.cover_url, 1200)]));

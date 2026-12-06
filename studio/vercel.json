@@ -3,35 +3,47 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/Main.dc.html"
+      "destination": "/api/sales-page?kind=static&slug=home"
     },
     {
-      "source": "/collection",
-      "destination": "/collection.html"
+      "source": "/designs",
+      "destination": "/api/sales-page?kind=static&slug=designs"
+    },
+    {
+      "source": "/projects",
+      "destination": "/api/sales-page?kind=static&slug=projects"
+    },
+    {
+      "source": "/quote",
+      "destination": "/api/sales-page?kind=static&slug=quote"
+    },
+    {
+      "source": "/how-we-build",
+      "destination": "/api/sales-page?kind=static&slug=how-we-build"
+    },
+    {
+      "source": "/solutions",
+      "destination": "/api/sales-page?kind=static&slug=solutions"
+    },
+    {
+      "source": "/designs/:slug",
+      "destination": "/api/sales-page?kind=design&slug=:slug"
+    },
+    {
+      "source": "/projects/:slug",
+      "destination": "/api/sales-page?kind=project&slug=:slug"
     },
     {
       "source": "/atelier",
       "destination": "/atelier.html"
     },
     {
-      "source": "/works",
-      "destination": "/Projects.dc.html"
-    },
-    {
       "source": "/3d-studio",
       "destination": "/3d-studio.html"
     },
     {
-      "source": "/collection/:slug",
-      "destination": "/api/page?kind=product&scope=collection&slug=:slug"
-    },
-    {
       "source": "/atelier/:slug",
       "destination": "/api/page?kind=product&scope=atelier&slug=:slug"
-    },
-    {
-      "source": "/works/:slug",
-      "destination": "/api/page?kind=work&slug=:slug"
     },
     {
       "source": "/blog",
@@ -72,9 +84,122 @@
     },
     "api/go.js": {
       "includeFiles": "404.html"
+    },
+    "api/sales-page.js": {
+      "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,solutions,404}.html"
     }
   },
   "redirects": [
+    {
+      "source": "/Main.dc.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/home.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/collection",
+      "destination": "/designs",
+      "permanent": true
+    },
+    {
+      "source": "/collection.html",
+      "destination": "/designs",
+      "permanent": true
+    },
+    {
+      "source": "/collection/:slug",
+      "destination": "/designs/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/Catalog.dc.html",
+      "destination": "/designs",
+      "permanent": true
+    },
+    {
+      "source": "/DesignDetail.dc.html",
+      "destination": "/designs/design-container-one-bed-40",
+      "permanent": true
+    },
+    {
+      "source": "/design.html",
+      "destination": "/designs",
+      "permanent": true
+    },
+    {
+      "source": "/product.html",
+      "destination": "/designs",
+      "permanent": false
+    },
+    {
+      "source": "/works",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/works/:slug",
+      "destination": "/projects/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/Projects.dc.html",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/work.html",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/projects.html",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/project.html",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/designs.html",
+      "destination": "/designs",
+      "permanent": true
+    },
+    {
+      "source": "/quote.html",
+      "destination": "/quote",
+      "permanent": true
+    },
+    {
+      "source": "/how-we-build.html",
+      "destination": "/how-we-build",
+      "permanent": true
+    },
+    {
+      "source": "/solutions.html",
+      "destination": "/solutions",
+      "permanent": true
+    },
+    {
+      "source": "/how",
+      "destination": "/how-we-build",
+      "permanent": true
+    },
+    {
+      "source": "/get-a-quote",
+      "destination": "/quote",
+      "permanent": true
+    },
+    {
+      "source": "/materials",
+      "destination": "/atelier",
+      "permanent": false
+    },
     {
       "source": "/configure",
       "destination": "/3d-studio.html",

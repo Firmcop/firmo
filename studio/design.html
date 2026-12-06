@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design · Firmcop</title>
+<meta name="description" content="A Firmcop modular design, built in our Nairobi yard and installed across Kenya.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="fc-pages.css">
+<link rel="stylesheet" href="fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.dtop{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:44px;padding:28px 0 40px;align-items:start}
+@media (max-width:960px){.dtop{grid-template-columns:1fr;gap:24px;padding-top:16px}}
+.gal .main{position:relative;aspect-ratio:4/3;background:#ECEAE6;border-radius:4px;overflow:hidden}
+.gal .main img{width:100%;height:100%;object-fit:cover}
+.gal .main.plan img{object-fit:contain;background:#fff}
+.gal .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.gal .tabs button{display:grid;gap:4px;justify-items:center;background:none;border:2px solid transparent;border-radius:3px;padding:3px;cursor:pointer;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gal .tabs button span{display:block;width:92px;height:69px;background:#ECEAE6 center/cover no-repeat;border-radius:2px}
+.gal .tabs button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+.gal .note{font-size:13px;color:var(--muted);margin:8px 0 0}
+.info h1{font-family:var(--display);font-weight:500;font-size:clamp(38px,4.4vw,60px);line-height:1;margin:8px 0 10px}
+.info .sum{font-size:17px;color:#3B3936;margin:0}
+.kf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:22px 0}
+.kf div{background:#fff;padding:14px 16px}
+.kf dt{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.kf dd{margin:4px 0 0;font-size:18px;font-weight:600}
+.pricebox{background:var(--mist);border-radius:4px;padding:18px 18px 16px;margin:0 0 18px}
+.pricebox b{font-family:var(--display);font-size:30px;font-weight:600;display:block;line-height:1.1}
+.pricebox p{margin:6px 0 0;color:var(--muted);font-size:14.5px}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.ctas .btn{min-height:52px;padding:0 24px;font-size:16px}
+.scope{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media (max-width:900px){.scope{grid-template-columns:1fr}}
+.scope section{border-top:2px solid var(--ink);padding-top:14px}
+.scope h3{font-family:var(--display);font-size:26px;font-weight:600;margin:0 0 10px}
+.scope ul{margin:0;padding-left:18px;display:grid;gap:6px;color:#3B3936}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main class="wrap" id="main" tabindex="-1">
+  <div id="page"><div class="dtop"><div class="skel" style="aspect-ratio:4/3"></div><div><div class="skel" style="height:44px;width:70%"></div><div class="skel" style="height:160px;margin-top:18px"></div></div></div></div>
+</main>
+<script src="ds-config.js"></script>
+<script src="fc-site.js"></script>
+<script src="fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s), esc = FC.esc, S = FC.S;
+  FC.header($('#fc-head'), 'designs');
+  const slug = FC.routeSlug('d');
+  const fail = (m) => { $('#page').innerHTML = `<div class="empty" style="margin:48px 0">${m} <a class="txtlink" href="/designs">Browse all designs</a> or <a class="txtlink" href="/quote">ask for a custom quote</a>.</div>`; };
+  if (!slug) return fail('No design chosen.');
+
+  S.designs()
+    .then((all) => {
+      const d = all.find((x) => x.slug === slug);
+      if (!d) return fail('That design is not listed any more.');
+      return FC.rest('product_params?select=label,kind,options,unit,sort&product_id=eq.' + d.id + '&order=sort.asc').catch(() => []).then((params) => render(d, all, params));
+    }).catch(() => fail('This page could not load just now. Please refresh.'));
+
+  function render(d, all, params) {
+    const use = S.USES.find((u) => u.key === d.use);
+    const facts = d.facts || {}, typeL = S.typeLabel(d.root);
+    const views = [].concat(d.ext.map((u) => ['Exterior', u]), d.int.map((u) => ['Interior', u]), d.plan.map((u) => ['Floor plan', u]));
+    if (!views.length && d.cover) views.push(['Image', d.cover]);
+    const inStudio = !!(d.facts && d.design_slug);
+    const kf = [];
+    if (facts.area) kf.push(['Floor area', facts.area + ' m² inside']);
+    if (facts.L && facts.W) kf.push(['Footprint', facts.L.toFixed(2) + ' × ' + facts.W.toFixed(2) + ' m']);
+    if (facts.area) kf.push(['Bedrooms', facts.beds ? String(facts.beds) : 'Studio']);
+    if (facts.baths) kf.push(['Bathrooms', String(facts.baths)]);
+    if (typeL) kf.push(['Construction', typeL]);
+    if (use) kf.push(['Suits', use.label]);
+    const feats = (d.features || []).filter(Boolean), ups = (params || []).filter((x) => x.label);
+    document.title = d.name + ' · Designs · Firmcop';
+    $('#page').innerHTML = `
+      <nav class="crumbs" aria-label="Breadcrumb" style="margin-top:22px"><a href="/">Home</a><span aria-hidden="true">›</span><a href="/designs">Designs</a>${use ? `<span aria-hidden="true">›</span><a href="${S.designsUrl({ use: use.key })}">${esc(use.label)}</a>` : ''}<span aria-hidden="true">›</span><span aria-current="page">${esc(d.name)}</span></nav>
+      <div class="dtop">
+        <div class="gal"><div class="main" id="gmain">${views.length ? S.pic(views[0][1], 1100, d.name + ', ' + views[0][0].toLowerCase(), { sizes: '(max-width:960px) 100vw, 720px', eager: true }) : ''}${views.length ? `<span class="badge" id="glabel">${esc(S.imgLabel(views[0][1]))}</span>` : ''}</div>
+          ${views.length > 1 ? `<div class="tabs" role="group" aria-label="Images">${views.map(([l, u], i) => `<button type="button" aria-pressed="${i === 0}" data-i="${i}"><span style="background-image:url('${esc(FC.img(u, 200))}')"></span>${esc(l)}</button>`).join('')}</div>` : ''}
+          <p class="note">Images are 3D renders and plans of this design, not photos of a finished build. Finishes and layout can be changed.</p></div>
+        <div class="info">
+          <p class="eyebrow">${esc([use && use.label, typeL].filter(Boolean).join(' · '))}</p>
+          <h1>${esc(d.name)}</h1>
+          ${d.summary ? `<p class="sum">${esc(d.summary)}</p>` : ''}
+          ${kf.length ? `<dl class="kf">${kf.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<div style="height:18px"></div>'}
+          <div class="pricebox"><b>Request a project estimate</b><p>The price depends on your site, finishes, delivery distance and foundations. An estimator confirms it after a short call.</p></div>
+          <div class="ctas"><a class="btn" href="${S.quoteUrl({ design: d.slug })}">Quote This Design</a>${inStudio ? `<a class="btn line" href="${S.studioUrl(d.design_slug)}">Configure in 3D</a>` : ''}</div>
+          <p style="margin:14px 0 0;font-size:15px">Questions first? <a class="txtlink" href="#" data-fc-wa>WhatsApp us about this design</a></p>
+        </div>
+      </div>
+      <section class="sx tight" aria-labelledby="sc-h" style="border-top:1px solid var(--line)"><h2 id="sc-h" class="big" style="font-size:clamp(30px,3.4vw,44px);margin:0 0 26px">What the estimate covers</h2>
+        <div class="scope">
+          <section><h3>Standard scope</h3>${feats.length ? `<ul>${feats.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : `<ul><li>The building as designed, fabricated in our yard</li><li>Layout, doors and windows as shown in the plan</li><li>The finishes listed in your estimate</li></ul>`}</section>
+          <section><h3>Upgrades you can choose</h3>${ups.length ? `<ul>${ups.map((x) => `<li>${esc(x.label)}${x.kind !== 'number' && (x.options || []).length ? ': ' + esc((x.options || []).map((o) => o.label || o.value).slice(0, 4).join(', ')) : ''}</li>`).join('')}</ul>` : `<ul><li>Layout and room changes</li><li>Cladding, flooring and kitchen finishes</li><li>Solar, water storage and decks</li></ul>`}${inStudio ? `<p style="margin:10px 0 0"><a class="txtlink" href="${S.studioUrl(d.design_slug)}">Try changes in the 3D Studio</a></p>` : ''}</section>
+          <section><h3>Confirmed for your site</h3><ul><li>Delivery to your site</li><li>Crane or offloading</li><li>Foundations or plinths</li><li>Water, power and drainage connections</li><li>County approvals, if needed</li><li>VAT, shown on the quote</li></ul><p class="formnote" style="margin-top:10px">These depend on where and how you build, so we price them after a site survey.</p></section>
+        </div></section>
+      ${d.description ? `<section class="sx tight" style="padding-top:0;max-width:820px" aria-labelledby="ab-h"><h2 id="ab-h" class="big" style="font-size:clamp(28px,3vw,40px);margin:0 0 14px">About this design</h2>${String(d.description).split(/\n{2,}/).map((t) => `<p style="font-size:17px;color:#3B3936">${esc(t)}</p>`).join('')}</section>` : ''}
+      <div id="rel"></div>`;
+    const btns = $('#page').querySelectorAll('.tabs button');
+    btns.forEach((b) => b.onclick = () => {
+      const [l, u] = views[+b.dataset.i], m = $('#gmain');
+      m.classList.toggle('plan', l === 'Floor plan');
+      m.querySelector('img').outerHTML = S.pic(u, 1100, d.name + ', ' + l.toLowerCase(), { sizes: '(max-width:960px) 100vw, 720px', eager: true });
+      $('#glabel').textContent = S.imgLabel(u);
+      btns.forEach((x) => x.setAttribute('aria-pressed', x === b));
+    });
+    // completed work and other designs for the same need
+    S.projects().then((ws) => {
+      const built = ws.filter((w) => !w.concept && (w.design_slug === d.design_slug || (w.product_slugs || []).includes(d.slug)));
+      const more = all.filter((x) => x.slug !== d.slug && x.use === d.use).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0)).slice(0, 3);
+      let h = '';
+      if (built.length) h += `<section class="sx tight" style="padding-top:0"><h2 class="big" style="font-size:clamp(28px,3vw,40px);margin:0 0 22px">Built by Firmcop</h2><div class="dgrid">${built.map(S.projectCard).join('')}</div></section>`;
+      if (more.length) h += `<section class="sx tight" style="padding-top:0"><div class="headrow" style="margin-bottom:22px"><h2 class="big" style="font-size:clamp(28px,3vw,40px);margin:0">More ${esc(use ? use.label.toLowerCase() : 'designs')}</h2><a class="btn line" href="${S.designsUrl({ use: d.use })}">See all</a></div><div class="dgrid">${more.map((x) => S.designCard(x)).join('')}</div></section>`;
+      $('#rel').innerHTML = h;
+    }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

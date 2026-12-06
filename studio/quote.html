@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get a Quote · Firmcop Modular, Kenya</title>
+<meta name="description" content="Ask Firmcop for a quote on a modular home, office, café or steel building in Kenya. Send a design, a similar project or your own brief.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="fc-pages.css">
+<link rel="stylesheet" href="fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.qwrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;padding:48px 0 88px;align-items:start}
+@media (max-width:900px){.qwrap{grid-template-columns:1fr;gap:28px;padding:28px 0 64px}}
+.qhead h1{font-family:var(--display);font-weight:500;font-size:clamp(40px,5vw,64px);line-height:1;margin:8px 0 12px}
+.qhead p{color:var(--muted);font-size:17px;margin:0;max-width:560px}
+.picked{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;background:var(--mist);border:1px solid var(--line);border-radius:4px;padding:12px;margin:22px 0 4px}
+.picked .ph{aspect-ratio:4/3;background:#E7E4DF;border-radius:2px;overflow:hidden}
+.picked .ph img{width:100%;height:100%;object-fit:cover}
+.picked b{display:block;font-family:var(--display);font-size:24px;font-weight:600;line-height:1.1}
+.picked small{display:block;color:var(--muted);font-size:13px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.picked a{font-size:14px}
+.side{background:var(--ink);color:#fff;border-radius:4px;padding:28px}
+.side h2{font-family:var(--display);font-weight:500;font-size:30px;margin:0 0 14px}
+.side ol{margin:0;padding-left:20px;display:grid;gap:12px;color:#DAD6D0}
+.side b{color:#fff}
+.side .wa{margin-top:22px;padding-top:18px;border-top:1px solid #3A3A3A;color:#DAD6D0;font-size:15px}
+.side .wa a{color:#fff;font-weight:700}
+.done{padding:28px;border:1px solid #A6F4C5;background:#ECFDF3;border-radius:4px}
+.done h2{font-family:var(--display);font-weight:500;font-size:36px;margin:0 0 8px;color:#05603A}
+.done .ref{font:600 22px var(--mono);letter-spacing:.06em;margin:6px 0 14px}
+@media (max-width:480px){.picked{grid-template-columns:88px 1fr}}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main class="wrap" id="main" tabindex="-1">
+  <div class="qwrap">
+    <section aria-labelledby="qh">
+      <div class="qhead"><p class="eyebrow" id="qeye">Get a quote</p><h1 id="qh">Tell us what you want to build</h1>
+        <p id="qintro">Send a short brief and an estimator will call or WhatsApp you.</p></div>
+      <div id="picked"></div>
+      <div id="formbox">
+        <form class="form" id="qf" novalidate style="margin-top:22px">
+          <div class="alert err" id="qerr" role="alert" hidden></div>
+          <div class="field" data-f="name"><label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required maxlength="200"></div>
+          <div class="field" data-f="phone"><label for="f-phone">Phone or WhatsApp number</label><p class="hint" id="h-phone">We call or WhatsApp you on this number.</p>
+            <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="h-phone" placeholder="e.g. 0712 345 678"></div>
+          <div class="field" data-f="site"><label for="f-site">Where is the site?</label><p class="hint" id="h-site">Town or county, for example Kitengela or Nakuru County.</p>
+            <input id="f-site" name="site" autocomplete="address-level2" aria-describedby="h-site" maxlength="200">
+            <label class="check"><input type="checkbox" id="f-undecided" name="undecided"> Site not decided yet</label></div>
+          <div class="field" data-f="brief"><label for="f-brief" id="l-brief">What do you want to build?</label><p class="hint" id="h-brief">Use, rough size, rooms, and anything that matters to you.</p>
+            <textarea id="f-brief" name="brief" maxlength="4000" aria-describedby="h-brief"></textarea></div>
+          <details class="more" id="more"><summary>Add email, budget or timing <span class="opt">&nbsp;(optional)</span></summary>
+            <div class="form" style="gap:14px">
+              <div class="field" data-f="email"><label for="f-email">Email <span class="opt">optional</span></label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
+              <div class="field" data-f="budget"><label for="f-budget">Budget <span class="opt">optional</span></label><select id="f-budget" name="budget"><option value="">Not sure yet</option><option>Under KES 1M</option><option>KES 1M to 3M</option><option>KES 3M to 6M</option><option>KES 6M to 12M</option><option>Over KES 12M</option></select></div>
+              <div class="field" data-f="timing"><label for="f-timing">When do you want it? <span class="opt">optional</span></label><select id="f-timing" name="timing"><option value="">Not sure yet</option><option>As soon as possible</option><option>Within 3 months</option><option>3 to 6 months</option><option>6 months or later</option></select></div>
+              <p class="formnote">Have drawings, a sketch or reference photos? After you send this, share them with us on WhatsApp and quote your reference number.</p>
+            </div></details>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:4px"><button class="btn" type="submit" id="qsend" style="min-height:52px;padding:0 28px;font-size:16px">Send quote request</button><span class="formnote" id="qstatus" role="status" aria-live="polite"></span></div>
+          <p class="formnote">We use your details only to reply to this request.</p>
+        </form>
+      </div>
+    </section>
+    <aside class="side" aria-labelledby="nh">
+      <h2 id="nh">What happens next</h2>
+      <ol><li><b>We call you</b> to understand the site, the use and your budget.</li><li><b>You get an estimate</b> with what is included and what is priced separately, such as delivery, cranage, foundations and connections.</li><li><b>We survey the site</b> before the final quote and drawings.</li></ol>
+      <p class="wa">Prefer to chat? <a href="#" data-fc-wa>WhatsApp us</a> or call <a href="tel:+254714521170" id="tel">+254 714 521 170</a>.</p>
+    </aside>
+  </div>
+</main>
+<script src="ds-config.js"></script>
+<script src="fc-site.js"></script>
+<script src="fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s), esc = FC.esc, S = FC.S;
+  FC.header($('#fc-head'), 'quote');
+  const q = new URLSearchParams(location.search);
+  const ctx = { source: 'general', ref: q.get('design') || q.get('project') || '' };
+  if (q.get('design')) ctx.source = 'design'; else if (q.get('project')) ctx.source = 'project';
+  FC.ready.then((s) => { const t = $('#tel'); if (s.contact_phone) { t.textContent = s.contact_phone; t.href = 'tel:' + s.contact_phone.replace(/\s/g, ''); } });
+
+  const brief = $('#f-brief'), lBrief = $('#l-brief'), hBrief = $('#h-brief');
+  function showPicked(name, img, label, link, linkText) {
+    $('#picked').innerHTML = `<div class="picked"><div class="ph">${S.pic(img, 240, '', { sizes: '120px', eager: true })}</div>
+      <div><small>${esc(label)}</small><b>${esc(name)}</b><a href="${link}">${esc(linkText)}</a> · <a href="/quote">Quote something else</a></div></div>`;
+  }
+  // the design or project the buyer came from, shown by name; the stable slug is what gets submitted
+  if (ctx.source === 'design') {
+    $('#qeye').textContent = 'Quote this design'; $('#qh').textContent = 'Get a quote for this design';
+    $('#qintro').textContent = 'Tell us where it is going. An estimator will confirm what is included and price your site.';
+    lBrief.innerHTML = 'Anything you would like to change? <span class="opt">optional</span>'; hBrief.textContent = 'Extra rooms, finishes, solar, a deck, or a different layout.';
+    FC.rest('catalog_products?select=slug,name,kind,cover_url,images&published=eq.true&kind=in.(building,design)&slug=eq.' + encodeURIComponent(ctx.ref)).then((r) => {
+      if (!r.length) { ctx.source = 'general'; ctx.ref = ''; return reset('That design is no longer listed, so this is a general quote.'); }
+      const d = r[0], imgs = [d.cover_url].concat(d.images || []).filter(Boolean), img = imgs.find((u) => S.imgKind(u) === 'exterior') || imgs[0];
+      ctx.name = d.name; showPicked(d.name, img, 'Design', S.designUrl(d.slug), 'View the design'); document.title = 'Quote: ' + d.name + ' · Firmcop';
+    }).catch(() => {});
+  } else if (ctx.source === 'project') {
+    $('#qeye').textContent = 'Quote a similar project'; $('#qh').textContent = 'Build something like this';
+    $('#qintro').textContent = 'Tell us what you want to replicate or change. An estimator will price it for your site.';
+    lBrief.innerHTML = 'What would you like to replicate or change? <span class="opt">optional</span>'; hBrief.textContent = 'For example: same layout but a bigger office, or add a kitchenette.';
+    FC.rest('works?select=slug,title,images&published=eq.true&slug=eq.' + encodeURIComponent(ctx.ref)).then((r) => {
+      if (!r.length) { ctx.source = 'general'; ctx.ref = ''; return reset('That project is no longer listed, so this is a general quote.'); }
+      const w = r[0]; ctx.name = S.projectTitle(w); showPicked(ctx.name, (w.images || [])[0], 'Similar to project', S.projectUrl(w.slug), 'View the project'); document.title = 'Quote a project like ' + ctx.name + ' · Firmcop';
+    }).catch(() => {});
+  }
+  function reset(note) {
+    $('#qeye').textContent = 'Get a quote'; $('#qh').textContent = 'Tell us what you want to build'; $('#qintro').textContent = note;
+    lBrief.textContent = 'What do you want to build?'; hBrief.textContent = 'Use, rough size, rooms, and anything that matters to you.';
+  }
+
+  const undecided = $('#f-undecided'), site = $('#f-site');
+  undecided.addEventListener('change', () => { site.disabled = undecided.checked; if (undecided.checked) clearErr('site'); });
+
+  function setErr(f, msg) {
+    const box = document.querySelector(`.field[data-f="${f}"]`); if (!box) return;
+    box.setAttribute('data-err', ''); let p = box.querySelector('.err');
+    if (!p) { p = document.createElement('p'); p.className = 'err'; p.id = 'e-' + f; box.appendChild(p); }
+    p.textContent = msg;
+    const inp = box.querySelector('input:not([type=checkbox]),textarea,select');
+    if (inp) { inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', ((inp.getAttribute('aria-describedby') || '').replace('e-' + f, '').trim() + ' e-' + f).trim()); }
+    if (f === 'email' || f === 'budget' || f === 'timing') $('#more').open = true;
+  }
+  function clearErr(f) {
+    const box = document.querySelector(`.field[data-f="${f}"]`); if (!box) return;
+    box.removeAttribute('data-err'); const p = box.querySelector('.err'); if (p) p.remove();
+    const inp = box.querySelector('input:not([type=checkbox]),textarea,select'); if (inp) { inp.removeAttribute('aria-invalid'); inp.setAttribute('aria-describedby', (inp.getAttribute('aria-describedby') || '').replace('e-' + f, '').trim()); }
+  }
+  ['name', 'phone', 'site', 'brief', 'email'].forEach((f) => { const el = document.querySelector(`.field[data-f="${f}"] input, .field[data-f="${f}"] textarea`); if (el) el.addEventListener('input', () => clearErr(f)); });
+
+  function check(v) {
+    const e = {};
+    if (!v.name) e.name = 'Please give your name';
+    const digits = v.phone.replace(/\D/g, ''); if (digits.length < 9 || digits.length > 15) e.phone = 'Please give a phone or WhatsApp number we can call';
+    if (!v.undecided && v.site.length < 2) e.site = 'Tell us the town or county, or tick "Site not decided yet"';
+    if (ctx.source === 'general' && v.brief.length < 10) e.brief = 'Tell us a little about what you want to build';
+    if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) e.email = 'Please check the email address';
+    return e;
+  }
+
+  let busy = false;
+  $('#qf').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); if (busy) return;
+    const fd = new FormData(ev.target);
+    const v = { name: String(fd.get('name') || '').trim(), phone: String(fd.get('phone') || '').trim(), site: String(site.value || '').trim(), undecided: undecided.checked,
+      brief: String(fd.get('brief') || '').trim(), email: String(fd.get('email') || '').trim(), budget: String(fd.get('budget') || ''), timing: String(fd.get('timing') || '') };
+    ['name', 'phone', 'site', 'brief', 'email'].forEach(clearErr); $('#qerr').hidden = true;
+    const errs = check(v), keys = Object.keys(errs);
+    if (keys.length) { keys.forEach((k) => setErr(k, errs[k])); const first = document.querySelector(`.field[data-f="${keys[0]}"] input, .field[data-f="${keys[0]}"] textarea`); if (first) first.focus(); $('#qstatus').textContent = keys.length + (keys.length === 1 ? ' thing needs' : ' things need') + ' fixing.'; return; }
+    busy = true; const btn = $('#qsend'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Sending…'; $('#qstatus').textContent = 'Sending your request…';
+    try {
+      const r = await FC.rpc('site_submit_quote_request', { _name: v.name, _phone: v.phone, _email: v.email || null, _site: v.undecided ? null : v.site, _site_undecided: v.undecided,
+        _brief: v.brief || null, _source: ctx.source, _ref_slug: ctx.ref || null, _budget: v.budget || null, _timing: v.timing || null,
+        _page: (location.pathname + location.search).slice(0, 200), _context: { referrer: document.referrer ? document.referrer.slice(0, 200) : null } });
+      done(r, v);
+    } catch (e) {
+      const m = String(e.message || e), mm = m.match(/^(name|phone|email|site|brief):\s*(.+)$/);
+      if (mm) { setErr(mm[1], mm[2]); const el = document.querySelector(`.field[data-f="${mm[1]}"] input, .field[data-f="${mm[1]}"] textarea`); if (el) el.focus(); $('#qstatus').textContent = ''; }
+      else { $('#qerr').hidden = false; $('#qerr').innerHTML = 'Your request did not go through. Please try again, or <a href="#" data-fc-wa>send it on WhatsApp</a>.'; $('#qerr').focus && $('#qerr').setAttribute('tabindex', '-1'); $('#qerr').focus(); $('#qstatus').textContent = ''; }
+      busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Send quote request';
+    }
+  });
+
+  function done(r, v) {
+    const code = (r && r.code) || '';
+    const msg = 'Hello Firmcop, my quote reference is ' + code + (ctx.name ? ' (' + ctx.name + ')' : '') + '. Here are my drawings or photos:';
+    $('#formbox').innerHTML = `<div class="done" tabindex="-1" id="donebox"><h2>Request received</h2><p style="margin:0">Thank you${v.name ? ', ' + esc(v.name.split(' ')[0]) : ''}. An estimator will call or WhatsApp you on <b>${esc(v.phone)}</b>.</p>
+      ${code ? `<p class="ref">Reference ${esc(code)}</p>` : ''}
+      <p style="margin:0 0 16px">Have drawings, a sketch or reference photos? Send them on WhatsApp with your reference.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn dark" id="wa-refs">Send photos on WhatsApp</button><a class="btn line" href="/designs">Keep browsing designs</a></div></div>`;
+    $('#wa-refs').onclick = () => FC.wa(msg);
+    $('#donebox').focus();
+    window.scrollTo({ top: Math.max(0, $('#donebox').getBoundingClientRect().top + window.scrollY - 120) });
+  }
+})();
+</script>
+</body>
+</html>
