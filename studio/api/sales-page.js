@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     })), { noindex: base.noindex });
 
     if (kind === 'design') {
-      const p = (await L.rest('catalog_products?select=slug,name,kind,summary,description,seo_title,seo_description,cover_url,images,updated_at,category:catalog_categories(slug,name)&published=eq.true&slug=eq.' + enc(slug)))[0];
+      const p = (await L.rest('catalog_products?select=slug,name,kind,summary,description,seo_title,seo_description,cover_url,images,updated_at,price_from_kes,price_approved_at,category:catalog_categories(slug,name)&published=eq.true&slug=eq.' + enc(slug)))[0];
       if (!p) return L.notFound(res, s);
       if (!BUILDING[p.kind]) { res.statusCode = 301; res.setHeader('Location', '/atelier/' + enc(slug)); return res.end(); }
       const desc = p.seo_description || L.clip((p.summary || L.text(p.description) || p.name) + ' Designed and built by Firmcop in Kenya. Request a project estimate.', 158);
@@ -46,7 +46,8 @@ module.exports = async (req, res) => {
       return done('design.html', {
         title: p.seo_title || `${p.name} · ${p.category ? p.category.name + ' · ' : ''}Designs · Firmcop`, ogTitle: p.seo_title || p.name, description: desc, image, type: 'product',
         route: { kind: 'design', slug: p.slug },
-        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: image ? [image] : undefined, brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category ? p.category.name : undefined, url: s.base + path },
+        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: image ? [image] : undefined, brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category ? p.category.name : undefined, url: s.base + path,
+            offers: p.price_approved_at && Number(p.price_from_kes) > 0 ? { '@type': 'AggregateOffer', priceCurrency: 'KES', lowPrice: Number(p.price_from_kes), offerCount: 1, url: s.base + path } : undefined },
           L.crumbs(s, [['Home', '/'], ['Designs', '/designs'], [p.name, path]])],
       });
     }

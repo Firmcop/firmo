@@ -35,6 +35,7 @@
     <div class="frow" role="group" aria-labelledby="l-type"><span class="lab" id="l-type">Built as</span><div id="f-type" style="display:contents"></div></div>
     <div class="frow" role="group" aria-labelledby="l-size"><span class="lab" id="l-size">Floor area</span><div id="f-size" style="display:contents"></div></div>
     <div class="frow" role="group" aria-labelledby="l-beds"><span class="lab" id="l-beds">Bedrooms</span><div id="f-beds" style="display:contents"></div></div>
+    <div class="frow" role="group" aria-labelledby="l-budget" id="row-budget" hidden><span class="lab" id="l-budget">Starting price</span><div id="f-budget" style="display:contents"></div></div>
     <div class="searchbox"><label for="q" class="lab" style="font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);min-width:118px">Search</label><input id="q" type="search" placeholder="e.g. site office, 2 bedroom, café" autocomplete="off"></div>
   </div>
   <div class="bar2"><div class="active-f" id="active" aria-label="Active filters"></div><span class="muted" id="count" role="status" aria-live="polite" style="font-size:15px"></span></div>
@@ -51,9 +52,10 @@
   const $ = (s) => document.querySelector(s), esc = FC.esc, S = FC.S;
   FC.header($('#fc-head'), 'designs');
   const SIZES = [['', 'Any size'], ['0-25', 'Under 25 m²'], ['25-50', '25 to 50 m²'], ['50-80', '50 to 80 m²'], ['80-', 'Over 80 m²']];
+  const BUDGET = [['', 'Any'], ['0-1500000', 'Under KES 1.5M'], ['1500000-3000000', 'KES 1.5M to 3M'], ['3000000-6000000', 'KES 3M to 6M'], ['6000000-', 'Over KES 6M']];
   const BEDS = [['', 'Any'], ['0', 'Studio'], ['1', '1'], ['2', '2'], ['3', '3 or more']];
   const q = new URLSearchParams(location.search);
-  const st = { use: q.get('use') || '', type: q.get('type') || '', size: q.get('size') || '', beds: q.get('beds') || '', q: q.get('q') || '' };
+  const st = { use: q.get('use') || '', type: q.get('type') || '', size: q.get('size') || '', beds: q.get('beds') || '', budget: q.get('budget') || '', q: q.get('q') || '' };
   let ALL = [];
 
   function legacy(cats) { // old /collection?c=<category> links
@@ -68,21 +70,23 @@
   const match = (d, skip) => (skip === 'use' || !st.use || d.use === st.use) && (skip === 'type' || !st.type || d.root === st.type)
     && (skip === 'size' || inBand(d.facts && d.facts.area, st.size))
     && (skip === 'beds' || !st.beds || (d.facts && (st.beds === '3' ? d.facts.beds >= 3 : d.facts.beds === Number(st.beds)) && (st.beds !== '0' || d.facts.area)))
+    && (skip === 'budget' || inBand(d.price, st.budget))
     && (skip === 'q' || !st.q || (d.name + ' ' + (d.summary || '') + ' ' + (d.cat ? d.cat.name : '') + ' ' + S.useLabel(d.use)).toLowerCase().includes(st.q.toLowerCase()));
-  const count = (k, v) => ALL.filter((d) => match(d, k) && (k === 'use' ? (!v || d.use === v) : k === 'type' ? (!v || d.root === v) : k === 'size' ? inBand(d.facts && d.facts.area, v) : true)).length;
+  const count = (k, v) => ALL.filter((d) => match(d, k) && (k === 'use' ? (!v || d.use === v) : k === 'type' ? (!v || d.root === v) : k === 'size' ? inBand(d.facts && d.facts.area, v) : k === 'budget' ? inBand(d.price, v) : true)).length;
 
   function chips(el, key, opts) {
-    $(el).innerHTML = opts.map(([v, l, sub]) => { const n = key === 'use' || key === 'type' || key === 'size' ? count(key, v) : null;
+    $(el).innerHTML = opts.map(([v, l, sub]) => { const n = key === 'use' || key === 'type' || key === 'size' || key === 'budget' ? count(key, v) : null;
       return `<button type="button" class="fchip" aria-pressed="${st[key] === v}" data-k="${key}" data-v="${esc(v)}">${esc(l)}${sub ? ` <small>${esc(sub)}</small>` : ''}${n != null && v ? ` <small>${n}</small>` : ''}</button>`; }).join('');
   }
   function sync() {
-    const u = new URLSearchParams(); ['use', 'type', 'size', 'beds', 'q'].forEach((k) => { if (st[k]) u.set(k, st[k]); });
+    const u = new URLSearchParams(); ['use', 'type', 'size', 'beds', 'budget', 'q'].forEach((k) => { if (st[k]) u.set(k, st[k]); });
     history.replaceState(null, '', '/designs' + (u.toString() ? '?' + u : ''));
   }
   function draw() {
     chips('#f-use', 'use', [['', 'All uses']].concat(S.USES.map((u) => [u.key, u.label, u.sector])));
     chips('#f-type', 'type', [['', 'Any']].concat(S.TYPES.map((t) => [t.key, t.label])));
     chips('#f-size', 'size', SIZES); chips('#f-beds', 'beds', BEDS);
+    const priced = ALL.some((d) => d.price); $('#row-budget').hidden = !priced; if (priced) chips('#f-budget', 'budget', BUDGET);
     const list = ALL.filter((d) => match(d));
     const use = S.USES.find((u) => u.key === st.use);
     $('#ttl').textContent = use ? use.label : 'Find a design for your use, space and budget';
@@ -91,9 +95,10 @@
     const act = [];
     if (st.use) act.push(['use', S.useLabel(st.use)]); if (st.type) act.push(['type', S.typeLabel(st.type)]);
     if (st.size) act.push(['size', SIZES.find((s) => s[0] === st.size)[1]]); if (st.beds) act.push(['beds', 'Bedrooms: ' + BEDS.find((s) => s[0] === st.beds)[1]]);
+    if (st.budget && BUDGET.find((s) => s[0] === st.budget)) act.push(['budget', BUDGET.find((s) => s[0] === st.budget)[1]]);
     if (st.q) act.push(['q', '“' + st.q + '”']);
     $('#active').innerHTML = act.length ? act.map(([k, l]) => `<button type="button" data-clear="${k}" aria-label="Remove filter ${esc(l)}">${esc(l)} <span aria-hidden="true">✕</span></button>`).join('') + '<button type="button" data-clear="all">Clear all</button>' : '<span>Showing all designs</span>';
-    $('#count').textContent = list.length + (list.length === 1 ? ' design' : ' designs') + (st.size || st.beds ? ' with a confirmed plan' : '');
+    $('#count').textContent = list.length + (list.length === 1 ? ' design' : ' designs') + (st.size || st.beds ? ' with a confirmed plan' : '') + (st.budget ? ' with a published starting price' : '');
     $('#list').innerHTML = list.length ? list.map((d, i) => S.designCard(d, { eager: i < 3 })).join('')
       : `<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px;font-size:17px;color:var(--ink)">No designs match all of these filters.</p>${st.size || st.beds ? '<p style="margin:0 0 12px">Floor area and bedroom filters only cover designs with a confirmed plan. Many more can be sized to your needs.</p>' : ''}<p style="margin:0 0 16px">Remove a filter, or tell us what you need and we will design it.</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn line" type="button" data-clear="all">Clear filters</button><a class="btn" href="/quote">Get a Quote</a></div></div>`;
     sync();
