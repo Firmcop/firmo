@@ -30,17 +30,6 @@
 .proof{display:flex;flex-wrap:wrap;gap:8px 26px;margin:22px 0 0;padding:0;list-style:none;font-size:14px;color:#BDB8B0}
 .proof li::before{content:'';display:inline-block;width:6px;height:6px;background:var(--orange);margin-right:9px;vertical-align:middle}
 @media (max-width:900px){.shero{grid-template-columns:1fr;min-height:0}.shero .ph{order:-1;aspect-ratio:16/10;min-height:0}}
-.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-@media (max-width:1000px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.cats{grid-template-columns:1fr}}
-.cat{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .15s}
-.cat:hover{border-color:var(--ink)}
-.cat .ph{aspect-ratio:4/3;background:#ECEAE6;position:relative}
-.cat .ph img{width:100%;height:100%;object-fit:cover}
-.cat .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
-.cat h3{font-family:var(--display);font-size:28px;font-weight:600;margin:0;line-height:1.05}
-.cat p{margin:0;color:var(--muted);font-size:15px;flex:1}
-.cat .go{font-weight:600;font-size:15px;margin-top:8px}
 .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;counter-reset:s;margin:0;padding:0;list-style:none}
 @media (max-width:1000px){.steps{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.steps{grid-template-columns:1fr}}
@@ -122,7 +111,7 @@
 <main id="main" tabindex="-1">
   <section class="shero" aria-labelledby="h1">
     <div class="txt">
-      <p class="eyebrow" style="color:#BDB8B0">Firmcop · Utawala yard, Nairobi · Since 2016</p>
+      <p class="eyebrow" style="color:#BDB8B0">Firmcop Spaces · Utawala yard, Nairobi · Since 2016</p>
       <h1 id="h1">Modular buildings, designed and built in Kenya.</h1>
       <p class="sub">Homes, cabins, site offices, cafés and steel buildings, designed, made in our yard, delivered and installed by one team.</p>
       <div class="ctas"><a class="btn" href="/quote">Get a Quote</a><a class="btn onDark" href="/designs">Browse Designs</a></div>
@@ -165,9 +154,11 @@
     </div>
   </section>
 
-  <section class="sx" aria-labelledby="h-cats" style="padding-top:28px"><div class="wrap">
-    <div class="headrow" style="margin-bottom:20px"><div><p class="eyebrow">What are you building?</p><h2 id="h-cats" class="big">Choose by what you need</h2></div><a class="btn line" href="/designs">All designs</a></div>
-    <div class="cats" id="cats"></div>
+  <section class="sx" aria-labelledby="h-brands" style="padding-top:28px"><div class="wrap">
+    <div class="headrow" style="margin-bottom:20px"><div><p class="eyebrow">Firmcop Spaces</p><h2 id="h-brands" class="big">Four brands, one team</h2></div><a class="btn line" href="/designs">All designs</a></div>
+    <div class="bcards" id="brands">
+<!--SSR-->
+    </div>
   </div></section>
 
   <section class="sx mist" aria-labelledby="h-feat"><div class="wrap">
@@ -243,13 +234,9 @@
   FC.ready.then((st) => {
     document.querySelectorAll('#creds [data-k]').forEach((el) => { const v = st[el.dataset.k]; if (!v) return; el.textContent = el.dataset.k === 'contact_address' ? String(v).replace(/,\s*Kenya$/, '') : v; if (el.dataset.k === 'contact_phone') el.href = 'tel:' + String(v).replace(/\s/g, ''); });
   }).catch(() => {});
+  // the brand cards are written in by the server; a copy of the page opened without it gets plain links
+  if (!document.querySelector('#brands .bcard')) $('#brands').innerHTML = S.BRANDS.map((b) => `<a class="bcard" href="${b.path}"><div class="bd"><span class="pre">Firmcop</span><h3>${esc(b.name)}</h3><span class="go">Explore ${esc(b.short)} →</span></div></a>`).join('');
   S.designs().then((ds) => {
-    $('#cats').innerHTML = S.USES.map((u) => {
-      const mine = ds.filter((d) => d.use === u.key), own = (d) => d.cover && !/unsplash\.com/.test(d.cover);
-      const pick = mine.find((d) => d.featured && own(d) && d.facts) || mine.find((d) => own(d)) || mine.find((d) => d.cover);
-      return `<a class="cat" href="${S.designsUrl({ use: u.key })}"><div class="ph">${pick ? S.pic(pick.cover, 560, '', { sizes: '(max-width:560px) 100vw, (max-width:1000px) 50vw, 300px' }) + `<span class="badge">${esc(S.imgLabel(pick.cover))}</span>` : ''}</div>
-        <div class="bd"><span class="use">${esc(u.sector)}</span><h3>${esc(u.label)}</h3><p>${esc(u.blurb)}</p><span class="go">${mine.length ? mine.length + ' designs' : 'See designs'} →</span></div></a>`;
-    }).join('');
     const own = (d) => d.cover && !/unsplash\.com/.test(d.cover), rank = (d) => (d.featured ? 4 : 0) + (d.facts ? 2 : 0) + (own(d) ? 1 : 0);
     const feat = ds.filter((d) => d.cover && own(d)).sort((a, b) => rank(b) - rank(a));
     const seen = {}, pickF = [];

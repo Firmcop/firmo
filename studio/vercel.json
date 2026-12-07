@@ -34,6 +34,22 @@
       "destination": "/api/sales-page?kind=design&slug=:slug"
     },
     {
+      "source": "/containers",
+      "destination": "/api/sales-page?kind=brand&slug=containers"
+    },
+    {
+      "source": "/a-frames",
+      "destination": "/api/sales-page?kind=brand&slug=aframes"
+    },
+    {
+      "source": "/pods-cabins",
+      "destination": "/api/sales-page?kind=brand&slug=cabins"
+    },
+    {
+      "source": "/steel",
+      "destination": "/api/sales-page?kind=brand&slug=steel"
+    },
+    {
       "source": "/projects/:slug",
       "destination": "/api/sales-page?kind=project&slug=:slug"
     },
@@ -90,7 +106,7 @@
       "includeFiles": "404.html"
     },
     "api/sales-page.js": {
-      "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,solutions,links,404}.html"
+      "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,404}.html"
     }
   },
   "redirects": [
@@ -197,6 +213,41 @@
     {
       "source": "/how",
       "destination": "/how-we-build",
+      "permanent": true
+    },
+    {
+      "source": "/brand.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/aframes",
+      "destination": "/a-frames",
+      "permanent": true
+    },
+    {
+      "source": "/a-frame",
+      "destination": "/a-frames",
+      "permanent": true
+    },
+    {
+      "source": "/cabins",
+      "destination": "/pods-cabins",
+      "permanent": true
+    },
+    {
+      "source": "/pods",
+      "destination": "/pods-cabins",
+      "permanent": true
+    },
+    {
+      "source": "/steel-structures",
+      "destination": "/steel",
+      "permanent": true
+    },
+    {
+      "source": "/container",
+      "destination": "/containers",
       "permanent": true
     },
     {

@@ -18,6 +18,7 @@
 @media (max-width:900px){.qwrap{grid-template-columns:1fr;gap:28px;padding:28px 0 64px}}
 .qhead h1{font-family:var(--display);font-weight:500;font-size:clamp(40px,5vw,64px);line-height:1;margin:8px 0 12px}
 .qhead p{color:var(--muted);font-size:17px;margin:0;max-width:560px}
+.picked.brandpick{grid-template-columns:1fr;border-left:4px solid var(--orange)}
 .picked{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;background:var(--mist);border:1px solid var(--line);border-radius:4px;padding:12px;margin:22px 0 4px}
 .picked .ph{aspect-ratio:4/3;background:#E7E4DF;border-radius:2px;overflow:hidden}
 .picked .ph img{width:100%;height:100%;object-fit:cover}
@@ -85,6 +86,9 @@
   const q = new URLSearchParams(location.search);
   const ctx = { source: 'general', ref: q.get('design') || q.get('project') || '' };
   if (q.get('design')) ctx.source = 'design'; else if (q.get('project')) ctx.source = 'project';
+  // which Firmcop brand page the buyer came from: shown at the top and kept with the lead
+  const brand = S.BRANDS.find((b) => b.key === q.get('brand'));
+  if (brand) ctx.brand = brand.key;
   FC.ready.then((s) => { const t = $('#tel'); if (s.contact_phone) { t.textContent = s.contact_phone; t.href = 'tel:' + s.contact_phone.replace(/\s/g, ''); } });
 
   const brief = $('#f-brief'), lBrief = $('#l-brief'), hBrief = $('#h-brief');
@@ -110,6 +114,12 @@
       if (!r.length) { ctx.source = 'general'; ctx.ref = ''; return reset('That project is no longer listed, so this is a general quote.'); }
       const w = r[0]; ctx.name = S.projectTitle(w); showPicked(ctx.name, (w.images || [])[0], 'Similar to project', S.projectUrl(w.slug), 'View the project'); document.title = 'Quote a project like ' + ctx.name + ' · Firmcop';
     }).catch(() => {});
+  }
+  if (brand && ctx.source === 'general') {
+    $('#qeye').textContent = 'Firmcop ' + brand.name;
+    $('#picked').innerHTML = `<div class="picked brandpick"><div><small>Quote for</small><b>Firmcop ${esc(brand.name)}</b><a href="${brand.path}">Back to ${esc(brand.short)}</a> · <a href="/quote">Quote something else</a></div></div>`;
+    document.title = 'Quote: Firmcop ' + brand.name + ' · Firmcop';
+    if (q.get('need') === 'sales' && brand.key === 'containers' && !brief.value) brief.value = 'I would like to buy a container as it is (size: ). ';
   }
   function reset(note) {
     $('#qeye').textContent = 'Get a quote'; $('#qh').textContent = 'Tell us what you want to build'; $('#qintro').textContent = note;
@@ -158,7 +168,7 @@
     try {
       const r = await FC.rpc('site_submit_quote_request', { _name: v.name, _phone: v.phone, _email: v.email || null, _site: v.undecided ? null : v.site, _site_undecided: v.undecided,
         _brief: v.brief || null, _source: ctx.source, _ref_slug: ctx.ref || null, _budget: v.budget || null, _timing: v.timing || null,
-        _page: (location.pathname + location.search).slice(0, 200), _context: { referrer: document.referrer ? document.referrer.slice(0, 200) : null } });
+        _page: (location.pathname + location.search).slice(0, 200), _context: { referrer: document.referrer ? document.referrer.slice(0, 200) : null, brand: ctx.brand || null } });
       done(r, v);
     } catch (e) {
       const m = String(e.message || e), mm = m.match(/^(name|phone|email|site|brief):\s*(.+)$/);

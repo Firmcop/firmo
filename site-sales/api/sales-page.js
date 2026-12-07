@@ -2,6 +2,7 @@
 // Each one is design.html or project.html with its own title, description, canonical link, share image and
 // structured data written in, so search engines and WhatsApp previews see the right page.
 const L = require('./_lib.js');
+const B = require('./_brands.js');
 const enc = encodeURIComponent;
 const BUILDING = { building: 1, design: 1 };
 // a real Firmcop build (Nyahururu container office): the default share image
@@ -26,7 +27,19 @@ module.exports = async (req, res) => {
       const un = (x) => x.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
       const noindex = !s.index || !!ov.noindex || !!pg.noindex;
       return L.send(res, 200, L.render(tpl, { canonical: ov.canonical_url || s.base + pg.path, noindex, title: ov.title || un(t), description: ov.description || un(d),
-        image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(HERO, 1200), jsonld: pg.path === '/' ? [L.ORG(s)] : [L.crumbs(s, [['Home', '/'], [un(t).split(' · ')[0], pg.path]])] }), { noindex });
+        image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(HERO, 1200), jsonld: pg.path === '/' ? [L.ORG(s)] : [L.crumbs(s, [['Home', '/'], [un(t).split(' · ')[0], pg.path]])],
+        body: pg.path === '/' ? B.cardsHtml(L) : undefined }), { noindex });
+    }
+    if (kind === 'brand') { // /containers, /a-frames, /pods-cabins, /steel: one template, each brand's own words written in
+      const b = B.byKey(slug); if (!b) return L.notFound(res, s);
+      const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(b.path)).catch(() => []))[0] || {};
+      const noindex = !s.index || !!ov.noindex, canonical = ov.canonical_url || s.base + b.path;
+      const image = ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(B.imgUrl(L, b.hero.img), 1200);
+      return L.send(res, 200, L.render(L.read('brand.html'), { canonical, noindex, title: ov.title || b.title, ogTitle: ov.title || 'Firmcop ' + b.name, description: ov.description || b.description, image,
+        route: { kind: 'brand', key: b.key, type: b.type, works: b.works, name: b.name, short: b.short, tag: b.tag },
+        body: B.pageHtml(L, b),
+        jsonld: [{ '@context': 'https://schema.org', '@type': 'Brand', name: 'Firmcop ' + b.name, description: b.description, url: canonical, image },
+          L.crumbs(s, [['Home', '/'], ['Firmcop ' + b.name, b.path]])] }), { noindex });
     }
     const path = kind === 'design' ? '/designs/' + slug : kind === 'project' ? '/projects/' + slug : null;
     if (!path || !slug) return L.notFound(res, s);
