@@ -107,6 +107,11 @@
     },
     "api/sales-page.js": {
       "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,404}.html"
+    },
+    "api/wm.js": {
+      "includeFiles": "brand/wm-*.png",
+      "memory": 1024,
+      "maxDuration": 20
     }
   },
   "redirects": [

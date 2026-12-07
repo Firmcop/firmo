@@ -54,10 +54,13 @@ async function settings() {
 type Post = { id: string; title: string; link_path: string | null; media: string[]; scheduled_at: string | null; status: string };
 type Target = { id: string; post_id: string; channel: string; caption: string; status: string; external_id: string | null; attempts: number; updated_at: string };
 const tagged = (base: string, p: Post, ch: string) => p.link_path ? `${base}${p.link_path}${p.link_path.includes("?") ? "&" : "?"}utm_source=${ch}&utm_medium=social&utm_campaign=post-${p.id.slice(0, 8)}` : "";
-// photos as JPEG at a size every platform accepts (Supabase resizes on the fly)
+// photos as JPEG at a size every platform accepts, with the Firmcop Spaces watermark (the site's /api/wm stamps
+// the clean original from storage; originals are never posted)
 const photo = (base: string, u: string) => {
   if (!u) return "";
   if (u.startsWith("/")) return base + u;
+  const m = u.match(/\/storage\/v1\/object\/public\/media\/([^?#]+)/);
+  if (m) return `${base}/api/wm?p=${encodeURIComponent(decodeURIComponent(m[1])).replace(/%2F/g, "/")}&w=1440&f=jpg`;
   if (/\/storage\/v1\/object\/public\//.test(u)) return u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + (u.includes("?") ? "&" : "?") + "width=1440&quality=85";
   return u;
 };

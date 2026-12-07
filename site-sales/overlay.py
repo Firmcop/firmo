@@ -150,7 +150,8 @@ def names(s):
                  ('<span>Atelier</span>', '<span>Materials</span>'), ("home: 'Atelier'", "home: 'Materials'"), ("isBuilding ? 'Collection' : 'Atelier'", "isBuilding ? 'Designs' : 'Materials'"),
                  ("listName = scope === 'collection' ? 'Collection' : 'Atelier'", "listName = scope === 'collection' ? 'Designs' : 'Materials'"),
                  ("eyebrow: 'Atelier'", "eyebrow: 'Materials'"), ('Browse the Atelier', 'Browse Materials'), ('my Atelier order', 'my materials order'), ("label: 'Atelier'", "label: 'Materials'"),
-                 ('<em style="color:#F26419">', '<em style="color:#F26419;font-style:normal">')]:
+                 ('<em style="color:#F26419">', '<em style="color:#F26419;font-style:normal">'),
+                 ('<a class="btn" href="/collection">The Collection</a>', '<a class="btn" href="/designs">Designs</a>'), ('<a class="btn line" href="/works">Works</a>', '<a class="btn line" href="/projects">Projects</a>')]:
         s = s.replace(a, b)
     return s
 for _fn in ['atelier.html', 'product.html', 'blog.html', 'invest.html', '404.html', 'collection.html', 'work.html', 'fc-site.js', 'api/page.js', 'design-studio.html']:
@@ -174,5 +175,33 @@ def portal(s):
                       '@media (max-width:760px){header nav.nav{display:none!important}}\n</style>\n</head>', 1)
     return s.replace('<title>My build</title>', '<title>My Builds · Firmcop</title>')
 rewrite('Portal.dc.html', portal)
+
+
+# ---------- watermarked photos (option E): every public photo from our storage goes through /api/wm ----------
+shutil.copy(os.path.join(HERE, 'api', 'wm.js'), os.path.join(OUT, 'api', 'wm.js'))
+_pk = os.path.join(OUT, 'package.json')
+_pj = json.load(open(_pk)) if os.path.exists(_pk) else {'name': 'firmcop-site', 'private': True}
+_pj.setdefault('dependencies', {})['sharp'] = '0.34.5'
+open(_pk, 'w').write(json.dumps(_pj, indent=2) + '\n')
+v = json.load(open(vp)); v.setdefault('functions', {})['api/wm.js'] = {'includeFiles': 'brand/wm-*.png', 'memory': 1024, 'maxDuration': 20}
+open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
+patch('fc-site.js', [(
+    "if (CFG.url && u.indexOf(pre) === 0) return CFG.url + '/storage/v1/render/image/public/' + u.slice(pre.length).split('?')[0] + '?width=' + w + '&quality=' + q;",
+    "if (CFG.url && u.indexOf(pre) === 0) { const rest = u.slice(pre.length).split('?')[0];\n"
+    "      // public pages show the watermarked copy; staff screens (admin) see the clean original\n"
+    "      if (/^media\\//.test(rest) && !document.documentElement.hasAttribute('data-fc-admin')) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w;\n"
+    "      return CFG.url + '/storage/v1/render/image/public/' + rest + '?width=' + w + '&quality=' + q; }")])
+patch('api/_lib.js', [
+    ("  if (u.indexOf(pre) === 0) return CFG.url + '/storage/v1/render/image/public/' + u.slice(pre.length).split('?')[0] + '?width=' + w + '&quality=75';",
+     "  if (u.indexOf(pre) === 0) { const rest = u.slice(pre.length).split('?')[0]; // our photos: the watermarked copy\n"
+     "    if (/^media\\//.test(rest)) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w;\n"
+     "    return CFG.url + '/storage/v1/render/image/public/' + rest + '?width=' + w + '&quality=75'; }"),
+    ("function render(tpl, m) {\n  let h = tpl;",
+     "function render(tpl, m) {\n  let h = tpl;\n"
+     "  // link previews need a full address and a JPEG: make watermarked image links absolute on this site\n"
+     "  const origin = (() => { try { return new URL(m.canonical).origin; } catch (e) { return ''; } })();\n"
+     "  const absImg = (u) => (u && u.indexOf('/api/wm?') === 0 ? origin + u + '&f=jpg' : u);\n"
+     "  m = Object.assign({}, m, { image: absImg(m.image), jsonld: (m.jsonld || []).map((j) => j && JSON.parse(JSON.stringify(j).replace(/\"\\/api\\/wm\\?([^\"]*)\"/g, (x, qs) => JSON.stringify(origin + '/api/wm?' + qs + '&f=jpg')))) });"),
+])
 
 print('sales overlay applied to', OUT)
