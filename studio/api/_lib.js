@@ -25,7 +25,9 @@ const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if (s.
 function img(u, w) {
   if (!u) return '';
   const pre = CFG.url + '/storage/v1/object/public/';
-  if (u.indexOf(pre) === 0) return CFG.url + '/storage/v1/render/image/public/' + u.slice(pre.length).split('?')[0] + '?width=' + w + '&quality=75';
+  if (u.indexOf(pre) === 0) { const rest = u.slice(pre.length).split('?')[0]; // our photos: the watermarked copy
+    if (/^media\//.test(rest)) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w;
+    return CFG.url + '/storage/v1/render/image/public/' + rest + '?width=' + w + '&quality=75'; }
   if (/^https:\/\/images\.unsplash\.com\//.test(u)) { try { const x = new URL(u); x.searchParams.set('w', String(w)); x.searchParams.set('q', '72'); x.searchParams.set('auto', 'format'); x.searchParams.set('fit', 'crop'); return x.toString(); } catch (e) { return u; } }
   return u;
 }
@@ -47,6 +49,10 @@ const read = (f) => TPL[f] || (TPL[f] = [path.join(__dirname, '..', f), path.joi
    Twitter card, structured data, and the route the page's own script reads. */
 function render(tpl, m) {
   let h = tpl;
+  // link previews need a full address and a JPEG: make watermarked image links absolute on this site
+  const origin = (() => { try { return new URL(m.canonical).origin; } catch (e) { return ''; } })();
+  const absImg = (u) => (u && u.indexOf('/api/wm?') === 0 ? origin + u + '&f=jpg' : u);
+  m = Object.assign({}, m, { image: absImg(m.image), jsonld: (m.jsonld || []).map((j) => j && JSON.parse(JSON.stringify(j).replace(/"\/api\/wm\?([^"]*)"/g, (x, qs) => JSON.stringify(origin + '/api/wm?' + qs + '&f=jpg')))) });
   const head = [
     '<base href="/">',
     `<link rel="canonical" href="${esc(m.canonical)}">`,
