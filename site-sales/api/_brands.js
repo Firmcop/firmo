@@ -14,7 +14,7 @@ const BRANDS = [
     hero: { h1: 'Buy a container, or have it built into something.', lede: 'Plain 20 ft and 40 ft units for storage and transport, or fully fitted homes, site offices, shops and cafés made in our Utawala yard.',
       img: 'library/container-homes/1796586472096-whatsapp-image-2026-12-06-at-10.37.37-pm.jpeg', label: 'Photo · 40 ft container home, Nanyuki', alt: 'A 40 ft container home built by Firmcop in Nanyuki', cta: 'Get a container quote' },
     sections: [{ kind: 'panels', title: 'Two ways to buy', items: [
-      { eyebrow: 'Sales', title: 'Container as it is', text: 'For storage, transport or your own conversion. Delivered to your site.', list: ['20 ft standard', '40 ft standard', '40 ft high cube'], note: 'Ask us for current stock and prices.', link: ['Ask about stock', '/quote?brand=containers&need=sales'] },
+      { eyebrow: 'Sales', stock: true, title: 'Container as it is', text: 'For storage, transport or your own conversion. Delivered to your site.', list: ['20 ft standard', '40 ft standard', '40 ft high cube'], note: 'Ask us for current stock and prices.', link: ['Ask about stock', '/quote?brand=containers&need=sales'] },
       { dark: true, eyebrow: 'Fabrication', title: 'Built into a space', text: 'Insulated, wired, plumbed and finished, then delivered and installed.', chips: ['Homes', 'Site offices', 'Shops & kiosks', 'Cafés'], link: ['See container designs', '#designs'] },
     ] }],
     designs: 'Container designs', quote: { h: 'Tell us what you need the container for.', p: 'Size, use and site location are enough to start a quote.' },
@@ -107,9 +107,10 @@ function pageHtml(L, b) {
     return `<section class="sx mist" aria-labelledby="h-${b.key}-${cls}"><div class="wrap"><h2 id="h-${b.key}-${cls}" class="big" style="margin:0 0 24px">${e(s.title)}</h2>
       <div class="${cls}">${s.items.map((it, i) => `<div class="bp${it.dark ? ' dark' : ''}">
         ${it.eyebrow ? `<p class="ey">${e(it.eyebrow)}</p>` : `<b class="n">0${i + 1}</b>`}<h3>${e(it.title)}</h3><p>${e(it.text)}</p>
-        ${it.list ? `<ul class="rows">${it.list.map((t) => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
+        ${it.list ? `<ul class="rows"${it.stock ? ' id="bstock-fallback"' : ''}>${it.list.map((t) => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
+        ${it.stock ? '<div class="stock" id="bstock" hidden></div>' : ''}
         ${it.chips ? `<ul class="chips">${it.chips.map((t) => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
-        ${it.note ? `<p class="note">${e(it.note)}</p>` : ''}
+        ${it.note ? `<p class="note"${it.stock ? ' id="bstock-note"' : ''}>${e(it.note)}</p>` : ''}
         ${it.link ? `<a class="go" href="${e(it.link[1])}">${e(it.link[0])} <span aria-hidden="true">→</span></a>` : ''}</div>`).join('')}</div></div></section>`;
   };
   const lists = `<section class="sx" id="designs" aria-labelledby="h-bd"><div class="wrap">

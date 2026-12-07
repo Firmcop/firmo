@@ -1,4 +1,4 @@
-// Watermarked photos: /api/wm?p=<path in the media bucket>&w=<width>[&f=jpg]
+// Watermarked photos: /api/wm?p=<path in the media bucket>&w=<width>[&f=jpg]   (or ?g=<Google Drive file id> for stock photos)
 // Every photo the public site shows goes through here. The clean original stays in storage; visitors, link
 // previews and social posts get a copy with the Firmcop Spaces logo and www.firmcop.com in the bottom-right corner
 // (white on dark corners, Matte Black on bright ones; Dec 2026). Nothing is placed over the middle of the picture.
@@ -18,11 +18,14 @@ module.exports = async (req, res) => {
   const p = String(q.get('p') || '').replace(/^\/+/, '');
   const w = Math.max(80, Math.min(2400, Math.round(Number(q.get('w')) || 1200)));
   const jpg = q.get('f') === 'jpg';
-  if (!OK_PATH.test(p) || p.includes('..')) { res.statusCode = 400; return res.end('bad path'); }
+  const g = String(q.get('g') || ''); // or a photo from Google Drive (container stock Sheet), by file id
+  if (g ? !/^[A-Za-z0-9_-]{20,80}$/.test(g) : (!OK_PATH.test(p) || p.includes('..'))) { res.statusCode = 400; return res.end('bad path'); }
   try {
     // Supabase sizes the original; we only add the mark
-    const src = CFG.url + '/storage/v1/render/image/public/media/' + p.split('/').map(encodeURIComponent).join('/') + '?width=' + w + '&quality=88';
-    const r = await fetch(src);
+    const src = g ? 'https://drive.google.com/thumbnail?id=' + g + '&sz=w' + w
+      : CFG.url + '/storage/v1/render/image/public/media/' + p.split('/').map(encodeURIComponent).join('/') + '?width=' + w + '&quality=88';
+    const r = await fetch(src, { redirect: 'follow' });
+    if (g && !/^image\//.test(r.headers.get('content-type') || '')) { res.statusCode = 404; res.setHeader('Cache-Control', 'public, max-age=300'); return res.end('not shared'); }
     if (!r.ok) { res.statusCode = r.status === 404 ? 404 : 502; res.setHeader('Cache-Control', 'public, max-age=60'); return res.end('not found'); }
     const input = sharp(Buffer.from(await r.arrayBuffer()), { failOn: 'none' }).rotate();
     const { data: base, info } = await input.toBuffer({ resolveWithObject: true });

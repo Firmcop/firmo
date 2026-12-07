@@ -15,7 +15,7 @@ ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
 os.makedirs(os.path.join(OUT, 'api'), exist_ok=True)
-for _f in ['sales-page.js', '_brands.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
+for _f in ['sales-page.js', '_brands.js', 'stock.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
 os.makedirs(os.path.join(OUT, 'brand'), exist_ok=True)  # Firmcop Spaces logo and icons
 for _f in os.listdir(os.path.join(HERE, 'brand')): shutil.copy(os.path.join(HERE, 'brand', _f), os.path.join(OUT, 'brand', _f))
 
@@ -87,12 +87,14 @@ LEAD_CHANNELS = ("const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 
                  "const LEAD_KINDS = ['quote', 'visit', ")
 SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(HERE, 'admin-social.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-prices.js'), encoding='utf-8').read()
-             + '\n' + open(os.path.join(HERE, 'admin-quickwork.js'), encoding='utf-8').read() + '\n// <<< social')
+             + '\n' + open(os.path.join(HERE, 'admin-quickwork.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-stock.js'), encoding='utf-8').read() + '\n// <<< social')
 _ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
 _at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
 if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
 patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', 'leads_new'], ['social', 'Social'], "),
                      ("['collection', 'Collection'], ", "['collection', 'Collection'], ['prices', 'Starting prices'], "),
+                     ("['prices', 'Starting prices'], ", "['prices', 'Starting prices'], ['stock', 'Container stock'], "),
                      ("['works', 'Works'], ", "['quickwork', 'New project'], ['works', 'Works'], "),
                      ("newLabel: 'Add a project', canDelete: true,", "newLabel: 'Add a project', canDelete: true, extraTools: '<a class=\"btn line\" href=\"#quickwork\">Quick add with photos</a>',"),
                      ("\n})();\n</script>", "\n" + SOCIAL_JS + "\n})();\n</script>"),
