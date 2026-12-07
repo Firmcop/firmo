@@ -2,7 +2,7 @@
 // model, monthly limit and usage log live in one place.
 // Provider: whichever key is set in Supabase (Edge Functions > Secrets), or the one named in site setting ai_provider:
 //   GEMINI_API_KEY (Google AI Studio)  ·  ANTHROPIC_API_KEY (Claude)  ·  OPENAI_API_KEY  ·  AI_API_KEY (OpenRouter)
-// Tasks: status, test, blog_draft, invest_description, product_description, social_caption.
+// Tasks: status, test, blog_draft, invest_description, product_description, social_caption, work_writeup.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -216,6 +216,24 @@ ${VOICE}
       user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nWrite captions for: ${want.join(", ")}.\nReply with one JSON object and nothing else, with exactly those keys, each a string.`,
       max: 1800,
       finish: (o) => Object.fromEntries(want.map((c: string) => [c, String(o[c] || "").replace(/https?:\/\/\S+/g, "").trim().slice(0, c === "pinterest" ? 480 : 2000)])),
+    };
+  },
+  work_writeup: async (b) => {
+    const notes = String(b.notes || "").trim().slice(0, 3000); if (notes.length < 10) throw new Error("Write a few notes first");
+    const facts = { notes, built_as: String(b.type || ""), town_or_county: String(b.location || "").slice(0, 80), status: b.concept ? "concept: renders or illustrations, not built yet" : "finished Firmcop build with real photos",
+      build_time_weeks: String(b.weeks || "") || null, floor_area_m2: String(b.area_m2 || "") || null, based_on_design: String(b.design || "") || null, photo_count: Number(b.photos) || 0 };
+    return {
+      system: `You turn site notes into a project write-up for the Firmcop website (modular buildings, Nairobi, Kenya). Staff check it before it is published.
+${VOICE}
+- Use only the facts given. Do not add sizes, materials, dates, durations, client names, prices or results that are not in the facts. If something useful is missing, leave it out rather than mark it.
+- Never name or describe a private client beyond what the notes say (\"a client in Nakuru\" is fine).
+- If the status is a concept, say plainly that it is a concept and has not been built.
+- title: under 60 characters, what it is and where, e.g. \"20 ft Container Office, Nyahururu\". No \"Concept\" in the title.
+- brief: one or two sentences on what the client needed.
+- story: two or three short paragraphs separated by a blank line: what we built, the main features, and how it came together (yard fabrication, delivery, installation) only where the notes support it.`,
+      user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nReply with one JSON object and nothing else: {"title": "...", "brief": "...", "story": "..."}`,
+      max: 1500,
+      finish: (o) => ({ title: String(o.title || "").replace(/\s*·?\s*concept\s*$/i, "").slice(0, 90), brief: String(o.brief || "").slice(0, 400), story: String(o.story || "").slice(0, 3000) }),
     };
   },
   product_description: async (b) => {
