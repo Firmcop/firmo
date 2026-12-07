@@ -10,12 +10,12 @@ import json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'studio'))
 
-PAGES = ['home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html']
+PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html']
 ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
 os.makedirs(os.path.join(OUT, 'api'), exist_ok=True)
-shutil.copy(os.path.join(HERE, 'api', 'sales-page.js'), os.path.join(OUT, 'api', 'sales-page.js'))
+for _f in ['sales-page.js', '_brands.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
 os.makedirs(os.path.join(OUT, 'brand'), exist_ok=True)  # Firmcop Spaces logo and icons
 for _f in os.listdir(os.path.join(HERE, 'brand')): shutil.copy(os.path.join(HERE, 'brand', _f), os.path.join(OUT, 'brand', _f))
 
@@ -41,9 +41,11 @@ for fn in ['atelier.html', 'blog.html', 'invest.html', 'product.html', 'work.htm
 # routes
 vp = os.path.join(OUT, 'vercel.json')
 v = json.load(open(vp))
+BRAND_PAGES = {'/containers': 'containers', '/a-frames': 'aframes', '/pods-cabins': 'cabins', '/steel': 'steel'}  # see api/_brands.js
 STATIC = {'/': 'home', '/designs': 'designs', '/projects': 'projects', '/quote': 'quote', '/how-we-build': 'how-we-build', '/solutions': 'solutions', '/links': 'links'}
 new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} for p, s in STATIC.items()] + [
     {'source': '/designs/:slug', 'destination': '/api/sales-page?kind=design&slug=:slug'},
+] + [{'source': p, 'destination': f'/api/sales-page?kind=brand&slug={k}'} for p, k in BRAND_PAGES.items()] + [
     {'source': '/projects/:slug', 'destination': '/api/sales-page?kind=project&slug=:slug'},
 ]
 drop = {'/', '/collection', '/collection/:slug', '/works', '/works/:slug'} | {r['source'] for r in new_rw}
@@ -55,17 +57,17 @@ new_rd = [
     ('/works', '/projects', True), ('/works/:slug', '/projects/:slug', True), ('/Projects.dc.html', '/projects', True), ('/work.html', '/projects', True),
     ('/projects.html', '/projects', True), ('/project.html', '/projects', True), ('/designs.html', '/designs', True),
     ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/solutions.html', '/solutions', True), ('/links.html', '/links', True),
-    ('/how', '/how-we-build', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False),
+    ('/how', '/how-we-build', True), ('/Store.dc.html', '/atelier', False), ('/Team.dc.html', '/how-we-build', False), ('/brand.html', '/', True), ('/aframes', '/a-frames', True), ('/a-frame', '/a-frames', True), ('/cabins', '/pods-cabins', True), ('/pods', '/pods-cabins', True), ('/steel-structures', '/steel', True), ('/container', '/containers', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False),
 ]
 src = {r[0] for r in new_rd}
 v['redirects'] = [{'source': a, 'destination': b, 'permanent': p} for a, b, p in new_rd] + [r for r in v.get('redirects', []) if r['source'] not in src]
-v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,links,404}.html'}
+v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,404}.html'}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 
 # the sitemap lists the new addresses
 patch('api/sitemap.js', [
     ("[['/', '1.0'], ['/collection', '0.9'], ['/atelier', '0.8'], ['/works', '0.8'], ['/3d-studio', '0.8'], ['/blog', '0.8'], ['/invest', '0.8']]",
-     "[['/', '1.0'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']]"),
+     "[['/', '1.0'], ['/containers', '0.9'], ['/a-frames', '0.9'], ['/pods-cabins', '0.9'], ['/steel', '0.9'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']]"),
     ("if ((c.scopes || []).includes('collection')) add('/collection?c=' + encodeURIComponent(c.slug), null, '0.7'); else if",
      "if ((c.scopes || []).includes('collection')) return; if"),
     ("prods.forEach((p) => add((BUILDING[p.kind] ? '/collection/' : '/atelier/')", "['homes', 'offices', 'retail', 'steel'].forEach((u) => add('/designs?use=' + u, null, '0.8'));\n  prods.forEach((p) => add((BUILDING[p.kind] ? '/designs/' : '/atelier/')"),
@@ -80,7 +82,7 @@ LEAD_CTX = ("<dt>Message</dt><dd>${esc(r.message || '')}</dd>"
             " const ref = c.ref_slug ? `<a href=\"/${c.source === 'project' ? 'projects' : 'designs'}/${encodeURIComponent(c.ref_slug)}\" target=\"_blank\" rel=\"noopener\">${esc(c.ref_name || c.ref_slug)}</a>` : '';"
             " const src = r.channel ? esc(String(r.channel).replace('_', ' ')) + (c.utm && c.utm.campaign ? ' · ' + esc(c.utm.campaign) : '') + (c.utm && c.utm.content ? ' · ' + esc(c.utm.content) : '') : '';"
             " return row('Where from', src) + row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref)"
-            " + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>")
+            " + row('Brand', esc(({ containers: 'Containers', aframes: 'A-Frames', cabins: 'Pods & Cabins', steel: 'Steel Structures' })[c.brand] || '')) + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>")
 LEAD_CHANNELS = ("const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['pinterest', 'Pinterest'], ['phone', 'Phone call'], ['walk_in', 'Walk-in or yard visit'], ['referral', 'Referral'], ['website', 'Website'], ['google', 'Google'], ['linkedin', 'LinkedIn'], ['youtube', 'YouTube'], ['email', 'Email'], ['other', 'Other']];\n"
                  "const LEAD_KINDS = ['quote', 'visit', ")
 SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(HERE, 'admin-social.js'), encoding='utf-8').read()
@@ -99,4 +101,78 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, ", "fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, { k: 'channel', label: 'Where from', type: 'select', options: LEAD_CHANNELS }, "),
                      ("{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) },", "{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) }, { k: 'channel', label: 'From', fmt: (v) => esc(String(v || '').replace('_', ' ')) },"),
                      ("<dt>Message</dt><dd>${esc(r.message || '')}</dd></dl>", LEAD_CTX)])
+
+# ---------- Firmcop Spaces brand on the older pages ----------
+# The upstream pages (Materials, Blog, Invest, product pages, My Builds, 3D Studio and the shared dialogs and cart in
+# fc-site.js) were drawn in the earlier look: serif headings, mono labels, gold and cream. Map them onto the brand:
+# Montserrat and Inter, Matte Black, Safety Orange, white and cool greys. Material swatches in the 3D Studio are not touched.
+import colorsys
+FONT_LINK = 'family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap'
+KEEP = {'#6B4A00', '#FFF1D6', '#C77700', '#4A3616'}  # amber warning notes stay amber
+FIXED = {'#C9A46A': '#F26419', '#E3C48F': '#F26419', '#E9C487': '#F26419', '#8A6A33': '#F26419', '#6B4F22': '#55585E',
+         '#F2EBDF': '#FFFFFF', '#F4F1EB': '#FFFFFF', '#F7F4EE': '#FFFFFF', '#F6F2EA': '#FFFFFF', '#F4EFE6': '#FFFFFF'}
+def _cool(h):
+    u = h.upper()
+    if u in KEEP: return h
+    if u in FIXED: return FIXED[u]
+    r, g, b = [int(u[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    H, L, S = colorsys.rgb_to_hls(r, g, b)
+    if not (S > 0.06 and 0.04 < H < 0.17) or S > 0.45: return h  # only the warm browns, greys and creams of the old look (brand orange is left alone)
+    if L < 0.12: return '#181A1D'
+    v = round(L * 255)
+    return '#%02X%02X%02X' % (max(0, v - 3), min(255, v - 1), min(255, v + 2))
+def reskin(s, ui_vars_only=False):
+    s = re.sub(r'family=Cormorant\+Garamond[^"\'\s>]*', FONT_LINK, s)
+    for a in ["'Cormorant Garamond'", '"Cormorant Garamond"', 'Cormorant Garamond']: s = s.replace(a, a.replace('Cormorant Garamond', 'Montserrat'))
+    for a in ["'IBM Plex Mono'", '"IBM Plex Mono"', 'IBM Plex Mono']: s = s.replace(a, a.replace('IBM Plex Mono', 'Inter'))
+    s = re.sub(r"(['\"]?)Manrope\1", lambda m: m.group(1) + 'Inter' + m.group(1), s)
+    s = re.sub(r'rgba\(\s*(242,\s*235,\s*223|232,\s*223,\s*208)\s*,', 'rgba(255,255,255,', s)
+    if ui_vars_only:  # the 3D Studio: only its theme variables and the old gold, never material colours
+        for k, v in {'--brass-hi:#E3C48F': '--brass-hi:#FF8A4C', '--brass-lo:#8A6A33': '--brass-lo:#D9520C', '--brass:#C9A46A': '--brass:#F26419',
+                     '--ink:#0D0C0A': '--ink:#181A1D', '--ivory:#F2EBDF': '--ivory:#FFFFFF', '--paper:#F4EFE6': '--paper:#FFFFFF',
+                     '--panel:#141210': '--panel:#1B1D21', '--panel2:#1b1815': '--panel2:#202327', '--raise:#221f1b': '--raise:#272A2F'}.items(): s = s.replace(k, v)
+        return re.sub(r'#C9A46A\b', '#F26419', s, flags=re.I)
+    s = re.sub(r'#[0-9A-Fa-f]{6}\b', lambda m: _cool(m.group(0)), s)
+    return re.sub(r'background:#F26419;color:#(?:fff|FFF|FFFFFF)\b', 'background:#F26419;color:#181A1D', s)  # text on orange is black
+def rewrite(fn, fx):
+    fp = os.path.join(OUT, fn)
+    if not os.path.exists(fp): return
+    a = open(fp, encoding='utf-8').read(); b = fx(a)
+    if b != a: open(fp, 'w', encoding='utf-8').write(b)
+for _fn in ['fc-pages.css', 'fc-site.js', 'atelier.html', 'blog.html', 'invest.html', 'product.html', '404.html', 'collection.html', 'work.html', 'Portal.dc.html']:
+    rewrite(_fn, reskin)
+rewrite('design-studio.html', lambda s: reskin(s, ui_vars_only=True))
+# one name everywhere: "Firmcop" (titles said "Firmcop Modular" on some pages); the shop for fittings is "Materials" in every menu
+def names(s):
+    s = s.replace('Firmcop Modular', 'Firmcop')
+    s = s.replace("font-size:20px;letter-spacing:.18em;color:#FFFFFF;margin-right:14px\">FIRMCOP", "font-size:18px;font-weight:800;letter-spacing:.02em;color:#FFFFFF;margin-right:14px\">FIRMCOP")
+    for a, b in [("eyebrow: 'The Firmcop Atelier'", "eyebrow: 'Firmcop Materials'"), ("document.title = 'Atelier · Firmcop'", "document.title = 'Materials · Firmcop'"),
+                 ('<span>Atelier</span>', '<span>Materials</span>'), ("home: 'Atelier'", "home: 'Materials'"), ("isBuilding ? 'Collection' : 'Atelier'", "isBuilding ? 'Designs' : 'Materials'"),
+                 ("listName = scope === 'collection' ? 'Collection' : 'Atelier'", "listName = scope === 'collection' ? 'Designs' : 'Materials'"),
+                 ("eyebrow: 'Atelier'", "eyebrow: 'Materials'"), ('Browse the Atelier', 'Browse Materials'), ('my Atelier order', 'my materials order'), ("label: 'Atelier'", "label: 'Materials'"),
+                 ('<em style="color:#F26419">', '<em style="color:#F26419;font-style:normal">')]:
+        s = s.replace(a, b)
+    return s
+for _fn in ['atelier.html', 'product.html', 'blog.html', 'invest.html', '404.html', 'collection.html', 'work.html', 'fc-site.js', 'api/page.js', 'design-studio.html']:
+    rewrite(_fn, names)
+# My Builds: brand logo and today's menu in its own header
+PORTAL_HEAD = ('<a href="/" aria-label="Firmcop Spaces home" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:#FFFFFF;min-height:56px;line-height:1">'
+               '<img src="/brand/firmcop-icon.png" alt="" width="34" height="41" style="height:34px;width:auto">'
+               '<span style="display:flex;flex-direction:column;gap:3px"><b style="font-family:\'Montserrat\',sans-serif;font-weight:800;font-size:18px;letter-spacing:.02em">FIRMCOP</b>'
+               '<small style="font-family:\'Montserrat\',sans-serif;font-weight:700;font-size:8.5px;letter-spacing:.34em;text-transform:uppercase;background:#F26419;color:#181A1D;padding:2px 0 1px;text-align:center">Spaces</small></span></a>\n'
+               '<nav class="nav" aria-label="Main" style="display:flex;flex-wrap:wrap;gap:0 24px;flex:1 1 auto;font-size:15px">\n'
+               '<a href="/containers">Containers</a>\n<a href="/a-frames">A-Frames</a>\n<a href="/pods-cabins">Pods &amp; Cabins</a>\n<a href="/steel">Steel</a>\n'
+               '<a href="/designs">Designs</a>\n<a href="/projects">Projects</a>\n<a href="/atelier">Materials</a>\n'
+               '<a href="Portal.dc.html" aria-current="page" style="color:#FFFFFF;box-shadow:inset 0 -2px 0 #F26419">My Builds</a>\n</nav>')
+def portal(s):
+    s = re.sub(r'<a href="Main\.dc\.html" style="display:flex;flex-direction:column;justify-content:center;text-decoration:none;color:#FFFFFF;min-height:56px;line-height:1">.*?</nav>', lambda m: PORTAL_HEAD, s, count=1, flags=re.S)
+    if 'fc-brand-portal' not in s:
+        s = s.replace('</head>', '<style id="fc-brand-portal">/* Firmcop Spaces type on My Builds */\n'
+                      'h1,h2,h3{font-family:Montserrat,system-ui,sans-serif!important;font-weight:700!important;font-style:normal!important;text-transform:none!important;letter-spacing:-.01em!important}\n'
+                      'h1 em,h1 i,h1 span{font-style:normal!important}\n'
+                      'header nav.nav a{text-transform:none!important;letter-spacing:.01em!important;font-weight:600}\n'
+                      '@media (max-width:760px){header nav.nav{display:none!important}}\n</style>\n</head>', 1)
+    return s.replace('<title>My build</title>', '<title>My Builds · Firmcop</title>')
+rewrite('Portal.dc.html', portal)
+
 print('sales overlay applied to', OUT)

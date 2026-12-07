@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Studio · Firmcop</title>
+<meta name="description" content="Change a Firmcop layout and see it in 3D: rooms, fittings and finishes, with prices in KES.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
+<link rel="apple-touch-icon" href="/brand/icon-180.png">
+<link rel="stylesheet" href="fc-pages.css">
+<link rel="stylesheet" href="fc-sales.css">
+<meta name="fc-footer" content="none">
+<meta name="fc-cart" content="none">
+<style>
+/* the site header stays; the Design Studio fills the rest of the window */
+html,body{height:100%}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;background:var(--ink)}
+.fc-head{position:relative}
+main{flex:1 1 auto;position:relative;min-height:0}
+#studio{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:var(--ink)}
+@media (max-width:1020px){main{min-height:86vh}}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main id="main" tabindex="-1"><iframe id="studio" title="Firmcop 3D Studio" allow="fullscreen" src="design-studio.html"></iframe></main>
+<script src="ds-config.js"></script>
+<script src="fc-site.js"></script>
+<script src="fc-sales.js"></script>
+<script>
+(function () {
+  FC.header(document.getElementById('fc-head'), 'designs');
+  // pass ?design=... through so design pages open the right layout
+  var q = location.search; if (q) document.getElementById('studio').src = 'design-studio.html' + q;
+})();
+</script>
+</body>
+</html>

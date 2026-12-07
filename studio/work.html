@@ -3,35 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Works · Firmcop Modular</title>
+<title>Works · Firmcop</title>
 <meta name="description" content="A Firmcop project: what we built, how long it took and what it cost to run.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="fc-pages.css">
 <link rel="stylesheet" href="fc-sales.css">
 <meta name="fc-footer" content="auto">
 <style>
-.whero{position:relative;background:#0D0C0A center/cover no-repeat;min-height:min(70vh,640px);display:flex;align-items:flex-end;color:#F2EBDF}
+.whero{position:relative;background:#181A1D center/cover no-repeat;min-height:min(70vh,640px);display:flex;align-items:flex-end;color:#FFFFFF}
 .whero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,12,10,.15),rgba(13,12,10,.85))}
 .whero .wrap{position:relative;z-index:1;padding-top:120px;padding-bottom:40px;width:100%}
-.whero h1{margin:8px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-weight:400;font-size:clamp(38px,5.4vw,78px);line-height:.98;max-width:980px}
+.whero h1{margin:8px 0 0;font-family:'Montserrat',Georgia,serif;font-weight:400;font-size:clamp(38px,5.4vw,78px);line-height:.98;max-width:980px}
 .wcols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:48px;padding:44px 0}
 @media (max-width:900px){.wcols{grid-template-columns:1fr;gap:28px}}
-.wcols section h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:30px;margin:0 0 10px}
+.wcols section h2{font-family:'Montserrat',Georgia,serif;font-weight:500;font-size:30px;margin:0 0 10px}
 .wcols section + section{margin-top:28px}
-.wcols p{margin:0 0 12px;font-size:17px;color:#2E2B26}
+.wcols p{margin:0 0 12px;font-size:17px;color:#27292C}
 .aside{background:#fff;border:1px solid var(--line);border-radius:6px;padding:22px;align-self:start;position:sticky;top:16px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .gal figure{margin:0}
-.gal button{display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;border-radius:4px;background:#E7E1D6 center/cover no-repeat;cursor:zoom-in}
+.gal button{display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;border-radius:4px;background:#DBDDE0 center/cover no-repeat;cursor:zoom-in}
 .gal figcaption{font-size:13px;color:var(--muted);margin-top:6px}
-blockquote{margin:0;padding:22px 26px;background:var(--night);color:#F2EBDF;border-radius:6px;font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;line-height:1.3}
-blockquote footer{font-family:'Manrope',sans-serif;font-size:14px;color:#C9BFAF;margin-top:10px}
+blockquote{margin:0;padding:22px 26px;background:var(--night);color:#FFFFFF;border-radius:6px;font-family:'Montserrat',Georgia,serif;font-size:26px;line-height:1.3}
+blockquote footer{font-family:'Inter',sans-serif;font-size:14px;color:#B9BBBE;margin-top:10px}
 dialog.lb{border:0;padding:0;background:transparent;max-width:min(1200px,96vw)}
 dialog.lb::backdrop{background:rgba(13,12,10,.9)}
 dialog.lb img{max-height:86vh;width:auto;margin:0 auto;border-radius:4px}
-dialog.lb .row{display:flex;justify-content:space-between;align-items:center;color:#F2EBDF;gap:12px;margin-top:8px}
-dialog.lb button{min-height:44px;min-width:44px;background:transparent;color:#F2EBDF;border:1px solid #5C5850;border-radius:4px;font:inherit;cursor:pointer}
+dialog.lb .row{display:flex;justify-content:space-between;align-items:center;color:#FFFFFF;gap:12px;margin-top:8px}
+dialog.lb button{min-height:44px;min-width:44px;background:transparent;color:#FFFFFF;border:1px solid #535558;border-radius:4px;font:inherit;cursor:pointer}
 .nextprev{display:flex;justify-content:space-between;gap:16px;padding:24px 0 48px;border-top:1px solid var(--line)}
 .nextprev a{text-decoration:none;color:var(--ink);max-width:45%}
 .nextprev small{display:block;color:var(--muted);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
@@ -66,8 +66,8 @@ dialog.lb button{min-height:44px;min-width:44px;background:transparent;color:#F2
     const specs = [['Type', w.type], ['Category', w.category], ['Location', w.location], ['Client', w.client], ['Floor area', w.area_m2 ? fmt(w.area_m2) + ' m²' : ''], ['Build time', w.weeks ? w.weeks + ' weeks, yard to handover' : ''], ['Design', w.design], ['Key finishes', w.finishes]].filter((x) => x[1]);
     $('#main').innerHTML = `
       <section class="whero" style="background-image:url('${esc(FC.img(hero, 1800))}')"><div class="wrap">
-        <nav class="crumbs" aria-label="Breadcrumb" style="color:#C9BFAF"><a href="Projects.dc.html" style="color:#C9BFAF">Works</a><span aria-hidden="true">›</span><span>${esc(w.type)}</span></nav>
-        <p class="eyebrow" style="color:#E3C48F">${esc([w.type, w.location].filter(Boolean).join(' · '))}</p>
+        <nav class="crumbs" aria-label="Breadcrumb" style="color:#B9BBBE"><a href="Projects.dc.html" style="color:#B9BBBE">Works</a><span aria-hidden="true">›</span><span>${esc(w.type)}</span></nav>
+        <p class="eyebrow" style="color:#F26419">${esc([w.type, w.location].filter(Boolean).join(' · '))}</p>
         <h1>${esc(w.title)}</h1></div></section>
       <div class="wrap"><div class="wcols">
         <div>

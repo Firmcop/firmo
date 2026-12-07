@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
   const hidden = new Set(ovs.map((o) => o.path)), day = (d) => (d ? new Date(d) : new Date()).toISOString().slice(0, 10);
   const urls = [];
   const add = (p, lastmod, pri, imgs) => { if (hidden.has(p.split('?')[0])) return; urls.push(`  <url><loc>${x(s.base + p)}</loc><lastmod>${day(lastmod)}</lastmod><priority>${pri}</priority>${(imgs || []).filter(Boolean).slice(0, 5).map((i) => `<image:image><image:loc>${x(i)}</image:loc></image:image>`).join('')}</url>`); };
-  [['/', '1.0'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));
+  [['/', '1.0'], ['/containers', '0.9'], ['/a-frames', '0.9'], ['/pods-cabins', '0.9'], ['/steel', '0.9'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));
   cats.forEach((c) => { if ((c.scopes || []).includes('collection')) return; if ((c.scopes || []).includes('atelier')) add('/atelier?c=' + encodeURIComponent(c.slug), null, '0.5'); });
   ['homes', 'offices', 'retail', 'steel'].forEach((u) => add('/designs?use=' + u, null, '0.8'));
   prods.forEach((p) => add((BUILDING[p.kind] ? '/designs/' : '/atelier/') + encodeURIComponent(p.slug), p.updated_at, BUILDING[p.kind] ? '0.8' : '0.5', [L.img(p.cover_url, 1200)]));

@@ -19,6 +19,13 @@
       cats: ['steel-warehouses', 'steel-trusses', 'steel-mezzanines', 'steel-stairs', 'steel-canopies', 'steel-tanks'] },
   ];
   S.TYPES = [{ key: 'containers', label: 'Container' }, { key: 'aframes', label: 'A-frame' }, { key: 'cabins', label: 'Timber cabin' }, { key: 'steel', label: 'Steel frame' }];
+  // the four Firmcop Spaces brands; their pages and words live in api/_brands.js, this is what the menus need
+  S.BRANDS = [
+    { key: 'containers', path: '/containers', short: 'Containers', name: 'Container Sales & Fabrication', tag: 'Containers', sub: 'Sales, homes, offices, cafés' },
+    { key: 'aframes', path: '/a-frames', short: 'A-Frames', name: 'A-Frames', tag: 'A-Frames', sub: 'Getaways, family homes, lodges' },
+    { key: 'cabins', path: '/pods-cabins', short: 'Pods & Cabins', name: 'Pods & Cabins', tag: 'Pods & Cabins', sub: 'Pods, garden offices, rental cabins' },
+    { key: 'steel', path: '/steel', short: 'Steel', name: 'Steel Structures', tag: 'Steel', sub: 'Warehouses, showrooms, canopies' },
+  ];
   S.useOf = (catSlug) => (S.USES.find((u) => u.cats.includes(catSlug)) || {}).key || '';
   S.useLabel = (k) => (S.USES.find((u) => u.key === k) || {}).label || '';
   S.typeLabel = (k) => (S.TYPES.find((t) => t.key === k) || {}).label || '';
@@ -26,7 +33,7 @@
   // ---------- addresses ----------
   S.designUrl = (slug) => '/designs/' + encodeURIComponent(slug);
   S.projectUrl = (slug) => '/projects/' + encodeURIComponent(slug);
-  S.quoteUrl = (o) => '/quote' + (o && o.design ? '?design=' + encodeURIComponent(o.design) : o && o.project ? '?project=' + encodeURIComponent(o.project) : '');
+  S.quoteUrl = (o) => '/quote' + (o && o.design ? '?design=' + encodeURIComponent(o.design) : o && o.project ? '?project=' + encodeURIComponent(o.project) : o && o.brand ? '?brand=' + encodeURIComponent(o.brand) : '');
   S.designsUrl = (o) => { const u = new URLSearchParams(); if (o && o.use) u.set('use', o.use); if (o && o.type) u.set('type', o.type); const q = u.toString(); return '/designs' + (q ? '?' + q : ''); };
   S.projectsUrl = (o) => '/projects' + (o && o.use ? '?use=' + encodeURIComponent(o.use) : '');
   S.studioUrl = (designSlug) => '/3d-studio' + (designSlug ? '?design=' + encodeURIComponent(designSlug) : '');
@@ -131,29 +138,31 @@
     if (!el) return;
     const a = ACTIVE[active] || active || '';
     const cur = (k) => a === k ? ' aria-current="page"' : '';
+    const brand = S.BRANDS.find((b) => 'b-' + b.key === a); // on a brand page the logo carries that brand's name
     el.className = 'fc-head'; el.setAttribute('role', 'banner');
     const util = document.createElement('div'); util.className = 'fc-util';
-    util.innerHTML = `<div class="in"><span class="sp"></span><a href="/invest"${cur('invest')}>Invest</a><a href="/atelier"${cur('materials')}>Materials</a><a href="/blog"${cur('blog')}>Blog</a><a href="/my-builds">My Builds</a><a href="#" data-fc-wa>WhatsApp ${esc(FC.settings.contact_phone || '')}</a></div>`;
+    util.innerHTML = `<div class="in"><span class="sp"></span><a href="/solutions"${cur('solutions')}>Solutions</a><a href="/how-we-build"${cur('how')}>How We Build</a><a href="/invest"${cur('invest')}>Invest</a><a href="/atelier"${cur('materials')}>Materials</a><a href="/blog"${cur('blog')}>Blog</a><a href="/my-builds">My Builds</a><a href="#" data-fc-wa>WhatsApp ${esc(FC.settings.contact_phone || '')}</a></div>`;
     if (!document.querySelector('.fc-util')) el.parentNode.insertBefore(util, el);
     if (!document.querySelector('.skip')) { const sk = document.createElement('a'); sk.className = 'skip'; sk.href = '#main'; sk.textContent = 'Skip to content'; document.body.insertBefore(sk, document.body.firstChild); }
     el.innerHTML = `<div class="bar">
-      <a class="brand" href="/" aria-label="Firmcop Spaces home"><img class="ic" src="/brand/firmcop-icon.png" alt="" width="34" height="41"><span class="wm"><b>FIRMCOP</b><small>Spaces</small></span></a>
+      <a class="brand" href="/" aria-label="Firmcop Spaces home"><img class="ic" src="/brand/firmcop-icon.png" alt="" width="34" height="41"><span class="wm"><b>FIRMCOP</b><small>${esc(brand ? brand.tag : 'Spaces')}</small></span></a>
       <nav class="main" aria-label="Main">
-        <a href="/solutions"${cur('solutions')}>Solutions</a>
+        ${S.BRANDS.map((b) => `<a href="${b.path}"${cur('b-' + b.key)}>${esc(b.short)}</a>`).join('')}
+        <span class="sep" aria-hidden="true"></span>
         <div class="dd${a === 'designs' ? ' on' : ''}"><button type="button" aria-expanded="false" aria-controls="dd-designs">Designs ${chev}</button>
           <div class="menu" id="dd-designs">
             <a href="/designs"${cur('designs')}>All designs<small>Browse every model</small></a>
             ${S.USES.map((u) => `<a href="${S.designsUrl({ use: u.key })}">${esc(u.label)}<small>${esc(u.sector)}</small></a>`).join('')}
             <hr><a href="/3d-studio">3D Studio<small>Change a layout and see it in 3D</small></a></div></div>
         <a href="/projects"${cur('projects')}>Projects</a>
-        <a href="/how-we-build"${cur('how')}>How We Build</a>
       </nav>
       <div class="acts"><a class="btn" href="/quote">Get a Quote</a>
         <button type="button" class="burger" aria-expanded="false" aria-controls="fc-mob" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6h16M3 11h16M3 16h16" stroke="currentColor" stroke-width="2"/></svg></button></div>
     </div>
     <nav class="fc-mob" id="fc-mob" aria-label="Mobile" hidden>
-      <a href="/solutions">Solutions</a><a href="/designs">Designs</a>${S.USES.map((u) => `<a class="sub" href="${S.designsUrl({ use: u.key })}">${esc(u.label)}</a>`).join('')}<a class="sub" href="/3d-studio">3D Studio</a>
-      <a href="/projects">Projects</a><a href="/how-we-build">How We Build</a><a href="/quote">Get a Quote</a>
+      <p class="mlab">Our brands</p><div class="mbrands">${S.BRANDS.map((b, i) => `<a href="${b.path}"${cur('b-' + b.key)}><span>0${i + 1}</span> ${esc(b.short)}</a>`).join('')}</div>
+      <a href="/designs">Designs</a>${S.USES.map((u) => `<a class="sub" href="${S.designsUrl({ use: u.key })}">${esc(u.label)}</a>`).join('')}<a class="sub" href="/3d-studio">3D Studio</a>
+      <a href="/projects">Projects</a><a href="/solutions">Solutions</a><a href="/how-we-build">How We Build</a><a href="/quote">Get a Quote</a>
       <div class="small"><a href="/my-builds">My Builds</a><a href="/invest">Invest</a><a href="/atelier">Materials</a><a href="/blog">Blog</a><a href="#" data-fc-wa>WhatsApp us</a></div></nav>`;
     const dd = el.querySelector('.dd'), btn = dd.querySelector('button'), menu = dd.querySelector('.menu');
     const setOpen = (on) => { btn.setAttribute('aria-expanded', on); menu.classList.toggle('open', on); };
@@ -227,10 +236,11 @@
     f.innerHTML = `<div class="in">
       <div><p class="brandline"><img class="ic" src="/brand/firmcop-icon.png" alt="" width="34" height="41"><span>FIRMCOP</span><i>SPACES</i></p><p style="margin:0 0 12px;max-width:340px">Modular buildings and steel structures, designed and fabricated in our Nairobi yard and installed across Kenya.</p>
         <p style="margin:0" data-f="addr">${esc(st.contact_address || '')}</p><p style="margin:6px 0 0"><a href="tel:${esc(String(st.contact_phone || '').replace(/\s/g, ''))}" data-f="tel">${esc(st.contact_phone || '')}</a><a href="mailto:${esc(st.contact_email || '')}" data-f="mail">${esc(st.contact_email || '')}</a></p></div>
+      <div><h2>Brands</h2>${S.BRANDS.map((b) => `<a href="${b.path}">${esc(b.name)}</a>`).join('')}</div>
       <div><h2>Designs</h2><a href="/designs">All designs</a>${S.USES.map((u) => `<a href="${S.designsUrl({ use: u.key })}">${esc(u.label)}</a>`).join('')}<a href="/3d-studio">3D Studio</a></div>
       <div><h2>Company</h2><a href="/projects">Projects</a><a href="/how-we-build">How We Build</a><a href="/solutions">Solutions</a><a href="/blog">Blog</a><a href="/invest">Invest</a><a href="/atelier">Materials</a></div>
       <div><h2>Talk to us</h2><a href="/quote">Get a Quote</a><a href="#" data-fc-wa>WhatsApp us</a><a href="#" data-fc-lead="visit">Book a yard visit</a><a href="/my-builds">My Builds</a></div></div>
-      <div class="base"><span>© ${new Date().getFullYear()} Firmcop${st.founded_year ? ' · Established ' + esc(st.founded_year) : ''}</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span data-f="soc" style="display:contents"></span>${FC.staffLink('#BDB8B0')}</span></div>`;
+      <div class="base"><span>© ${new Date().getFullYear()} Firmcop${st.founded_year ? ' · Established ' + esc(st.founded_year) : ''}</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span data-f="soc" style="display:contents"></span>${FC.staffLink('#B3B5B8')}</span></div>`;
     document.body.appendChild(f);
     FC.ready.then((s) => {
       const q = (k) => f.querySelector(`[data-f="${k}"]`);
