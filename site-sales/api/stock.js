@@ -19,7 +19,7 @@ function csv(text) { // RFC 4180: quoted fields, doubled quotes, newlines inside
 }
 const sheetRef = (link) => { // https://docs.google.com/spreadsheets/d/<id>/edit#gid=<gid>
   const m = String(link || '').match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/); if (!m) return null;
-  const g = String(link).match(/[#&?]gid=(\d+)/); return { id: m[1], gid: g ? g[1] : '0' };
+  const g = String(link).match(/[#&?]gid=(\d+)/); return { id: m[1], gid: g ? g[1] : null };
 };
 const driveId = (u) => { const m = String(u || '').match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{20,})/); return m ? m[1] : null; };
 const num = (v) => { const n = Number(String(v || '').replace(/[^\d.]/g, '')); return isFinite(n) && String(v || '').trim() !== '' ? n : null; };
@@ -31,9 +31,17 @@ module.exports = async (req, res) => {
     const set = await L.settings();
     const ref = sheetRef(set.container_stock_sheet);
     if (!ref) return send(200, { configured: false, items: [] });
-    const r = await fetch(`https://docs.google.com/spreadsheets/d/${ref.id}/export?format=csv&gid=${ref.gid}`, { redirect: 'follow' });
-    const text = r.ok ? await r.text() : '';
-    if (!r.ok || /^\s*<!doctype html|<html/i.test(text)) return send(200, { configured: true, error: 'The Sheet could not be read. Share it as "Anyone with the link: Viewer".', items: [] }, 'public, max-age=30, s-maxage=60');
+    // two public CSV addresses Google offers for a shared Sheet; the first tab is used unless the link names one (#gid=)
+    const base = `https://docs.google.com/spreadsheets/d/${ref.id}`, tab = ref.gid != null ? ref.gid : null;
+    const urls = [`${base}/export?format=csv${tab != null ? '&gid=' + tab : ''}`, `${base}/gviz/tq?tqx=out:csv${tab != null ? '&gid=' + tab : ''}`];
+    let text = '', why = '';
+    for (const u of urls) {
+      const r = await fetch(u, { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0 (compatible; FirmcopSite/1.0)', Accept: 'text/csv,text/plain,*/*' } }).catch((e) => ({ ok: false, status: 0, text: async () => String(e.message || e) }));
+      const body = await r.text();
+      if (r.ok && !/^\s*(<!doctype html|<html)/i.test(body)) { text = body; break; }
+      why = why || ('Google answered ' + (r.status || 'no response') + (/accounts\.google\.com|ServiceLogin|Sign in/i.test(body) ? ' with a sign-in page' : ''));
+    }
+    if (!text) return send(200, { configured: true, error: 'The Sheet could not be read (' + why + '). In the Sheet: Share → General access → "Anyone with the link" → Viewer. If your Google account is a company (Workspace) account, the admin may need to allow sharing outside the company.', items: [] }, 'public, max-age=30, s-maxage=60');
     const rows = csv(text); if (!rows.length) return send(200, { configured: true, items: [] });
     const head = rows[0].map((h) => String(h).trim().toLowerCase()), col = {};
     Object.entries(COLS).forEach(([k, re]) => { const i = head.findIndex((h, j) => re.test(h) && !Object.values(col).includes(j)); if (i >= 0) col[k] = i; });
