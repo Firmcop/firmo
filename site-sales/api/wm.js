@@ -1,8 +1,8 @@
 // Watermarked photos: /api/wm?p=<path in the media bucket>&w=<width>[&f=jpg]
 // Every photo the public site shows goes through here. The clean original stays in storage; visitors, link
 // previews and social posts get a copy with the Firmcop Spaces mark (option E, Dec 2026):
-//   - a faint pressed-in cube with www.firmcop.com in the middle (survives cropping the corner off)
-//   - the logo with www.firmcop.com in the bottom-right corner, white on dark corners, Matte Black on bright ones
+//   - a faint pressed-in cube in the middle, no text (survives cropping the corner off without hiding the building)
+//   - the logo with www.firmcop.com in the top-right corner, white on dark corners, Matte Black on bright ones
 // Floor plans get the corner mark only, so the drawing stays clear. Thumbnails under 300 px skip the corner mark.
 // Ownership is also written into the file (EXIF copyright). Results are cached by the CDN for a year.
 const fs = require('fs'), path = require('path');
@@ -29,18 +29,18 @@ module.exports = async (req, res) => {
     const { data: base, info } = await input.toBuffer({ resolveWithObject: true });
     const W = info.width, H = info.height, plan = /-plan\.(jpe?g|png|webp)$/i.test(p);
     const marks = [];
-    if (!plan) { // centre: cube about a third of the picture's height, never wider than 70% of it
-      const cm = await sharp(layer('wm-centre.png')).metadata(); // cube about a third of the height; the layer is the cube plus the domain
-      const ch = Math.round(Math.min(H * 0.36 * cm.height / 640, W * 0.7 * cm.height / cm.width));
+    if (!plan) { // centre: a faint pressed-in cube, about a quarter of the picture's height, no text across the picture
+      const cm = await sharp(layer('wm-centre.png')).metadata(); // the layer is the 640 px cube plus a 12 px margin
+      const ch = Math.round(Math.min(H * 0.26 * cm.height / 640, W * 0.4 * cm.height / cm.width));
       marks.push({ input: await sharp(layer('wm-centre.png')).resize({ height: ch }).toBuffer(), gravity: 'center' });
     }
-    if (W >= 300) { // corner: white on dark corners, Matte Black on bright ones
+    if (W >= 300) { // top-right corner (usually sky; phones and apps stamp dates and names along the bottom): white on dark, Matte Black on bright
       const km = await sharp(layer('wm-corner-light.png')).metadata(); // logo cube 130 px tall in the layer, with 24 px soft edge
       const k = W * 0.045 / 130, cw = Math.round(km.width * k), chh = Math.round(km.height * k), m = Math.max(4, Math.round(W * 0.025 - 24 * k));
-      const left = Math.max(0, W - cw - m), top = Math.max(0, H - chh - Math.max(m, Math.round(H * 0.045 - 24 * k))); // kept clear of any strip along the bottom edge
+      const left = Math.max(0, W - cw - m), top = m;
       const st = await sharp(base).extract({ left, top, width: Math.min(cw, W - left), height: Math.min(chh, H - top) }).stats();
       const lum = 0.2126 * st.channels[0].mean + 0.7152 * st.channels[1].mean + 0.0722 * st.channels[2].mean;
-      marks.push({ input: await sharp(layer(lum > 165 || plan ? 'wm-corner-dark.png' : 'wm-corner-light.png')).resize({ width: cw }).toBuffer(), left, top });
+      marks.push({ input: await sharp(layer(lum > 140 || plan ? 'wm-corner-dark.png' : 'wm-corner-light.png')).resize({ width: cw }).toBuffer(), left, top });
     }
     let out = sharp(base).composite(marks).withExif({ IFD0: { Copyright: 'Copyright Firmcop - www.firmcop.com', Artist: 'Firmcop Spaces' } });
     out = jpg ? out.jpeg({ quality: 84, mozjpeg: true }) : out.webp({ quality: 80 });
