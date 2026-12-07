@@ -13,10 +13,11 @@
 <meta name="fc-footer" content="auto">
 <meta name="fc-cart" content="none">
 <style>
-.shero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);min-height:min(78vh,720px);background:var(--ink);color:#fff}
-.shero .txt{padding:clamp(36px,6vw,88px) clamp(20px,5vw,72px);display:flex;flex-direction:column;justify-content:center}
-.shero h1{font-family:var(--display);font-weight:500;font-size:clamp(44px,5.6vw,82px);line-height:.98;margin:12px 0 18px;letter-spacing:-.01em}
-.shero .sub{font-size:18px;color:#D6D2CB;max-width:520px;margin:0 0 28px}
+.shero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:clamp(400px,calc(100vh - 300px),540px);background:var(--ink);color:#fff}
+.shero .txt{padding:clamp(24px,3vw,40px) clamp(20px,4.4vw,64px);display:flex;flex-direction:column;justify-content:center}
+.shero h1{font-family:var(--display);font-weight:500;font-size:clamp(36px,3.8vw,58px);line-height:1.02;margin:8px 0 12px;letter-spacing:-.01em;max-width:15ch}
+.shero .sub{font-size:17px;color:#D6D2CB;max-width:560px;margin:0 0 20px}
+@media (max-height:780px) and (min-width:901px){.shero .proof{display:none}}
 .shero .ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .shero .ctas .btn{min-height:54px;padding:0 26px;font-size:16px}
 .shero .ph{position:relative;min-height:320px;background:#2A2A2A}
@@ -25,9 +26,9 @@
 .shero .cap span{background:rgba(28,28,28,.82);color:#fff;font-size:14px;padding:8px 12px;border-radius:3px}
 .shero .cap a{background:#fff;color:var(--ink);font-weight:600;font-size:14px;padding:9px 14px;border-radius:3px;text-decoration:none}
 .shero .cap a:hover{background:var(--orange)}
-.proof{display:flex;flex-wrap:wrap;gap:8px 26px;margin:30px 0 0;padding:0;list-style:none;font-size:14px;color:#BDB8B0}
+.proof{display:flex;flex-wrap:wrap;gap:8px 26px;margin:22px 0 0;padding:0;list-style:none;font-size:14px;color:#BDB8B0}
 .proof li::before{content:'';display:inline-block;width:6px;height:6px;background:var(--orange);margin-right:9px;vertical-align:middle}
-@media (max-width:900px){.shero{grid-template-columns:1fr;min-height:0}.shero .ph{order:-1;aspect-ratio:4/3;min-height:0}}
+@media (max-width:900px){.shero{grid-template-columns:1fr;min-height:0}.shero .ph{order:-1;aspect-ratio:16/10;min-height:0}}
 .cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 @media (max-width:1000px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.cats{grid-template-columns:1fr}}
@@ -83,7 +84,7 @@
     </div>
   </section>
 
-  <section class="sx" aria-labelledby="h-cats"><div class="wrap">
+  <section class="sx" aria-labelledby="h-cats" style="padding-top:40px"><div class="wrap">
     <div class="headrow"><div><p class="eyebrow">What are you building?</p><h2 id="h-cats" class="big">Choose by what you need</h2></div><a class="btn line" href="/designs">All designs</a></div>
     <div class="cats" id="cats"></div>
   </div></section>

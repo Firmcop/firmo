@@ -72,7 +72,7 @@
     if (f.baths) out.push(f.baths + (f.baths === 1 ? ' bathroom' : ' bathrooms'));
     return out;
   };
-  const PROD_COLS = 'id,slug,name,kind,category_id,summary,description,features,cover_url,images,design_slug,featured,sort,lead_time_weeks,unit,price_mode,base_price';
+  const PROD_COLS = 'id,slug,name,kind,category_id,summary,description,features,cover_url,images,design_slug,featured,sort,lead_time_weeks,unit,price_from_kes,price_scope,price_approved_at';
   let designsPromise = null;
   S.designs = function () {
     if (designsPromise) return designsPromise;
@@ -80,6 +80,7 @@
       .then(([cats, rows, pkg]) => rows.map((p) => S.shapeDesign(p, cats, pkg)));
     return designsPromise;
   };
+  S.priceText = (d) => d && d.price ? 'From KES ' + FC.fmt(d.price) : '';
   S.shapeDesign = function (p, cats, pkg) {
     const cat = cats.find((c) => c.id === p.category_id) || null; let root = cat, n = 0;
     while (root && root.parent_id && n++ < 6) root = cats.find((c) => c.id === root.parent_id);
@@ -89,7 +90,9 @@
     return Object.assign({}, p, { cat, catSlug: cat ? cat.slug : '', root: root ? root.slug : '', use: S.useOf(cat ? cat.slug : ''),
       imgs, ext, int, plan, cover: ext[0] || imgs[0] || '',
       // only the drawn 3D designs have a layout of their own; imported products point at stand-in layouts, so their sizes would be wrong
-      facts: p.kind === 'design' ? S.factsFor(pkg, p.design_slug) : null });
+      facts: p.kind === 'design' ? S.factsFor(pkg, p.design_slug) : null,
+      // a starting price shows only once an admin has approved it, always with what it covers
+      price: p.price_approved_at && Number(p.price_from_kes) > 0 ? Number(p.price_from_kes) : null });
   };
 
   // ---------- projects: completed work, kept apart from concepts ----------
@@ -113,10 +116,10 @@
       <div class="bd"><span class="use">${esc(S.useLabel(d.use) || (d.cat ? d.cat.name : ''))}${d.root ? ' · ' + esc(S.typeLabel(d.root)) : ''}</span>
         <h3>${esc(d.name)}</h3>
         ${facts.length ? `<ul class="facts">${facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : d.summary ? `<p class="facts">${esc(d.summary)}</p>` : ''}
-        <div class="foot"><span class="est">Request a project estimate</span><span class="go" aria-hidden="true">View design →</span></div></div></a>`;
+        <div class="foot">${d.price ? `<span class="est"><b>From KES ${FC.fmt(d.price)}</b></span>` : '<span class="est">Request a project estimate</span>'}<span class="go" aria-hidden="true">View design →</span></div></div></a>`;
   };
   S.projectCard = (w) => `<a class="dcard" href="${S.projectUrl(w.slug)}">
-      <div class="ph">${S.pic(w.cover, 640, '', { sizes: '(max-width:700px) 100vw, 400px' })}<span class="badge${w.concept ? '' : ' real'}">${w.concept ? 'Concept · render' : 'Completed'}</span></div>
+      <div class="ph">${S.pic(w.cover, 640, '', { sizes: '(max-width:700px) 100vw, 400px' })}<span class="badge${w.concept ? '' : ' real'}">${w.concept ? 'Concept · ' + S.imgLabel(w.cover) : 'Completed'}</span></div>
       <div class="bd"><span class="use">${esc(S.useLabel(w.use))}${w.location ? ' · ' + esc(w.location) : ''}</span><h3>${esc(w.name)}</h3>
         ${w.story || w.brief ? `<p class="facts">${esc(String(w.brief || w.story).slice(0, 150))}${String(w.brief || w.story).length > 150 ? '…' : ''}</p>` : ''}
         <div class="foot"><span>${w.concept ? 'Concept design' : 'Built by Firmcop'}</span><span class="go" aria-hidden="true">${w.concept ? 'View concept' : 'View project'} →</span></div></div></a>`;

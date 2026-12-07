@@ -7,14 +7,23 @@
 // Secrets (Supabase › Edge Functions › Secrets), each optional; a channel without its secret waits:
 //   META_PAGE_ID, META_PAGE_TOKEN (long-lived page access token), META_IG_USER_ID, META_GRAPH_VERSION (default v23.0)
 //   BUFFER_API_KEY (buffer.com › Settings › API)
+// Admins normally set these in Admin › Social › Set up connections, which keeps them in Supabase Vault;
+// a value there wins over an Edge Function secret of the same name.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const svc = { apikey: SRK, Authorization: "Bearer " + SRK };
-const E = (n: string) => (Deno.env.get(n) || "").trim();
-const META = { page: E("META_PAGE_ID"), token: E("META_PAGE_TOKEN"), ig: E("META_IG_USER_ID"), v: E("META_GRAPH_VERSION") || "v23.0" };
-const BUFFER_KEY = E("BUFFER_API_KEY");
+let VAULT: Record<string, string> = {};
+const E = (n: string) => String(VAULT[n] || Deno.env.get(n) || "").trim();
+const META = { page: "", token: "", ig: "", v: "v23.0" };
+let BUFFER_KEY = "";
+async function loadKeys() {
+  VAULT = await fetch(`${URL_}/rest/v1/rpc/social_get_secrets`, { method: "POST", headers: { ...svc, "content-type": "application/json" }, body: "{}" }).then((r) => r.ok ? r.json() : {}).catch(() => ({})) || {};
+  Object.assign(META, { page: E("META_PAGE_ID"), token: E("META_PAGE_TOKEN"), ig: E("META_IG_USER_ID"), v: E("META_GRAPH_VERSION") || "v23.0" });
+  BUFFER_KEY = E("BUFFER_API_KEY"); CHANNELS = null;
+}
+const store = (name: string, value: string) => fetch(`${URL_}/rest/v1/rpc/social_store_secret`, { method: "POST", headers: { ...svc, "content-type": "application/json" }, body: JSON.stringify({ _name: name, _value: value }) }).then(async (r) => { if (!r.ok) throw new Error("Could not save " + name + ": " + (await r.text()).slice(0, 160)); });
 const BUFFER_CH = ["tiktok", "linkedin", "pinterest"];
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-media-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "content-type": "application/json" } });
@@ -26,6 +35,10 @@ async function rest(path: string, init: RequestInit = {}) {
 async function trusted(secret: string | null) {
   if (!secret || secret.length < 20) return false;
   return (await fetch(`${URL_}/rest/v1/rpc/media_secret_ok`, { method: "POST", headers: { ...svc, "content-type": "application/json" }, body: JSON.stringify({ _s: secret }) }).then((r) => r.ok ? r.json() : false).catch(() => false)) === true;
+}
+async function isAdmin(auth: string | null) {
+  if (!auth) return false;
+  return (await fetch(`${URL_}/rest/v1/rpc/ds_is_admin`, { method: "POST", headers: { apikey: SRK, Authorization: auth, "content-type": "application/json" }, body: "{}" }).then((r) => r.ok ? r.json() : false).catch(() => false)) === true;
 }
 async function isStaff(auth: string | null) {
   if (!auth) return false;
@@ -202,6 +215,33 @@ async function dispatch() {
   return { ran: log.length, log };
 }
 
+// ---------- connecting Facebook and Instagram from admin ----------
+// The admin pastes a user token from Meta's Graph API Explorer. With the app ID and secret saved, it is first
+// swapped for a long-lived token, so the page token taken from it does not expire. Tokens never go back to the browser.
+async function metaGet(path: string, token: string) {
+  const r = await fetch(`https://graph.facebook.com/${META.v}/${path}${path.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(token)}`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error("Meta: " + (j.error ? j.error.message : r.status));
+  return j;
+}
+async function longLived(userToken: string) {
+  const id = E("META_APP_ID"), secret = E("META_APP_SECRET");
+  if (!id || !secret) return { token: userToken, long: false };
+  const j = await metaGet(`oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(id)}&client_secret=${encodeURIComponent(secret)}&fb_exchange_token=${encodeURIComponent(userToken)}`, userToken).catch((e) => { throw new Error(String(e.message) + " (check the App ID and App Secret)"); });
+  return { token: j.access_token as string, long: true };
+}
+async function metaPages(userToken: string) {
+  if (!userToken || userToken.length < 20) throw new Error("Paste the access token from Meta's Graph API Explorer.");
+  const u = await longLived(userToken.trim());
+  const j = await metaGet("me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50", u.token);
+  return { long: u.long, pages: (j.data || []) as { id: string; name: string; access_token: string; instagram_business_account?: { id: string; username?: string } }[] };
+}
+async function tokenExpiry(token: string) {
+  const id = E("META_APP_ID"), secret = E("META_APP_SECRET"); if (!id || !secret) return null;
+  const d = await metaGet(`debug_token?input_token=${encodeURIComponent(token)}`, `${id}|${secret}`).catch(() => null);
+  return d && d.data ? (d.data.expires_at ? new Date(d.data.expires_at * 1000).toISOString() : "never") : null;
+}
+
 async function status() {
   const cfg = await settings();
   const out: Record<string, unknown> = { base: cfg.base, pinterest_board: !!cfg.board };
@@ -222,8 +262,24 @@ Deno.serve(async (req: Request) => {
   const system = await trusted(req.headers.get("x-media-secret"));
   if (!system && !(await isStaff(req.headers.get("authorization")))) return json({ error: "Only Firmcop staff can use this" }, 403);
   let body: Record<string, unknown> = {}; try { body = await req.json(); } catch (_) { /* empty */ }
+  await loadKeys();
   try {
-    if (body.action === "status") return json(await status());
+    if (body.action === "status") {
+      const s = await status();
+      if (META.token) (s as Record<string, unknown>).meta_token_expires = await tokenExpiry(META.token);
+      return json(s);
+    }
+    if (body.action === "meta_pages" || body.action === "meta_save") {
+      if (system || !(await isAdmin(req.headers.get("authorization")))) return json({ error: "Only an admin can connect accounts" }, 403);
+      const r = await metaPages(String(body.user_token || ""));
+      if (body.action === "meta_pages") return json({ long: r.long, pages: r.pages.map((p) => ({ id: p.id, name: p.name, instagram: p.instagram_business_account ? { id: p.instagram_business_account.id, username: p.instagram_business_account.username || "" } : null })) });
+      const page = r.pages.find((p) => p.id === String(body.page_id || ""));
+      if (!page) throw new Error("That page was not in the list for this token.");
+      await store("META_PAGE_ID", page.id); await store("META_PAGE_TOKEN", page.access_token);
+      await store("META_IG_USER_ID", page.instagram_business_account ? page.instagram_business_account.id : "");
+      await loadKeys();
+      return json({ saved: true, page: page.name, instagram: page.instagram_business_account ? page.instagram_business_account.username || page.instagram_business_account.id : null, long: r.long, expires: await tokenExpiry(page.access_token) });
+    }
     if (body.action === "dispatch" || !body.action) return json(await dispatch());
     return json({ error: "Unknown action" }, 400);
   } catch (e) { return json({ error: String((e as Error).message || e) }, 500); }

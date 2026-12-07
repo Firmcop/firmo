@@ -90,7 +90,7 @@
           <h1>${esc(d.name)}</h1>
           ${d.summary ? `<p class="sum">${esc(d.summary)}</p>` : ''}
           ${kf.length ? `<dl class="kf">${kf.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<div style="height:18px"></div>'}
-          <div class="pricebox"><b>Request a project estimate</b><p>The price depends on your site, finishes, delivery distance and foundations. An estimator confirms it after a short call.</p></div>
+          ${d.price ? `<div class="pricebox"><b>From KES ${FC.fmt(d.price)}</b><p><strong>Includes:</strong> ${esc(d.price_scope || '')}</p><p>Delivery, foundations, connections and site work are priced for your site after a short call.</p></div>` : '<div class="pricebox"><b>Request a project estimate</b><p>The price depends on your site, finishes, delivery distance and foundations. An estimator confirms it after a short call.</p></div>'}
           <div class="ctas"><a class="btn" href="${S.quoteUrl({ design: d.slug })}">Quote This Design</a>${inStudio ? `<a class="btn line" href="${S.studioUrl(d.design_slug)}">Configure in 3D</a>` : ''}</div>
           <p style="margin:14px 0 0;font-size:15px">Questions first? <a class="txtlink" href="#" data-fc-wa>WhatsApp us about this design</a></p>
           ${S.shareBar(S.designUrl(d.slug), d.name + ' · Firmcop')}
