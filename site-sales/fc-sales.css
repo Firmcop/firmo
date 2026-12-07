@@ -1,12 +1,21 @@
-/* Firmcop sales site: brand layer on top of fc-pages.css.
-   Charcoal, white and Firmcop orange. Orange is kept for primary actions (Get a Quote, Quote this design). */
+/* Firmcop Spaces brand layer on top of fc-pages.css (brand guidelines, Dec 2026).
+   Matte Black #181A1D, Safety Orange #F26419, Pure White, Concrete Grey #D5D7DA.
+   Montserrat Bold for headings, Inter for text. Orange is kept for primary actions; text on orange is black for contrast. */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 :root{
-  --ink:#1C1C1C;--ink2:#2A2A2A;--muted:#5D5A55;--line:#E4E1DC;--paper:#FFFFFF;--mist:#F5F4F1;--card:#FFFFFF;
-  --orange:#FF6A1A;--orange-dk:#E85A0C;--on-orange:#1C1C1C;
+  --ink:#181A1D;--ink2:#24272B;--muted:#55585E;--line:#D5D7DA;--paper:#FFFFFF;--mist:#EEEFF0;--card:#FFFFFF;--concrete:#D5D7DA;
+  --orange:#F26419;--orange-dk:#D9520C;--on-orange:#181A1D;
   /* older pages read these */
-  --brass:#1C1C1C;--brass-dk:#000000;--gold:#FFFFFF;--night:#1C1C1C;--night2:#232323;
-  --display:'Cormorant Garamond',Georgia,serif;--body:'Manrope',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;
+  --brass:#181A1D;--brass-dk:#000000;--gold:#FFFFFF;--night:#181A1D;--night2:#202327;
+  --display:'Montserrat',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'Inter',system-ui,sans-serif;
 }
+/* the base stylesheet names its old fonts directly: point every one of them at the brand fonts */
+html,body,.card .price small{font-family:var(--body)}
+.serif,.card .price,.hero h1,.sec h2,h1,h2,h3,.fc-head .brand b{font-family:var(--display)}
+.eyebrow,.fc-head .brand small,.card .ph .tag{font-family:var(--mono)}
+/* Montserrat is far wider and taller than the old serif: same sizes would shout, so headings are scaled to the old x-height */
+h1,h2,h3,.serif,.card .price,[style*="var(--display)"]{font-size-adjust:.44;font-weight:700!important;letter-spacing:-.01em}
+.eyebrow{font-weight:600;letter-spacing:.16em}
 html,body{background:var(--paper);color:var(--ink)}
 a{color:var(--ink)}
 :focus-visible{outline:3px solid var(--orange);outline-offset:2px}
@@ -33,9 +42,11 @@ a{color:var(--ink)}
 .fc-util .sp{flex:1}
 .fc-head{background:var(--ink);color:#fff;border-bottom:1px solid #000;position:sticky;top:0;z-index:60}
 .fc-head .bar{max-width:1360px;margin:0 auto;padding:10px 32px;display:flex;align-items:center;gap:12px 36px;flex-wrap:nowrap}
-.fc-head .brand{display:flex;flex-direction:column;text-decoration:none;color:#fff;line-height:1;min-height:44px;justify-content:center;flex:0 0 auto}
-.fc-head .brand b{font-family:var(--display);font-weight:600;font-size:27px;letter-spacing:.16em}
-.fc-head .brand small{font-family:var(--mono);font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:#BDB8B0;margin-top:4px}
+.fc-head .brand{display:flex;flex-direction:row;align-items:center;gap:10px;text-decoration:none;color:#fff;line-height:1;min-height:44px;flex:0 0 auto}
+.brand .ic{width:auto;height:34px;display:block}
+.brand .wm{display:flex;flex-direction:column;gap:3px}
+.fc-head .brand b{font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:.02em;font-size-adjust:none;line-height:1}
+.fc-head .brand small{font-family:var(--display);font-weight:700;font-size:8.5px;letter-spacing:.34em;text-transform:uppercase;color:var(--on-orange);background:var(--orange);padding:2px 0 1px;text-align:center;line-height:1.2;margin:0}
 .fc-head .main{display:flex;align-items:center;gap:4px 26px;flex:1 1 auto;justify-content:center}
 .fc-head .main > a,.fc-head .dd > button{color:#F2F0EC;text-decoration:none;font:600 14px var(--body);letter-spacing:.02em;padding:12px 0;background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .fc-head .main > a:hover,.fc-head .dd > button:hover{color:#fff;text-decoration:underline;text-underline-offset:6px}
@@ -67,7 +78,7 @@ a{color:var(--ink)}
   .fc-mob .small{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
   .fc-mob .small a{border:0;font-size:15px;color:#CFCBC4;padding:8px 0}
 }
-@media (max-width:380px){.fc-head .brand small{display:none}.fc-head .brand b{font-size:22px}}
+@media (max-width:380px){.fc-head .brand b{font-size:16px}.brand .ic{height:30px}}
 
 /* ---------- footer ---------- */
 .fc-foot{background:#111;color:#BDB8B0;font-size:14.5px;margin-top:0}
@@ -75,7 +86,9 @@ a{color:var(--ink)}
 .fc-foot h2{font:600 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#fff;margin:0 0 12px}
 .fc-foot a{color:#E9E6E1;text-decoration:none;display:block;padding:5px 0}
 .fc-foot a:hover{text-decoration:underline}
-.fc-foot .brandline{font-family:var(--display);font-size:28px;letter-spacing:.16em;color:#fff;margin:0 0 10px}
+.fc-foot .brandline{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.02em;color:#fff;margin:0 0 12px;font-size-adjust:none}
+.fc-foot .brandline .ic{width:34px}
+.fc-foot .brandline i{font-style:normal;font-weight:700;font-size:10px;letter-spacing:.32em;background:var(--orange);color:var(--on-orange);padding:3px 8px 2px}
 .fc-foot .base{max-width:1360px;margin:0 auto;padding:18px 32px 30px;border-top:1px solid #2A2A2A;display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:center;font-size:13px}
 @media (max-width:900px){.fc-foot .in{grid-template-columns:1fr 1fr;padding:40px 16px 20px}.fc-foot .base{padding:16px}}
 @media (max-width:520px){.fc-foot .in{grid-template-columns:1fr}}
@@ -103,7 +116,7 @@ a{color:var(--ink)}
 .dcard .ph,.cat .ph,.sol .ph,.shero .ph,.pg .main,.gal .main,.how2 figure,.pics figure{overflow:hidden;min-height:0}
 .dcard .ph>img,.cat .ph>img,.sol .ph>img,.pg .main>img,.gal .main>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .gal .main.plan>img{object-fit:contain}
-.badge{position:absolute;left:10px;top:10px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;background:rgba(28,28,28,.88);color:#fff;padding:4px 8px;border-radius:2px}
+.badge{position:absolute;left:10px;top:10px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;background:rgba(24,26,29,.88);color:#fff;padding:4px 8px;border-radius:2px}
 .badge.real{background:#fff;color:var(--ink)}
 .dcard .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
 .dcard .use{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}

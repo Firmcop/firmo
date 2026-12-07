@@ -137,7 +137,7 @@
     if (!document.querySelector('.fc-util')) el.parentNode.insertBefore(util, el);
     if (!document.querySelector('.skip')) { const sk = document.createElement('a'); sk.className = 'skip'; sk.href = '#main'; sk.textContent = 'Skip to content'; document.body.insertBefore(sk, document.body.firstChild); }
     el.innerHTML = `<div class="bar">
-      <a class="brand" href="/" aria-label="Firmcop home"><b>FIRMCOP</b><small>Modular &amp; Steel · Kenya</small></a>
+      <a class="brand" href="/" aria-label="Firmcop Spaces home"><img class="ic" src="/brand/firmcop-icon.png" alt="" width="34" height="41"><span class="wm"><b>FIRMCOP</b><small>Spaces</small></span></a>
       <nav class="main" aria-label="Main">
         <a href="/solutions"${cur('solutions')}>Solutions</a>
         <div class="dd${a === 'designs' ? ' on' : ''}"><button type="button" aria-expanded="false" aria-controls="dd-designs">Designs ${chev}</button>
@@ -166,6 +166,11 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !mob.hidden) { burger.setAttribute('aria-expanded', 'false'); mob.hidden = true; burger.focus(); } });
   };
 
+  (function icons() { // brand icon in the browser tab and on phone home screens
+    if (document.querySelector('link[rel="icon"]')) return;
+    [['icon', '/brand/icon-32.png', '32x32'], ['icon', '/brand/icon-48.png', '48x48'], ['apple-touch-icon', '/brand/icon-180.png', '180x180']].forEach(([rel, href, sizes]) => { const l = document.createElement('link'); l.rel = rel; l.href = href; l.sizes = sizes; l.type = 'image/png'; document.head.appendChild(l); });
+    if (!document.querySelector('meta[name="theme-color"]')) { const m = document.createElement('meta'); m.name = 'theme-color'; m.content = '#181A1D'; document.head.appendChild(m); }
+  })();
   // ---------- where visitors came from ----------
   // The first tagged or outside visit in a browser tab is remembered for that tab and sent with any form,
   // so a lead shows which platform and post it came from (leads.channel is worked out on the server).
@@ -220,7 +225,7 @@
     const f = document.createElement('footer'); f.id = 'fc-foot'; f.className = 'fc-foot';
     const st = FC.settings;
     f.innerHTML = `<div class="in">
-      <div><p class="brandline">FIRMCOP</p><p style="margin:0 0 12px;max-width:340px">Modular buildings and steel structures, designed and fabricated in our Nairobi yard and installed across Kenya.</p>
+      <div><p class="brandline"><img class="ic" src="/brand/firmcop-icon.png" alt="" width="34" height="41"><span>FIRMCOP</span><i>SPACES</i></p><p style="margin:0 0 12px;max-width:340px">Modular buildings and steel structures, designed and fabricated in our Nairobi yard and installed across Kenya.</p>
         <p style="margin:0" data-f="addr">${esc(st.contact_address || '')}</p><p style="margin:6px 0 0"><a href="tel:${esc(String(st.contact_phone || '').replace(/\s/g, ''))}" data-f="tel">${esc(st.contact_phone || '')}</a><a href="mailto:${esc(st.contact_email || '')}" data-f="mail">${esc(st.contact_email || '')}</a></p></div>
       <div><h2>Designs</h2><a href="/designs">All designs</a>${S.USES.map((u) => `<a href="${S.designsUrl({ use: u.key })}">${esc(u.label)}</a>`).join('')}<a href="/3d-studio">3D Studio</a></div>
       <div><h2>Company</h2><a href="/projects">Projects</a><a href="/how-we-build">How We Build</a><a href="/solutions">Solutions</a><a href="/blog">Blog</a><a href="/invest">Invest</a><a href="/atelier">Materials</a></div>
