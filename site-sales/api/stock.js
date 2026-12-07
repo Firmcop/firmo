@@ -2,7 +2,7 @@
 // The Sheet's link is saved in admin (Container stock), as site setting `container_stock_sheet`; the Sheet must be
 // shared as "Anyone with the link: Viewer". Columns are found by their header words, so their order can change:
 //   Show on website (Yes/No) · Size · Type · Condition · Quantity · Price (KES) · Photo link · Notes · Checked on
-// Rows with Show = No, or Quantity 0, are left out. Price blank = "Ask for price". Cached by the CDN for 5 minutes.
+// Rows with Show = No, or Quantity 0, are left out. Price blank = "Ask for price". Cached by the CDN for about a minute.
 const L = require('./_lib.js');
 
 function csv(text) { // RFC 4180: quoted fields, doubled quotes, newlines inside quotes
@@ -26,7 +26,7 @@ const num = (v) => { const n = Number(String(v || '').replace(/[^\d.]/g, '')); r
 const COLS = { show: /show|website|publish/, size: /size/, type: /type/, condition: /condition|grade/, qty: /quantity|qty|in stock|units/, price: /price|kes/, photo: /photo|picture|image/, notes: /note/, checked: /checked|updated|date/ };
 
 module.exports = async (req, res) => {
-  const send = (code, body, cache) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', cache || 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'); res.end(JSON.stringify(body)); };
+  const send = (code, body, cache) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', cache || 'public, max-age=0, s-maxage=60, stale-while-revalidate=30'); res.end(JSON.stringify(body)); };
   try {
     const set = await L.settings();
     const ref = sheetRef(set.container_stock_sheet);

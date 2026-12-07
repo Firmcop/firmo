@@ -2208,7 +2208,7 @@ VIEWS.stock = async (m) => {
   const cur = await api('site_settings?select=value&key=eq.container_stock_sheet').then((r) => (r[0] || {}).value || '').catch(() => '');
   const load = () => fetch('/api/stock?t=' + Date.now()).then((r) => r.json()).catch(() => ({ error: 'Could not reach the website' }));
   m.innerHTML = `<div class="top"><div><p class="eb">Website</p><h1>Container stock</h1></div></div>
-    <p class="muted" style="margin-top:0;max-width:760px">The Containers page lists the containers in the yard from a Google Sheet. Staff update the Sheet each day (on a phone is fine); the website picks up changes within about five minutes. Rows with <b>Show on website</b> = No, or Quantity 0, are hidden. Leave Price blank to show "Ask for price".</p>
+    <p class="muted" style="margin-top:0;max-width:760px">The Containers page lists the containers in the yard from a Google Sheet. Staff update the Sheet each day (on a phone is fine); the website picks up changes within about a minute. Rows with <b>Show on website</b> = No, or Quantity 0, are hidden. Leave Price blank to show "Ask for price".</p>
     <div class="card" style="max-width:760px"><form class="f" id="sf">
       <label class="fl wide">Google Sheet link<input name="link" value="${esc(cur)}" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0"></label>
       <p class="small muted wide" style="margin:0">In the Sheet: Share → General access → <b>Anyone with the link</b> → <b>Viewer</b>. Only people you add as editors can change it. Columns: Show on website (Yes/No) · Size · Type · Condition · Quantity · Price (KES) · Photo link (a Google Drive photo shared the same way) · Notes · Checked on (YYYY-MM-DD).</p>
