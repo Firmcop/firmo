@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     }
     if (W >= 300) { // corner: white on dark corners, Matte Black on bright ones
       const cw = Math.round(W * 0.1696), chh = Math.round(cw * 248 / 490), m = Math.max(4, Math.round(W * 0.025 - cw * 24 / 490));
-      const left = Math.max(0, W - cw - m), top = Math.max(0, H - chh - m);
+      const left = Math.max(0, W - cw - m), top = Math.max(0, H - chh - Math.max(m, Math.round(H * 0.045 - chh * 24 / 248))); // kept clear of any strip along the bottom edge
       const st = await sharp(base).extract({ left, top, width: Math.min(cw, W - left), height: Math.min(chh, H - top) }).stats();
       const lum = 0.2126 * st.channels[0].mean + 0.7152 * st.channels[1].mean + 0.0722 * st.channels[2].mean;
       marks.push({ input: await sharp(layer(lum > 165 || plan ? 'wm-corner-dark.png' : 'wm-corner-light.png')).resize({ width: cw }).toBuffer(), left, top });
