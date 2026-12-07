@@ -119,7 +119,7 @@
     $('#qeye').textContent = 'Firmcop ' + brand.name;
     $('#picked').innerHTML = `<div class="picked brandpick"><div><small>Quote for</small><b>Firmcop ${esc(brand.name)}</b><a href="${brand.path}">Back to ${esc(brand.short)}</a> · <a href="/quote">Quote something else</a></div></div>`;
     document.title = 'Quote: Firmcop ' + brand.name + ' · Firmcop';
-    if (q.get('need') === 'sales' && brand.key === 'containers' && !brief.value) brief.value = 'I would like to buy a container as it is (size: ). ';
+    if (q.get('need') === 'sales' && brand.key === 'containers' && !brief.value) brief.value = q.get('item') ? 'I would like to buy: ' + q.get('item').slice(0, 120) + '. ' : 'I would like to buy a container as it is (size: ). ';
   }
   function reset(note) {
     $('#qeye').textContent = 'Get a quote'; $('#qh').textContent = 'Tell us what you want to build'; $('#qintro').textContent = note;

@@ -37,6 +37,21 @@
     $('#bdesigns').innerHTML = mine.length ? mine.map((d) => S.designCard(d)).join('')
       : `<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px;font-size:17px;color:var(--ink)">Every ${esc(R.short)} job is designed for its site.</p><p style="margin:0 0 16px">Tell us what you need and we will draw it up.</p><a class="btn" href="/quote?brand=${encodeURIComponent(R.key)}">Get a quote</a></div>`;
   }).catch(() => { $('#bdesigns').innerHTML = `<div class="empty" style="grid-column:1/-1">Designs could not load just now. <a class="txtlink" href="/designs">Browse all designs</a>.</div>`; });
+  // containers in stock, from the Sheet staff update each day (api/stock.js); the plain size list stays if it is not set up
+  const box = $('#bstock');
+  if (box) fetch('/api/stock').then((r) => r.json()).then((s) => {
+    if (!s || !s.items || !s.items.length) return;
+    const day = s.updated ? new Date(s.updated + 'T12:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) : '';
+    const name = (x) => [x.size, x.type].filter(Boolean).join(' · ');
+    box.innerHTML = `<p class="upd"><span class="dot" aria-hidden="true"></span>In stock at the yard${day ? ' · updated ' + esc(day) : ''}</p>
+      <ul class="slist">${s.items.map((x) => `<li>
+        ${x.photo ? `<img src="/api/wm?g=${encodeURIComponent(x.photo)}&amp;w=240&amp;v=4" alt="" loading="lazy" width="64" height="48">` : '<span class="nophoto" aria-hidden="true"></span>'}
+        <span class="what"><b>${esc(name(x))}</b><small>${esc([x.condition, x.qty ? x.qty + ' available' : ''].filter(Boolean).join(' · '))}</small>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span>
+        <span class="pr">${x.price ? 'KES ' + FC.fmt(x.price) : 'Ask for price'}</span>
+        <a class="btn sm" href="/quote?brand=containers&amp;need=sales&amp;item=${encodeURIComponent([name(x), x.condition].filter(Boolean).join(', '))}" aria-label="Ask about ${esc(name(x))}">Ask</a></li>`).join('')}</ul>`;
+    box.hidden = false;
+    const fb = $('#bstock-fallback'), note = $('#bstock-note'); if (fb) fb.hidden = true; if (note) note.textContent = 'Stock changes every day. Tap Ask to check a unit and get a delivery price to your site.';
+  }).catch(() => {});
   // this brand's projects: completed work first, labelled concepts after
   S.projects().then((ws) => {
     const mine = ws.filter((w) => (R.works || []).includes(w.type) && w.cover);

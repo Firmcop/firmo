@@ -282,3 +282,14 @@ details.more[open]{padding-bottom:14px}
 .serif{font-weight:700!important}
 html .fcd h2,html .fc-cart .hd h2,html .fc-cart .tot b{font-family:var(--display);font-weight:700;font-size-adjust:.44}
 html .fcd{font-family:var(--body)}
+/* containers in stock (Containers page, from the stock Sheet) */
+.stock .upd{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px}
+.stock .dot{width:8px;height:8px;border-radius:50%;background:#2E8B4E;box-shadow:0 0 0 3px rgba(46,139,78,.18)}
+.stock .slist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.stock .slist li{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.stock .slist img,.stock .nophoto{width:64px;height:48px;border-radius:3px;object-fit:cover;background:var(--mist);display:block}
+.stock .what b{display:block;font-size:15px}
+.stock .what small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.stock .pr{font-weight:700;font-size:14px;white-space:nowrap}
+.stock .btn.sm{min-height:40px;padding:0 14px}
+@media (max-width:520px){.stock .slist li{grid-template-columns:56px minmax(0,1fr) auto;grid-template-areas:"ph w a" "ph p a"}.stock .slist img,.stock .nophoto{grid-area:ph;width:56px;height:42px}.stock .what{grid-area:w}.stock .pr{grid-area:p}.stock .btn.sm{grid-area:a}}
