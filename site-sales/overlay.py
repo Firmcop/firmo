@@ -185,16 +185,18 @@ _pj.setdefault('dependencies', {})['sharp'] = '0.34.5'
 open(_pk, 'w').write(json.dumps(_pj, indent=2) + '\n')
 v = json.load(open(vp)); v.setdefault('functions', {})['api/wm.js'] = {'includeFiles': 'brand/wm-*.png', 'memory': 1024, 'maxDuration': 20}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
+for _fn in ['fc-site.js', 'api/_lib.js']:  # take the version off first, so the patches below match on every run
+    rewrite(_fn, lambda s: re.sub(r"\+ '&w=' \+ w \+ '&v=\d+';", "+ '&w=' + w;", s))
 patch('fc-site.js', [(
     "if (CFG.url && u.indexOf(pre) === 0) return CFG.url + '/storage/v1/render/image/public/' + u.slice(pre.length).split('?')[0] + '?width=' + w + '&quality=' + q;",
     "if (CFG.url && u.indexOf(pre) === 0) { const rest = u.slice(pre.length).split('?')[0];\n"
     "      // public pages show the watermarked copy; staff screens (admin) see the clean original\n"
-    "      if (/^media\\//.test(rest) && !document.documentElement.hasAttribute('data-fc-admin')) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w + '&v=3';\n"
+    "      if (/^media\\//.test(rest) && !document.documentElement.hasAttribute('data-fc-admin')) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w;\n"
     "      return CFG.url + '/storage/v1/render/image/public/' + rest + '?width=' + w + '&quality=' + q; }")])
 patch('api/_lib.js', [
     ("  if (u.indexOf(pre) === 0) return CFG.url + '/storage/v1/render/image/public/' + u.slice(pre.length).split('?')[0] + '?width=' + w + '&quality=75';",
      "  if (u.indexOf(pre) === 0) { const rest = u.slice(pre.length).split('?')[0]; // our photos: the watermarked copy\n"
-     "    if (/^media\\//.test(rest)) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w + '&v=3';\n"
+     "    if (/^media\\//.test(rest)) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w;\n"
      "    return CFG.url + '/storage/v1/render/image/public/' + rest + '?width=' + w + '&quality=75'; }"),
     ("function render(tpl, m) {\n  let h = tpl;",
      "function render(tpl, m) {\n  let h = tpl;\n"
@@ -204,7 +206,7 @@ patch('api/_lib.js', [
      "  m = Object.assign({}, m, { image: absImg(m.image), jsonld: (m.jsonld || []).map((j) => j && JSON.parse(JSON.stringify(j).replace(/\"\\/api\\/wm\\?([^\"]*)\"/g, (x, qs) => JSON.stringify(origin + '/api/wm?' + qs + '&f=jpg')))) });"),
 ])
 
-WM_V = '3'  # bump when the watermark changes: the CDN keeps each image for a year
+WM_V = '4'  # bump when the watermark changes: the CDN keeps each image for a year
 for _fn in ['fc-site.js', 'api/_lib.js']:
     rewrite(_fn, lambda s: re.sub(r"\+ '&w=' \+ w( \+ '&v=\d+')?;", "+ '&w=' + w + '&v=" + WM_V + "';", s))
 

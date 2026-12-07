@@ -60,7 +60,7 @@ const photo = (base: string, u: string) => {
   if (!u) return "";
   if (u.startsWith("/")) return base + u;
   const m = u.match(/\/storage\/v1\/object\/public\/media\/([^?#]+)/);
-  if (m) return `${base}/api/wm?p=${encodeURIComponent(decodeURIComponent(m[1])).replace(/%2F/g, "/")}&w=1440&f=jpg&v=3`;
+  if (m) return `${base}/api/wm?p=${encodeURIComponent(decodeURIComponent(m[1])).replace(/%2F/g, "/")}&w=1440&f=jpg&v=4`;
   if (/\/storage\/v1\/object\/public\//.test(u)) return u.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/") + (u.includes("?") ? "&" : "?") + "width=1440&quality=85";
   return u;
 };
