@@ -16,6 +16,8 @@ for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
 os.makedirs(os.path.join(OUT, 'api'), exist_ok=True)
 shutil.copy(os.path.join(HERE, 'api', 'sales-page.js'), os.path.join(OUT, 'api', 'sales-page.js'))
+os.makedirs(os.path.join(OUT, 'brand'), exist_ok=True)  # Firmcop Spaces logo and icons
+for _f in os.listdir(os.path.join(HERE, 'brand')): shutil.copy(os.path.join(HERE, 'brand', _f), os.path.join(OUT, 'brand', _f))
 
 
 def patch(fn, pairs):
