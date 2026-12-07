@@ -3,36 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Firmcop Modular</title>
+<title>Firmcop</title>
 <meta name="description" content="Firmcop modular buildings and materials, Nairobi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Manrope:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="fc-pages.css">
 <link rel="stylesheet" href="fc-sales.css">
 <meta name="fc-footer" content="auto">
 <style>
 .pd{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;padding:28px 0 20px}
 @media (max-width:900px){.pd{grid-template-columns:1fr;gap:24px}}
-.gal .main{aspect-ratio:4/3;background:#E7E1D6 center/cover no-repeat;border-radius:6px}
+.gal .main{aspect-ratio:4/3;background:#DBDDE0 center/cover no-repeat;border-radius:6px}
 .gal .thumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.gal .thumbs button{width:84px;height:63px;border:2px solid transparent;border-radius:4px;background:#E7E1D6 center/cover no-repeat;cursor:pointer;padding:0}
+.gal .thumbs button{width:84px;height:63px;border:2px solid transparent;border-radius:4px;background:#DBDDE0 center/cover no-repeat;cursor:pointer;padding:0}
 .gal .thumbs button[aria-pressed=true]{border-color:var(--brass)}
-.info h1{margin:4px 0 8px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(34px,4vw,54px);line-height:1}
-.info .price{font-family:'Cormorant Garamond',Georgia,serif;font-size:36px;margin:12px 0 2px}
-.info .price small{font-family:'Manrope',sans-serif;font-size:14px;color:var(--muted)}
+.info h1{margin:4px 0 8px;font-family:'Montserrat',Georgia,serif;font-weight:500;font-size:clamp(34px,4vw,54px);line-height:1}
+.info .price{font-family:'Montserrat',Georgia,serif;font-size:36px;margin:12px 0 2px}
+.info .price small{font-family:'Inter',sans-serif;font-size:14px;color:var(--muted)}
 .opts{display:grid;gap:12px;margin:18px 0;padding:16px;background:#fff;border:1px solid var(--line);border-radius:6px}
-.opts label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#3B3832}
-.opts input,.opts select{min-height:44px;padding:0 12px;border:1.5px solid #BDB29C;border-radius:4px;background:#fff;font:inherit;font-size:15px}
+.opts label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#343639}
+.opts input,.opts select{min-height:44px;padding:0 12px;border:1.5px solid #A9ABAE;border-radius:4px;background:#fff;font:inherit;font-size:15px}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
-.sw button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 6px;border:1.5px solid #CFC6B5;border-radius:999px;background:#fff;font:inherit;font-size:14px;cursor:pointer}
+.sw button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 6px;border:1.5px solid #BFC1C4;border-radius:999px;background:#fff;font:inherit;font-size:14px;cursor:pointer}
 .sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .sw i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block}
 ul.feat{margin:10px 0 0;padding-left:20px}
-.gal .main.draw{background:#F7F4EE;border:1px solid var(--line)}
-.gal .thumbs button.dr{background:#F7F4EE;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-color:var(--line)}
+.gal .main.draw{background:#FFFFFF;border:1px solid var(--line)}
+.gal .thumbs button.dr{background:#FFFFFF;font:600 11px 'Inter',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-color:var(--line)}
 .buy{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:18px}
-.buy label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#3B3832}
-.buy input{width:110px;min-height:48px;padding:0 12px;border:1.5px solid #BDB29C;border-radius:4px;font:inherit;font-size:16px}
+.buy label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#343639}
+.buy input{width:110px;min-height:48px;padding:0 12px;border:1.5px solid #A9ABAE;border-radius:4px;font:inherit;font-size:16px}
 .added{margin:10px 0 0;padding:10px 14px;background:#E3F1E6;color:#1F5A2E;border-radius:4px;font-size:14px}
 </style>
 </head>
@@ -59,7 +59,7 @@ ul.feat{margin:10px 0 0;padding-left:20px}
   const listPage = (k) => (k === 'building' || k === 'design') ? 'collection.html' : 'atelier.html';
   // a to-scale drawing from the item's own sizes, until a photo or 3D model is uploaded
   const geo = (k) => { const x = (P.params || []).find((y) => y.geometry === k); if (x) return Number(choice[x.key]); const v = (P.specs || {})[k]; return v ? v * 1000 : null; };
-  const colourNow = () => { const x = (P.params || []).find((y) => y.kind === 'color'); const o = x && (x.options || []).find((z) => z.value === choice[x.key]); return (o && o.swatch) || (P.specs || {}).swatch || (P.shape || {}).color || '#9C8E78'; };
+  const colourNow = () => { const x = (P.params || []).find((y) => y.kind === 'color'); const o = x && (x.options || []).find((z) => z.value === choice[x.key]); return (o && o.swatch) || (P.specs || {}).swatch || (P.shape || {}).color || '#87898C'; };
   const drawing = () => (P.shape && P.shape.kind) ? FC.shape({ kind: P.shape.kind, w: geo('w'), h: geo('h'), d: geo('d'), color: colourNow(), glass: !!((P.specs || {}).glass || /glass|glaz/i.test(JSON.stringify(choice))) }) : '';
 
   function fail(msg) {
@@ -71,7 +71,7 @@ ul.feat{margin:10px 0 0;padding-left:20px}
     let fam = cat, n = 0; while (fam && fam.parent_id && n++ < 6) fam = CATS.find((x) => x.id === fam.parent_id);
     const imgs = (p.images && p.images.length ? p.images : (p.cover_url ? [p.cover_url] : [])).filter(Boolean);
     const fallback = (fam && (fam.image_url || FC.FAMILY_IMG[fam.slug])) || ''; FALLBACK = fallback;
-    document.title = p.name + ' · Firmcop Modular';
+    document.title = p.name + ' · Firmcop';
     const md = document.querySelector('meta[name=description]'); if (md) md.content = (p.summary || p.name).slice(0, 160);
     const studio = p.design_slug ? '3d-studio.html?design=' + encodeURIComponent(p.design_slug) : '3d-studio.html';
     const isBuilding = p.kind === 'building' || p.kind === 'design';
@@ -84,14 +84,14 @@ ul.feat{margin:10px 0 0;padding-left:20px}
         ${imgs.length > 1 || (canDraw && imgs.length) ? `<div class="thumbs">${imgs.map((u, i) => `<button type="button" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}" data-i="${i}" data-bg="${esc(FC.img(u, 200))}"></button>`).join('')}${canDraw ? '<button type="button" class="dr" data-i="draw" aria-pressed="false">Sizes</button>' : ''}</div>` : ''}
         ${canDraw ? `<p class="muted" style="font-size:13px;margin:8px 0 0">${(p.params || []).some((x) => x.geometry === 'w' || x.geometry === 'h') ? 'The drawing follows the sizes you choose.' : 'Simple drawing to show the item. Photos coming soon.'}</p>` : ''}</div>
       <div class="info">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="${listPage(p.kind)}">${isBuilding ? 'Collection' : 'Atelier'}</a>${fam && fam !== cat ? `<span aria-hidden="true">›</span><a href="${listPage(p.kind)}?c=${encodeURIComponent(fam.slug)}">${esc(fam.name)}</a>` : ''}${cat ? `<span aria-hidden="true">›</span><a href="${listPage(p.kind)}?c=${encodeURIComponent(cat.slug)}">${esc(cat.name)}</a>` : ''}</nav>
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="${listPage(p.kind)}">${isBuilding ? 'Designs' : 'Materials'}</a>${fam && fam !== cat ? `<span aria-hidden="true">›</span><a href="${listPage(p.kind)}?c=${encodeURIComponent(fam.slug)}">${esc(fam.name)}</a>` : ''}${cat ? `<span aria-hidden="true">›</span><a href="${listPage(p.kind)}?c=${encodeURIComponent(cat.slug)}">${esc(cat.name)}</a>` : ''}</nav>
         <h1>${esc(p.name)}</h1>
-        ${p.summary ? `<p style="margin:0;color:#3D3A34;font-size:17px">${esc(p.summary)}</p>` : ''}
+        ${p.summary ? `<p style="margin:0;color:#35373A;font-size:17px">${esc(p.summary)}</p>` : ''}
         <p class="price" id="price"></p>
         <p class="muted" style="margin:0;font-size:14px" id="pnote"></p>
         ${params.length ? `<div class="opts" id="opts">${params.map((x) => x.kind === 'number'
           ? `<label>${esc(x.label)}${x.unit ? ' (' + esc(x.unit) + ')' : ''}<input type="number" data-k="${esc(x.key)}" value="${esc(choice[x.key])}" ${x.min != null ? `min="${x.min}"` : ''} ${x.max != null ? `max="${x.max}"` : ''} ${x.step ? `step="${x.step}"` : ''} inputmode="numeric"><span class="muted" style="font-weight:400;font-size:12px">${x.min != null && x.max != null ? 'From ' + fmt(x.min) + ' to ' + fmt(x.max) : ''}</span></label>`
-          : x.kind === 'color' ? `<div><span style="font-size:13px;font-weight:600;color:#3B3832">${esc(x.label)}</span><div class="sw" role="group" aria-label="${esc(x.label)}" style="margin-top:6px">${(x.options || []).map((o) => `<button type="button" data-k="${esc(x.key)}" data-v="${esc(o.value)}" aria-pressed="${o.value === choice[x.key]}"><i style="background:${esc(o.swatch || '#ccc')}"></i>${esc(o.label || o.value)}${o.price_add ? ' <span class="muted">+' + fmt(o.price_add) + '</span>' : ''}</button>`).join('')}</div></div>`
+          : x.kind === 'color' ? `<div><span style="font-size:13px;font-weight:600;color:#343639">${esc(x.label)}</span><div class="sw" role="group" aria-label="${esc(x.label)}" style="margin-top:6px">${(x.options || []).map((o) => `<button type="button" data-k="${esc(x.key)}" data-v="${esc(o.value)}" aria-pressed="${o.value === choice[x.key]}"><i style="background:${esc(o.swatch || '#ccc')}"></i>${esc(o.label || o.value)}${o.price_add ? ' <span class="muted">+' + fmt(o.price_add) + '</span>' : ''}</button>`).join('')}</div></div>`
           : `<label>${esc(x.label)}<select data-k="${esc(x.key)}">${(x.options || []).map((o) => `<option value="${esc(o.value)}" ${o.value === choice[x.key] ? 'selected' : ''}>${esc(o.label || o.value)}${o.price_add ? ' (+KES ' + fmt(o.price_add) + ')' : ''}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
         ${!isBuilding && p.price_mode !== 'quote' ? `<div class="buy"><label>Quantity${p.unit && !/^(no\.|unit|per unit)$/i.test(p.unit) ? ' (' + esc(p.unit.replace(/^per /, '')) + ')' : ''}<input type="number" id="qty" min="1" step="1" value="1" inputmode="numeric"></label>
           <button class="btn" type="button" id="add">Add to cart</button><button class="btn line" type="button" id="cartopen" hidden>View cart</button></div><p class="added" id="added" role="status" hidden></p>` : ''}

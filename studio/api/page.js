@@ -25,7 +25,7 @@ module.exports = async (req, res) => {
       const scope = BUILDING[p.kind] ? 'collection' : 'atelier';
       if (q.get('scope') && q.get('scope') !== scope) { res.statusCode = 301; res.setHeader('Location', '/' + scope + '/' + enc(slug)); return res.end(); }
       const desc = p.seo_description || L.clip(p.summary || L.text(p.description) || `${p.name} from Firmcop, Nairobi.`, 158);
-      const image = L.img(p.cover_url || (p.images || [])[0], 1200), listName = scope === 'collection' ? 'Collection' : 'Atelier';
+      const image = L.img(p.cover_url || (p.images || [])[0], 1200), listName = scope === 'collection' ? 'Designs' : 'Materials';
       const offer = p.price_mode !== 'quote' && Number(p.base_price) > 0 ? { '@type': 'Offer', priceCurrency: 'KES', price: Math.round(Number(p.base_price)), availability: 'https://schema.org/InStock', url: base.canonical, seller: { '@type': 'Organization', name: 'Firmcop' } } : undefined;
       return done('product.html', {
         title: p.seo_title || `${p.name} · ${p.category ? p.category.name + ' · ' : ''}Firmcop`, ogTitle: p.seo_title || p.name, description: desc, image, type: 'product',
@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
       // a plain list for crawlers; the page script replaces it with the designed version
       const body = `<section class="bhero"><p class="eyebrow">Firmcop journal</p><h1>${L.esc(c ? c.name : 'Guides, prices and builds')}</h1><p>${L.esc(desc)}</p></section><section class="posts">${posts.map((p) => `<a class="post" href="/blog/${L.esc(p.slug)}"><div class="bd"><h3>${L.esc(p.title)}</h3>${p.excerpt ? `<p>${L.esc(p.excerpt)}</p>` : ''}</div></a>`).join('')}</section>`;
       return done('blog.html', {
-        title: (c ? c.name + ' · ' : '') + 'Blog · Firmcop Modular', description: L.clip(desc, 158), image: L.img((posts[0] || {}).cover_url, 1200), route: { kind: 'blog', cat: c ? c.slug : '' }, body,
+        title: (c ? c.name + ' · ' : '') + 'Blog · Firmcop', description: L.clip(desc, 158), image: L.img((posts[0] || {}).cover_url, 1200), route: { kind: 'blog', cat: c ? c.slug : '' }, body,
         jsonld: [{ '@context': 'https://schema.org', '@type': 'Blog', name: 'Firmcop journal', url: s.base + '/blog', publisher: L.ORG(s), blogPost: posts.slice(0, 10).map((p) => ({ '@type': 'BlogPosting', headline: p.title, url: s.base + '/blog/' + p.slug, datePublished: p.published_at })) },
           L.crumbs(s, [['Home', '/'], ['Blog', '/blog'], ...(c ? [[c.name, '/blog/category/' + c.slug]] : [])])],
       });
@@ -103,6 +103,6 @@ module.exports = async (req, res) => {
     // never leave a visitor on an error: fall back to the plain page, which loads its own data
     const tpl = { product: 'product.html', work: 'work.html', post: 'blog.html', blog: 'blog.html', invest: 'invest.html', model: 'invest.html' }[kind];
     if (!tpl) { res.statusCode = 500; return res.end('Error'); }
-    return L.send(res, 200, L.render(L.read(tpl), { title: 'Firmcop Modular', description: 'Firmcop modular buildings, Nairobi.', canonical: '', noindex: true, route: { kind, slug, cat, scope: q.get('scope') || undefined } }), { noindex: true, cache: 'no-store' });
+    return L.send(res, 200, L.render(L.read(tpl), { title: 'Firmcop', description: 'Firmcop modular buildings, Nairobi.', canonical: '', noindex: true, route: { kind, slug, cat, scope: q.get('scope') || undefined } }), { noindex: true, cache: 'no-store' });
   }
 };

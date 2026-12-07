@@ -216,6 +216,16 @@
       "permanent": true
     },
     {
+      "source": "/Store.dc.html",
+      "destination": "/atelier",
+      "permanent": false
+    },
+    {
+      "source": "/Team.dc.html",
+      "destination": "/how-we-build",
+      "permanent": false
+    },
+    {
       "source": "/brand.html",
       "destination": "/",
       "permanent": true

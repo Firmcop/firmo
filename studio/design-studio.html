@@ -18,14 +18,14 @@
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout: sales-desk workstation — stage bar on top, catalogue left, viewport centre (2D plan on paper / 3D), inspector right, live quote bar along the bottom. One deliberate dark look. */
 :root{
-  --ink:#0D0C0A; --panel:#141210; --panel2:#1b1815; --raise:#221f1b; --line:rgba(242,235,223,.11); --line2:rgba(242,235,223,.2);
-  --ivory:#F2EBDF; --muted:rgba(242,235,223,.6); --faint:rgba(242,235,223,.38); --brass:#C9A46A; --brass-hi:#E3C48F; --brass-lo:#8A6A33;
-  --ok:#7fb48a; --warn:#e2b25c; --err:#e07a6a; --eng:#8fb3d9; --paper:#F4EFE6;
-  --serif:"Cormorant Garamond",Georgia,serif; --sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --ink:#181A1D; --panel:#1B1D21; --panel2:#202327; --raise:#272A2F; --line:rgba(255,255,255,.11); --line2:rgba(255,255,255,.2);
+  --ivory:#FFFFFF; --muted:rgba(255,255,255,.6); --faint:rgba(255,255,255,.38); --brass:#F26419; --brass-hi:#FF8A4C; --brass-lo:#D9520C;
+  --ok:#7fb48a; --warn:#e2b25c; --err:#e07a6a; --eng:#8fb3d9; --paper:#FFFFFF;
+  --serif:"Montserrat",Georgia,serif; --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"Inter",ui-monospace,Menlo,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -450,16 +450,16 @@ function assemblySVG() {
   let s = `<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="${X.bg}"/>`;
   for (let x = Math.floor(vb[0]); x <= vb[0] + vb[2]; x++) s += `<line x1="${x}" y1="${vb[1]}" x2="${x}" y2="${vb[1] + vb[3]}" stroke="${X.grid}" stroke-width="0.01"/>`;
   for (let z = Math.floor(vb[1]); z <= vb[1] + vb[3]; z++) s += `<line x1="${vb[0]}" y1="${z}" x2="${vb[0] + vb[2]}" y2="${z}" stroke="${X.grid}" stroke-width="0.01"/>`;
-  below.forEach(u => { const q = rectOf(u); s += `<rect x="${q.x0}" y="${q.z0}" width="${q.x1 - q.x0}" height="${q.z1 - q.z0}" fill="none" stroke="${X.mid}" stroke-width="0.03" stroke-dasharray="0.15 0.1"/><text x="${q.x0 + 0.15}" y="${q.z1 - 0.15}" font-size="0.22" fill="${X.mid}" font-family="IBM Plex Mono, monospace">${esc(u.name)} below</text>`; });
+  below.forEach(u => { const q = rectOf(u); s += `<rect x="${q.x0}" y="${q.z0}" width="${q.x1 - q.x0}" height="${q.z1 - q.z0}" fill="none" stroke="${X.mid}" stroke-width="0.03" stroke-dasharray="0.15 0.1"/><text x="${q.x0 + 0.15}" y="${q.z1 - 0.15}" font-size="0.22" fill="${X.mid}" font-family="Inter, monospace">${esc(u.name)} below</text>`; });
   onLvl.forEach(u => {
     const p = PRES(u), r = rotOf(u), off = [[u.x, u.z], [u.x + p.W, u.z], [u.x + p.L, u.z + p.W], [u.x, u.z + p.L]][r], q = rectOf(u), on = u.id === PROJ.active;
     const body = withUnit(u, () => planSVG(true, true).body);
     s += `<g data-k="unit:${u.id}" style="cursor:move"><g transform="translate(${off[0]} ${off[1]}) rotate(${r * 90})">${body}</g><rect x="${q.x0}" y="${q.z0}" width="${q.x1 - q.x0}" height="${q.z1 - q.z0}" fill="${on ? X.sel : '#000'}" fill-opacity="${on ? 0.08 : 0.001}" stroke="${on ? X.sel : 'none'}" stroke-width="0.06"/>
-      <text x="${(q.x0 + q.x1) / 2}" y="${q.z0 - 0.25}" font-size="0.3" text-anchor="middle" fill="${on ? X.sel : X.ink}" font-family="Manrope, sans-serif" font-weight="700">${esc(u.name)} · ${esc(p.name)}${u.level ? ' · upper' : ''}</text></g>`;
+      <text x="${(q.x0 + q.x1) / 2}" y="${q.z0 - 0.25}" font-size="0.3" text-anchor="middle" fill="${on ? X.sel : X.ink}" font-family="Inter, sans-serif" font-weight="700">${esc(u.name)} · ${esc(p.name)}${u.level ? ' · upper' : ''}</text></g>`;
   });
   contacts().forEach(c => { const a = unitOf(c.a); if ((a.level || 0) !== ALEVEL) return; const [p0, p1] = [toWorld(a, ...(c.sa === 'N' || c.sa === 'S' ? [c.ua[0], c.sa === 'N' ? 0 : PRES(a).W] : [c.sa === 'W' ? 0 : PRES(a).L, c.ua[0]])), toWorld(a, ...(c.sa === 'N' || c.sa === 'S' ? [c.ua[1], c.sa === 'N' ? 0 : PRES(a).W] : [c.sa === 'W' ? 0 : PRES(a).L, c.ua[1]]))];
     s += `<line x1="${p0[0]}" y1="${p0[1]}" x2="${p1[0]}" y2="${p1[1]}" stroke="${isOpen(c) ? '#3f9a5a' : '#b0413e'}" stroke-width="0.12" stroke-linecap="round" stroke-dasharray="${isOpen(c) ? '0.3 0.12' : '0'}"/>`; });
-  if (onLvl.length > 1 || below.length) { const b = siteBBox(onLvl.length ? onLvl : us); s += `<text x="${b.x0}" y="${b.z1 + 0.8}" font-size="0.26" fill="${X.mid}" font-family="IBM Plex Mono, monospace">Site ${(b.x1 - b.x0).toFixed(1)} × ${(b.z1 - b.z0).toFixed(1)} m · green dashes: walls opened between units</text>`; }
+  if (onLvl.length > 1 || below.length) { const b = siteBBox(onLvl.length ? onLvl : us); s += `<text x="${b.x0}" y="${b.z1 + 0.8}" font-size="0.26" fill="${X.mid}" font-family="Inter, monospace">Site ${(b.x1 - b.x0).toFixed(1)} × ${(b.z1 - b.z0).toFixed(1)} m · green dashes: walls opened between units</text>`; }
   return { vb, body: s };
 }
 function asmPanel() {
@@ -994,8 +994,8 @@ function planSVG(stat, mini) {
   if (mini) s += `<rect x="0" y="0" width="${p.L}" height="${p.W}" fill="${X.bg}"/>`;
   if (!mini) for (let x = 0; x <= p.L + 1e-6; x += 0.5) s += `<line x1="${x}" y1="0" x2="${x}" y2="${p.W}" stroke="${X.grid}" stroke-width="0.01"/>`;
   if (!mini) for (let z = 0; z <= p.W + 1e-6; z += 0.5) s += `<line x1="0" y1="${z}" x2="${p.L}" y2="${z}" stroke="${X.grid}" stroke-width="0.01"/>`;
-  if (ver) s += `<rect x="0.3" y="${p.W}" width="${p.L - 0.6}" height="${ver}" fill="#e9dfcd" stroke="${X.mid}" stroke-width="0.015" stroke-dasharray="0.08 0.06"/><text x="${p.L / 2}" y="${p.W + ver / 2 + 0.06}" font-size="0.17" text-anchor="middle" fill="${X.mid}" font-family="IBM Plex Mono, monospace" letter-spacing="0.03">COVERED VERANDA · ${ver.toFixed(1)} m</text>`;
-  if (dx0) s += `<rect x="${-dx0 + 0.2}" y="0.6" width="${dx0 - 0.2}" height="${p.W - 1.2}" fill="#e9dfcd" stroke="${X.mid}" stroke-width="0.015" stroke-dasharray="0.08 0.06"/><text x="${-dx0 / 2 + 0.1}" y="${p.W / 2}" font-size="0.17" text-anchor="middle" fill="${X.mid}" font-family="IBM Plex Mono, monospace" transform="rotate(-90 ${-dx0 / 2 + 0.1} ${p.W / 2})">DECK</text>`;
+  if (ver) s += `<rect x="0.3" y="${p.W}" width="${p.L - 0.6}" height="${ver}" fill="#e9dfcd" stroke="${X.mid}" stroke-width="0.015" stroke-dasharray="0.08 0.06"/><text x="${p.L / 2}" y="${p.W + ver / 2 + 0.06}" font-size="0.17" text-anchor="middle" fill="${X.mid}" font-family="Inter, monospace" letter-spacing="0.03">COVERED VERANDA · ${ver.toFixed(1)} m</text>`;
+  if (dx0) s += `<rect x="${-dx0 + 0.2}" y="0.6" width="${dx0 - 0.2}" height="${p.W - 1.2}" fill="#e9dfcd" stroke="${X.mid}" stroke-width="0.015" stroke-dasharray="0.08 0.06"/><text x="${-dx0 / 2 + 0.1}" y="${p.W / 2}" font-size="0.17" text-anchor="middle" fill="${X.mid}" font-family="Inter, monospace" transform="rotate(-90 ${-dx0 / 2 + 0.1} ${p.W / 2})">DECK</text>`;
   // rooms
   const { nx, nz, g } = G;
   R.forEach(r => {
@@ -1006,11 +1006,11 @@ function planSVG(stat, mini) {
   });
   if (p.sys === 'aframe') {
     const d = (p.W / 2) * (1 - (1.5 + p.yF) / p.ridge), z1 = p.W / 2 - d, z2 = p.W / 2 + d;
-    s += `<line x1="${p.t}" y1="${z1}" x2="${p.L - p.t}" y2="${z1}" stroke="${X.brass}" stroke-width="0.015" stroke-dasharray="0.1 0.07"/><line x1="${p.t}" y1="${z2}" x2="${p.L - p.t}" y2="${z2}" stroke="${X.brass}" stroke-width="0.015" stroke-dasharray="0.1 0.07"/><text x="${p.L - p.t - 0.08}" y="${z1 - 0.07}" font-size="0.13" text-anchor="end" fill="${X.brass}" font-family="IBM Plex Mono, monospace">1.5 m headroom</text>`;
+    s += `<line x1="${p.t}" y1="${z1}" x2="${p.L - p.t}" y2="${z1}" stroke="${X.brass}" stroke-width="0.015" stroke-dasharray="0.1 0.07"/><line x1="${p.t}" y1="${z2}" x2="${p.L - p.t}" y2="${z2}" stroke="${X.brass}" stroke-width="0.015" stroke-dasharray="0.1 0.07"/><text x="${p.L - p.t - 0.08}" y="${z1 - 0.07}" font-size="0.13" text-anchor="end" fill="${X.brass}" font-family="Inter, monospace">1.5 m headroom</text>`;
     s += `<rect x="0" y="0" width="${p.L}" height="${p.W}" fill="none" stroke="${X.ink}" stroke-width="0.02"/><rect x="0" y="0" width="${p.t}" height="${p.W}" fill="${X.ink}"/><rect x="${p.L - p.t}" y="0" width="${p.t}" height="${p.W}" fill="${X.ink}"/>`;
   } else s += planWalls();
   s += planExterior();
-  if (p.twin) s += `<line x1="${p.t}" y1="${p.W / 2}" x2="${p.L - p.t}" y2="${p.W / 2}" stroke="${X.mid}" stroke-width="0.012" stroke-dasharray="0.05 0.08"/><text x="${p.L - 0.25}" y="${p.W / 2 - 0.06}" font-size="0.11" text-anchor="end" fill="${X.mid}" font-family="IBM Plex Mono, monospace">opened party wall</text>`;
+  if (p.twin) s += `<line x1="${p.t}" y1="${p.W / 2}" x2="${p.L - p.t}" y2="${p.W / 2}" stroke="${X.mid}" stroke-width="0.012" stroke-dasharray="0.05 0.08"/><text x="${p.L - 0.25}" y="${p.W / 2 - 0.06}" font-size="0.11" text-anchor="end" fill="${X.mid}" font-family="Inter, monospace">opened party wall</text>`;
   // openings
   P.opens.forEach(o => {
     const d = OPEN[o.k], sp = DS.openSpan(P, o), t = p.t, onS = SEL && SEL.kind === 'open' && SEL.id === o.id;
@@ -1086,16 +1086,16 @@ function planSVG(stat, mini) {
     s += `<g transform="translate(${it.x} ${it.z}) rotate(${(it.rot || 0) * 90})" ${stat ? '' : `data-k="item:${it.id}" style="cursor:move"`}>${g2}</g>`;
   });
   // labels
-  R.forEach(r => { s += `<text x="${r.ax}" y="${r.az - 0.02}" font-size="0.17" text-anchor="middle" fill="${X.ink}" font-family="Manrope, sans-serif" font-weight="600" pointer-events="none">${esc(r.name)}</text><text x="${r.ax}" y="${r.az + 0.18}" font-size="0.13" text-anchor="middle" fill="${X.mid}" font-family="IBM Plex Mono, monospace" pointer-events="none">${r.area.toFixed(1)} m²</text>`; });
+  R.forEach(r => { s += `<text x="${r.ax}" y="${r.az - 0.02}" font-size="0.17" text-anchor="middle" fill="${X.ink}" font-family="Inter, sans-serif" font-weight="600" pointer-events="none">${esc(r.name)}</text><text x="${r.ax}" y="${r.az + 0.18}" font-size="0.13" text-anchor="middle" fill="${X.mid}" font-family="Inter, monospace" pointer-events="none">${r.area.toFixed(1)} m²</text>`; });
   // dimensions
-  const dm = (x1, y1, x2, y2, t, rot) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${X.mid}" stroke-width="0.01"/><text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 0.08}" font-size="0.15" text-anchor="middle" fill="${X.mid}" font-family="IBM Plex Mono, monospace" ${rot ? `transform="rotate(-90 ${(x1 + x2) / 2} ${(y1 + y2) / 2})"` : ''}>${t}</text>`;
+  const dm = (x1, y1, x2, y2, t, rot) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${X.mid}" stroke-width="0.01"/><text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 0.08}" font-size="0.15" text-anchor="middle" fill="${X.mid}" font-family="Inter, monospace" ${rot ? `transform="rotate(-90 ${(x1 + x2) / 2} ${(y1 + y2) / 2})"` : ''}>${t}</text>`;
   if (!mini) s += dm(0, -0.45, p.L, -0.45, p.L.toFixed(2) + ' m') + `<line x1="0" y1="-0.55" x2="0" y2="-0.35" stroke="${X.mid}" stroke-width="0.01"/><line x1="${p.L}" y1="-0.55" x2="${p.L}" y2="-0.35" stroke="${X.mid}" stroke-width="0.01"/>`;
   if (!mini) s += dm(p.L + 0.45, 0, p.L + 0.45, p.W, p.W.toFixed(2) + ' m', true) + `<line x1="${p.L + 0.35}" y1="0" x2="${p.L + 0.55}" y2="0" stroke="${X.mid}" stroke-width="0.01"/><line x1="${p.L + 0.35}" y1="${p.W}" x2="${p.L + 0.55}" y2="${p.W}" stroke="${X.mid}" stroke-width="0.01"/>`;
   // the other units on this floor, faintly, where they sit around this one
-  if (!stat && !mini && PROJ && PROJ.units.length > 1) PROJ.units.filter(o => o.id !== PROJ.active && (o.level || 0) === (AU().level || 0)).forEach(o => { const q = rectOf(o), pts = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]].map(([x, z]) => toLocal(AU(), x, z)); s += `<polygon points="${pts.map(v => v.join(',')).join(' ')}" fill="${X.faint}" fill-opacity="0.25" stroke="${X.mid}" stroke-width="0.02" stroke-dasharray="0.12 0.08" pointer-events="none"/><text x="${pts.reduce((a, v) => a + v[0], 0) / 4}" y="${pts.reduce((a, v) => a + v[1], 0) / 4}" font-size="0.2" text-anchor="middle" fill="${X.mid}" font-family="IBM Plex Mono, monospace" pointer-events="none">${esc(o.name)}</text>`; });
-  if (!mini) s += `<g transform="translate(${vb[0] + 0.35} ${vb[1] + 0.4})"><path d="M0 -0.2L0.09 0.12L0 0.06L-0.09 0.12Z" fill="${X.ink}"/><text y="0.32" font-size="0.14" text-anchor="middle" fill="${X.ink}" font-family="IBM Plex Mono, monospace">N</text></g>`;
-  if (!stat && DRAFT && DRAFT.room) { const x0 = Math.min(DRAFT.x0, DRAFT.x1), z0 = Math.min(DRAFT.z0, DRAFT.z1), w = Math.abs(DRAFT.x1 - DRAFT.x0), h = Math.abs(DRAFT.z1 - DRAFT.z0); s += `<rect x="${x0}" y="${z0}" width="${w}" height="${h}" fill="${X.sel}" fill-opacity="0.12" stroke="${X.sel}" stroke-width="0.04" stroke-dasharray="0.12 0.08"/><text x="${x0 + w / 2}" y="${z0 + h / 2}" font-size="0.18" text-anchor="middle" fill="${X.sel}" font-family="IBM Plex Mono, monospace">${w.toFixed(1)} × ${h.toFixed(1)} m · ${(w * h).toFixed(1)} m²</text>`; }
-  else if (!stat && DRAFT) s += `<line x1="${DRAFT.x0}" y1="${DRAFT.z0}" x2="${DRAFT.x1}" y2="${DRAFT.z1}" stroke="${X.sel}" stroke-width="0.1" stroke-opacity="0.75"/><text x="${(DRAFT.x0 + DRAFT.x1) / 2}" y="${(DRAFT.z0 + DRAFT.z1) / 2 - 0.15}" font-size="0.16" text-anchor="middle" fill="${X.sel}" font-family="IBM Plex Mono, monospace">${Math.hypot(DRAFT.x1 - DRAFT.x0, DRAFT.z1 - DRAFT.z0).toFixed(1)} m</text>`;
+  if (!stat && !mini && PROJ && PROJ.units.length > 1) PROJ.units.filter(o => o.id !== PROJ.active && (o.level || 0) === (AU().level || 0)).forEach(o => { const q = rectOf(o), pts = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]].map(([x, z]) => toLocal(AU(), x, z)); s += `<polygon points="${pts.map(v => v.join(',')).join(' ')}" fill="${X.faint}" fill-opacity="0.25" stroke="${X.mid}" stroke-width="0.02" stroke-dasharray="0.12 0.08" pointer-events="none"/><text x="${pts.reduce((a, v) => a + v[0], 0) / 4}" y="${pts.reduce((a, v) => a + v[1], 0) / 4}" font-size="0.2" text-anchor="middle" fill="${X.mid}" font-family="Inter, monospace" pointer-events="none">${esc(o.name)}</text>`; });
+  if (!mini) s += `<g transform="translate(${vb[0] + 0.35} ${vb[1] + 0.4})"><path d="M0 -0.2L0.09 0.12L0 0.06L-0.09 0.12Z" fill="${X.ink}"/><text y="0.32" font-size="0.14" text-anchor="middle" fill="${X.ink}" font-family="Inter, monospace">N</text></g>`;
+  if (!stat && DRAFT && DRAFT.room) { const x0 = Math.min(DRAFT.x0, DRAFT.x1), z0 = Math.min(DRAFT.z0, DRAFT.z1), w = Math.abs(DRAFT.x1 - DRAFT.x0), h = Math.abs(DRAFT.z1 - DRAFT.z0); s += `<rect x="${x0}" y="${z0}" width="${w}" height="${h}" fill="${X.sel}" fill-opacity="0.12" stroke="${X.sel}" stroke-width="0.04" stroke-dasharray="0.12 0.08"/><text x="${x0 + w / 2}" y="${z0 + h / 2}" font-size="0.18" text-anchor="middle" fill="${X.sel}" font-family="Inter, monospace">${w.toFixed(1)} × ${h.toFixed(1)} m · ${(w * h).toFixed(1)} m²</text>`; }
+  else if (!stat && DRAFT) s += `<line x1="${DRAFT.x0}" y1="${DRAFT.z0}" x2="${DRAFT.x1}" y2="${DRAFT.z1}" stroke="${X.sel}" stroke-width="0.1" stroke-opacity="0.75"/><text x="${(DRAFT.x0 + DRAFT.x1) / 2}" y="${(DRAFT.z0 + DRAFT.z1) / 2 - 0.15}" font-size="0.16" text-anchor="middle" fill="${X.sel}" font-family="Inter, monospace">${Math.hypot(DRAFT.x1 - DRAFT.x0, DRAFT.z1 - DRAFT.z0).toFixed(1)} m</text>`;
   return { vb, body: s };
 }
 function planWalls() {
@@ -1104,7 +1104,7 @@ function planWalls() {
   let o = '';
   segs(p.L, 'N').forEach(([a, b]) => { o += r(a, 0, b - a, t); }); segs(p.L, 'S').forEach(([a, b]) => { o += r(a, p.W - t, b - a, t); });
   segs(p.W, 'W').forEach(([a, b]) => { o += r(0, a, t, b - a); }); segs(p.W, 'E').forEach(([a, b]) => { o += r(p.L - t, a, t, b - a); });
-  const mono = 'font-family="IBM Plex Mono, monospace"';
+  const mono = 'font-family="Inter, monospace"';
   DS.annexes(P).forEach(a => {
     if (a.kind === 'widen') {
       const zo = a.side === 'N' ? a.z0 : a.z1 - t; o += r(a.x0, zo, a.x1 - a.x0, t) + r(a.x0, a.z0, t, a.z1 - a.z0) + r(a.x1 - t, a.z0, t, a.z1 - a.z0);
@@ -1121,7 +1121,7 @@ function planWalls() {
   return o;
 }
 function planExterior() {
-  const p = PRE(), X = PAPER, e = P.ext, mono = 'font-family="IBM Plex Mono, monospace"'; let o = '';
+  const p = PRE(), X = PAPER, e = P.ext, mono = 'font-family="Inter, monospace"'; let o = '';
   const pt = (side, u, off) => { const q = off + outPush(side, u); return side === 'N' ? [u, -q] : side === 'S' ? [u, p.W + q] : side === 'W' ? [-q, u] : [p.L + q, u]; };
   const pc = e.porch, pd = pc && PORCH[pc.k];
   if (pd) {
@@ -2006,7 +2006,7 @@ function openProposal() {
   const boq = CLIENT ? `<table><tr><th>Section</th><th class="n">Amount</th></tr>${groups.map(g => `<tr><td>${g}</td><td class="n">${KSh(QQ.lines.filter(l => l.grp === g).reduce((a, l) => a + l.total, 0))}</td></tr>`).join('')}</table>`
     : `<table><tr><th>Item</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr>${groups.map(g => `<tr><td colspan="4" style="font-weight:600;color:#7A5C2A;padding-top:12px">${g}</td></tr>` + QQ.lines.filter(l => l.grp === g).map(l => `<tr><td>${esc(l.name)}${l.short ? ' <span style="color:#9a6200">· ordered in</span>' : ''}</td><td class="n">${l.qty} ${l.unit}</td><td class="n">${KSh(l.rate)}</td><td class="n">${KSh(l.total)}</td></tr>`).join('')).join('')}</table>`;
   const joinery = P.runs.map(rn => { const cat = DS.runCat(rn); return `<tr><td>${rn.kind === 'kitchen' ? 'Kitchen' : 'Wardrobe'}</td><td>${rn.units.map(u => cat[u].name).join(', ')}</td><td>${FRONTS[rn.front].name}${rn.kind === 'kitchen' ? ` · ${TOPS[rn.top].name} worktop${rn.wallCab ? ' · wall cabinets' : ''}` : ''}</td></tr>`; }).join('');
-  m.innerHTML = `<div class="mbar"><span class="eb">Proposal preview${CLIENT ? ' · client view' : ' · sales view with full BOQ'}</span><span style="display:flex;gap:8px"><button type="button" class="tb" data-a="sendQuote" style="background:#C9A46A;color:#0D0C0A;border-color:#C9A46A">Request this quote</button><button type="button" class="tb" data-a="closeModal">Close</button></span></div>
+  m.innerHTML = `<div class="mbar"><span class="eb">Proposal preview${CLIENT ? ' · client view' : ' · sales view with full BOQ'}</span><span style="display:flex;gap:8px"><button type="button" class="tb" data-a="sendQuote" style="background:#F26419;color:#0D0C0A;border-color:#F26419">Request this quote</button><button type="button" class="tb" data-a="closeModal">Close</button></span></div>
   <article class="doc"><div class="meta">FIRMCOP · MODULAR · Proposal ${ref} · ${dt}</div><h1>${esc(PROJ ? PROJ.name : P.name)}</h1><div class="meta">Prepared for ${esc(CLIENTINFO.name)} · ${esc(CLIENTINFO.site)} · ${p.name}, ${SYSD().name.toLowerCase()} system</div>
   <img class="cover" src="${img}" alt="Render of the design">
   <h2>Plan</h2><svg viewBox="${vb.join(' ')}" xmlns="http://www.w3.org/2000/svg">${body}</svg>
