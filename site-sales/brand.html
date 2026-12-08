@@ -44,7 +44,7 @@
     const pic = (p, w) => '/api/wm?p=' + encodeURIComponent(p).replace(/%2F/g, '/') + '&w=' + w + '&v=4';
     const nameOf = (x) => [x.size, x.type].filter(Boolean).join(' · ');
     let ALL = [], filt = '';
-    const isUnit = (x) => x.category === 'unit';
+    const isUnit = (x) => x.category === 'unit', HOME = R.key === 'containers';
     const groups = [['', 'All'], ['unit', 'Ready-made units'], ['20', '20 ft containers'], ['40', '40 ft containers'], ['reefer', 'Reefers']];
     const inGroup = (x, g) => !g || (g === 'unit' ? isUnit(x) : isUnit(x) ? false : g === 'reefer' ? /reefer/i.test(x.type || '') : new RegExp('^' + g + '\\b').test(x.size) && !/reefer/i.test(x.type || ''));
     const card = (x) => {
@@ -57,7 +57,7 @@
           ${x.details ? `<details class="dt"><summary>What it comes with</summary><p>${esc(x.details).replace(/\n/g, '<br>')}</p></details>` : ''}
           <p class="pr">${x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price'}</p>
           <div class="acts">${x.price && !held ? `<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>`
-            : `<a class="btn line" href="/quote?brand=containers&amp;need=sales&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}</div></div></article>`;
+            : `<a class="btn line" href="/quote?${HOME ? 'brand=containers&amp;need=sales' : 'brand=' + encodeURIComponent(R.key)}&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}</div></div></article>`;
     };
     const draw = () => {
       const list = ALL.filter((x) => inGroup(x, filt));
@@ -66,6 +66,7 @@
     };
     FC.rpc('site_stock').then((rows) => {
       ALL = Array.isArray(rows) ? rows : [];
+      if (!HOME) { ALL = ALL.filter((x) => isUnit(x) && x.also_on === R.key); if (!ALL.length) return; grid.closest('section').hidden = false; $('#sfilter').hidden = true; draw(); return; }
       if (!ALL.length) { grid.closest('section').hidden = true; return; }
       if (ALL.some(isUnit)) { const h = $('#h-stock'); if (h) h.textContent = 'Containers and ready-made units for sale'; }
       draw();
