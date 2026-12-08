@@ -54,8 +54,8 @@
           ${ph.length > 1 ? `<button type="button" class="pv" aria-label="Previous photo">‹</button><button type="button" class="nx" aria-label="Next photo">›</button><span class="cnt">1/${ph.length}</span>` : ''}
           ${ph.length && !ph.some((p) => /^stock\//.test(p)) ? '<span class="similar">Photo of a similar unit we built</span>' : ''}
           <span class="badge ${held ? 'held' : 'real'}">${held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : x.available > 1 ? x.available + ' available' : 'Available'}</span></div>
-        <div class="bd">${isUnit(x) ? '<p class="kind">Ready-made unit</p>' : ''}<h3>${esc(nameOf(x))}</h3><p class="cond">${esc(x.condition || '')}</p>${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
-          ${x.details ? `<details class="dt"><summary>What it comes with</summary><p>${esc(x.details).replace(/\n/g, '<br>')}</p></details>` : ''}
+        <div class="bd">${isUnit(x) ? '<p class="kind">Ready-made unit</p>' : ''}<h3><a class="open" href="#unit-${esc(x.id)}">${esc(nameOf(x))}</a></h3><p class="cond">${esc(x.condition || '')}</p>${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
+          <a class="more open" href="#unit-${esc(x.id)}">${ph.length > 1 ? 'See ' + ph.length + ' photos and details' : 'See details'} <span aria-hidden="true">→</span></a>
           <p class="pr">${x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price'}</p>
           <div class="acts">${x.price && !held ? `<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>`
             : `<a class="btn line" href="/quote?${HOME ? 'brand=containers&amp;need=sales' : 'brand=' + encodeURIComponent(R.key)}&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}</div></div></article>`;
@@ -67,11 +67,12 @@
     };
     FC.rpc('site_stock').then((rows) => {
       ALL = Array.isArray(rows) ? rows : [];
-      if (!HOME) { ALL = ALL.filter((x) => isUnit(x) && x.also_on === R.key); if (!ALL.length) return; grid.closest('section').hidden = false; $('#sfilter').hidden = true; draw(); return; }
+      if (!HOME) { ALL = ALL.filter((x) => isUnit(x) && x.also_on === R.key); if (!ALL.length) return; grid.closest('section').hidden = false; $('#sfilter').hidden = true; draw(); fromHash(); return; }
       if (!ALL.length) { grid.closest('section').hidden = true; return; }
       if (ALL.some(isUnit)) { const h = $('#h-stock'); if (h) h.textContent = 'Containers and ready-made units for sale'; }
       draw();
       const box = $('#bstock'), prices = ALL.map((x) => x.price).filter(Boolean), units = ALL.reduce((a, x) => a + (x.available || 0), 0);
+      fromHash();
       if (box) { box.innerHTML = `<p class="upd"><span class="dot" aria-hidden="true"></span>${units} unit${units === 1 ? '' : 's'} in stock at the yard${prices.length ? ' · from ' + kes(Math.min.apply(null, prices)) : ''}</p>`; box.hidden = false; }
       const fb = $('#bstock-fallback'), note = $('#bstock-note'); if (fb) fb.hidden = true; if (note) note.textContent = 'Stock changes every day. Reserve with a deposit to hold a unit for 24 hours, or buy now.';
     }).catch(() => { grid.closest('section').hidden = true; });
@@ -80,8 +81,55 @@
       const nav = e.target.closest('.scard .pv, .scard .nx');
       if (nav) { const ph = nav.closest('.ph'), imgs = [...ph.querySelectorAll('img')], i = (Number(ph.dataset.i) + (nav.classList.contains('nx') ? 1 : -1) + imgs.length) % imgs.length;
         imgs.forEach((im, k) => { im.hidden = k !== i; }); ph.dataset.i = i; ph.querySelector('.cnt').textContent = (i + 1) + '/' + imgs.length; return; }
-      const act = e.target.closest('.scard [data-act]'); if (act) order(ALL.find((x) => x.id === act.closest('.scard').dataset.id), act.dataset.act);
+      const act = e.target.closest('.scard [data-act]'); if (act) { order(ALL.find((x) => x.id === act.closest('.scard').dataset.id), act.dataset.act); return; }
+      const op = e.target.closest('.scard .open, .scard .ph');
+      if (op) { e.preventDefault(); const c = op.closest('.scard'), ph = c.querySelector('.ph'); view(ALL.find((x) => x.id === c.dataset.id), Number(ph.dataset.i) || 0); }
     });
+    window.addEventListener('hashchange', () => fromHash());
+    function fromHash() { const m = /^#unit-([\w-]+)$/.exec(location.hash); if (m) { const x = ALL.find((y) => y.id === m[1]); if (x) view(x, 0); } }
+    // details: large photos (the whole photo, not cropped), everything we know about the unit, and the same buy / reserve buttons
+    function view(x, start) {
+      if (!x) return;
+      const ph = (x.photos || []).filter(Boolean), held = x.available < 1, similar = ph.length && !ph.some((p) => /^stock\//.test(p));
+      let dlg = document.getElementById('udlg');
+      if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'udlg'; dlg.className = 'udlg'; dlg.setAttribute('aria-labelledby', 'udlg-t'); document.body.appendChild(dlg);
+        dlg.addEventListener('close', () => { if (/^#unit-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#stock'); });
+        dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); }
+      const facts = [['Size', x.size], ['Type', x.type], ['Condition', x.condition], ['Available', held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '') : (x.available > 1 ? x.available + ' units' : '1 unit')],
+        ['Stock checked', x.checked_on ? new Date(x.checked_on + 'T12:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '']].filter((f) => f[1]);
+      dlg.innerHTML = `<div class="uv">
+        <div class="gal">${ph.length ? `<div class="stage">${ph.map((p, i) => `<img src="${pic(p, 1280)}" alt="${esc(nameOf(x))}, photo ${i + 1} of ${ph.length}"${i === start ? '' : ' hidden'}>`).join('')}
+            ${ph.length > 1 ? `<button type="button" class="pv" aria-label="Previous photo">‹</button><button type="button" class="nx" aria-label="Next photo">›</button><span class="cnt"></span>` : ''}</div>
+          ${ph.length > 1 ? `<div class="thumbs" role="group" aria-label="Photos">${ph.map((p, i) => `<button type="button" data-t="${i}" aria-label="Photo ${i + 1}"><img src="${pic(p, 160)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+          ${similar ? '<p class="simnote">Photos of a similar unit we built. Ask us on WhatsApp for photos of this one.</p>' : ''}`
+          : '<div class="stage empty"><span>Photos coming. Ask us on WhatsApp for current photos.</span></div>'}</div>
+        <div class="info"><button type="button" class="x" aria-label="Close">✕</button>
+          <p class="eyebrow">${isUnit(x) ? 'Ready-made unit' : 'Container for sale'}</p><h2 id="udlg-t">${esc(nameOf(x))}</h2>
+          <p class="pr">${x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price'}</p>
+          <div class="acts">${x.price && !held ? '<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>'
+            : `<a class="btn" href="/quote?${HOME ? 'brand=containers&amp;need=sales' : 'brand=' + encodeURIComponent(R.key)}&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}
+            <a class="btn line" href="#" data-wa-text="${esc('Hello Firmcop, I am asking about: ' + nameOf(x) + (x.condition ? ', ' + x.condition : '') + ' (' + location.origin + location.pathname + '#unit-' + x.id + ')')}">WhatsApp us</a></div>
+          ${x.price && !held ? `<p class="small">Reserve with a ${esc(String((FC.settings || {}).shop_deposit_pct || 10))}% deposit to hold it for 24 hours, or buy now. You get a proforma invoice straight away.</p>` : ''}
+          <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+          ${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
+          ${x.details ? `<h3>What it comes with</h3><p class="det">${esc(x.details).replace(/\n/g, '<br>')}</p>` : ''}
+          <p class="small muted">Prices exclude VAT and delivery. Delivery is quoted for your site.</p></div></div>`;
+      const imgs = [...dlg.querySelectorAll('.stage img')], th = [...dlg.querySelectorAll('.thumbs button')]; let i = start;
+      const show = (n) => { i = (n + imgs.length) % imgs.length; imgs.forEach((im, k) => { im.hidden = k !== i; }); th.forEach((b, k) => b.setAttribute('aria-current', k === i)); const c = dlg.querySelector('.cnt'); if (c) c.textContent = (i + 1) + ' / ' + imgs.length; };
+      if (imgs.length) show(start);
+      dlg.onclick = (e) => {
+        if (e.target === dlg || e.target.closest('.x')) return dlg.close();
+        if (e.target.closest('.nx')) return show(i + 1); if (e.target.closest('.pv')) return show(i - 1);
+        const t = e.target.closest('[data-t]'); if (t) return show(Number(t.dataset.t));
+        const a = e.target.closest('[data-act]'); if (a) { dlg.close(); order(x, a.dataset.act); return; }
+        const w = e.target.closest('[data-wa-text]'); if (w) { e.preventDefault(); e.stopPropagation(); FC.wa(w.dataset.waText); }
+      };
+      dlg.onkeydown = (e) => { if (imgs.length > 1 && e.key === 'ArrowRight') show(i + 1); if (imgs.length > 1 && e.key === 'ArrowLeft') show(i - 1); };
+      let sx = null; const st = dlg.querySelector('.stage');
+      if (st && imgs.length > 1) { st.ontouchstart = (e) => { sx = e.touches[0].clientX; }; st.ontouchend = (e) => { if (sx === null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 40) show(i + (d < 0 ? 1 : -1)); sx = null; }; }
+      history.replaceState(null, '', location.pathname + location.search + '#unit-' + x.id);
+      if (!dlg.open) dlg.showModal(); dlg.querySelector('.x').focus();
+    }
     // reserve or buy: the amounts shown here are a preview; the server works them out again from the stock record
     function order(x, kind) {
       if (!x) return;

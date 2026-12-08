@@ -131,7 +131,8 @@ function pageHtml(L, b) {
       <div class="ctas"><a class="btn" href="${quoteHref(b)}">${e(b.hero.cta)}</a><a class="btn white" href="#" data-fc-wa>WhatsApp us</a></div></div></section>`;
   const others = `<section class="sx" aria-labelledby="h-bo"><div class="wrap"><p class="eyebrow" id="h-bo">Also from Firmcop Spaces</p>
       <div class="bothers">${BRANDS.filter((x) => x.key !== b.key).map((x) => `<a href="${x.path}"><span class="th">${pic(L, x.card.img, 160, '', '80px')}</span><b>${e(x.name)}</b><span aria-hidden="true">→</span></a>`).join('')}</div></div></section>`;
-  return tabs + hero + b.sections.map(section).join('') + shop + lists + quote + others;
+  // Containers: the stock comes straight after the hero; the ways-to-buy panels follow it
+  return tabs + hero + (C ? shop + b.sections.map(section).join('') : b.sections.map(section).join('') + shop) + lists + quote + others;
 }
 
 module.exports = { BRANDS, cardsHtml, pageHtml, byKey: (k) => BRANDS.find((b) => b.key === k), imgUrl: (L, rel) => L.CFG.url + '/' + MEDIA + rel };
