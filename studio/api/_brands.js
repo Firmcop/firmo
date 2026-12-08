@@ -14,7 +14,7 @@ const BRANDS = [
     hero: { h1: 'Buy a container, or have it built into something.', lede: 'Plain 20 ft and 40 ft units for storage and transport, or fully fitted homes, site offices, shops and cafés made in our Utawala yard.',
       img: 'library/container-homes/1796586472096-whatsapp-image-2026-12-06-at-10.37.37-pm.jpeg', label: 'Photo · 40 ft container home, Nanyuki', alt: 'A 40 ft container home built by Firmcop in Nanyuki', cta: 'Get a container quote' },
     sections: [{ kind: 'panels', title: 'Two ways to buy', items: [
-      { eyebrow: 'Sales', stock: true, title: 'Container as it is', text: 'For storage, transport or your own conversion. Delivered to your site.', list: ['20 ft standard', '40 ft standard', '40 ft high cube'], note: 'Ask us for current stock and prices.', link: ['Ask about stock', '/quote?brand=containers&need=sales'] },
+      { eyebrow: 'Sales', stock: true, title: 'Container as it is', text: 'For storage, transport or your own conversion. Delivered to your site.', list: ['20 ft standard', '40 ft standard', '40 ft high cube'], note: 'Ask us for current stock and prices.', link: ['See what is in stock', '#stock'] },
       { dark: true, eyebrow: 'Fabrication', title: 'Built into a space', text: 'Insulated, wired, plumbed and finished, then delivered and installed.', chips: ['Homes', 'Site offices', 'Shops & kiosks', 'Cafés'], link: ['See container designs', '#designs'] },
     ] }],
     designs: 'Container designs', quote: { h: 'Tell us what you need the container for.', p: 'Size, use and site location are enough to start a quote.' },
@@ -113,6 +113,11 @@ function pageHtml(L, b) {
         ${it.note ? `<p class="note"${it.stock ? ' id="bstock-note"' : ''}>${e(it.note)}</p>` : ''}
         ${it.link ? `<a class="go" href="${e(it.link[1])}">${e(it.link[0])} <span aria-hidden="true">→</span></a>` : ''}</div>`).join('')}</div></div></section>`;
   };
+  const shop = b.key !== 'containers' ? '' : `<section class="sx shop" id="stock" aria-labelledby="h-stock"><div class="wrap">
+      <div class="headrow"><div><p class="eyebrow">In stock at the yard</p><h2 id="h-stock" class="big">Containers for sale</h2></div>
+        <div class="sfilter" id="sfilter" role="group" aria-label="Filter stock"></div></div>
+      <p class="shopnote">Prices exclude VAT. Reserve with a deposit to hold a unit for 24 hours, or buy now. You get a proforma invoice straight away.</p>
+      <div class="sgrid" id="sgrid"><div class="skel" style="height:340px"></div><div class="skel" style="height:340px"></div><div class="skel" style="height:340px"></div></div></div></section>`;
   const lists = `<section class="sx" id="designs" aria-labelledby="h-bd"><div class="wrap">
       <div class="headrow"><div><h2 id="h-bd" class="big">${e(b.designs)}</h2></div><a class="btn line" href="/designs?type=${b.type}">All ${e(b.designs.toLowerCase())}</a></div>
       <div class="dgrid" id="bdesigns"><div class="skel" style="height:360px"></div><div class="skel" style="height:360px"></div><div class="skel" style="height:360px"></div></div></div></section>
@@ -124,7 +129,7 @@ function pageHtml(L, b) {
       <div class="ctas"><a class="btn" href="${quoteHref(b)}">${e(b.hero.cta)}</a><a class="btn white" href="#" data-fc-wa>WhatsApp us</a></div></div></section>`;
   const others = `<section class="sx" aria-labelledby="h-bo"><div class="wrap"><p class="eyebrow" id="h-bo">Also from Firmcop Spaces</p>
       <div class="bothers">${BRANDS.filter((x) => x.key !== b.key).map((x) => `<a href="${x.path}"><span class="th">${pic(L, x.card.img, 160, '', '80px')}</span><b>${e(x.name)}</b><span aria-hidden="true">→</span></a>`).join('')}</div></div></section>`;
-  return tabs + hero + b.sections.map(section).join('') + lists + quote + others;
+  return tabs + hero + b.sections.map(section).join('') + shop + lists + quote + others;
 }
 
 module.exports = { BRANDS, cardsHtml, pageHtml, byKey: (k) => BRANDS.find((b) => b.key === k), imgUrl: (L, rel) => L.CFG.url + '/' + MEDIA + rel };

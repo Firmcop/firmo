@@ -37,21 +37,91 @@
     $('#bdesigns').innerHTML = mine.length ? mine.map((d) => S.designCard(d)).join('')
       : `<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 12px;font-size:17px;color:var(--ink)">Every ${esc(R.short)} job is designed for its site.</p><p style="margin:0 0 16px">Tell us what you need and we will draw it up.</p><a class="btn" href="/quote?brand=${encodeURIComponent(R.key)}">Get a quote</a></div>`;
   }).catch(() => { $('#bdesigns').innerHTML = `<div class="empty" style="grid-column:1/-1">Designs could not load just now. <a class="txtlink" href="/designs">Browse all designs</a>.</div>`; });
-  // containers in stock, from the Sheet staff update each day (api/stock.js); the plain size list stays if it is not set up
-  const box = $('#bstock');
-  if (box) fetch('/api/stock').then((r) => r.json()).then((s) => {
-    if (!s || !s.items || !s.items.length) return;
-    const day = s.updated ? new Date(s.updated + 'T12:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) : '';
-    const name = (x) => [x.size, x.type].filter(Boolean).join(' · ');
-    box.innerHTML = `<p class="upd"><span class="dot" aria-hidden="true"></span>In stock at the yard${day ? ' · updated ' + esc(day) : ''}</p>
-      <ul class="slist">${s.items.map((x) => `<li>
-        ${x.photo ? `<img src="/api/wm?g=${encodeURIComponent(x.photo)}&amp;w=240&amp;v=4" alt="" loading="lazy" width="64" height="48">` : '<span class="nophoto" aria-hidden="true"></span>'}
-        <span class="what"><b>${esc(name(x))}</b><small>${esc([x.condition, x.qty ? x.qty + ' available' : ''].filter(Boolean).join(' · '))}</small>${x.notes ? `<small>${esc(x.notes)}</small>` : ''}</span>
-        <span class="pr">${x.price ? 'KES ' + FC.fmt(x.price) : 'Ask for price'}</span>
-        <a class="btn sm" href="/quote?brand=containers&amp;need=sales&amp;item=${encodeURIComponent([name(x), x.condition].filter(Boolean).join(', '))}" aria-label="Ask about ${esc(name(x))}">Ask</a></li>`).join('')}</ul>`;
-    box.hidden = false;
-    const fb = $('#bstock-fallback'), note = $('#bstock-note'); if (fb) fb.hidden = true; if (note) note.textContent = 'Stock changes every day. Tap Ask to check a unit and get a delivery price to your site.';
-  }).catch(() => {});
+  // containers for sale, from Container stock in admin: shop cards with photos, reserve (deposit) or buy, proforma invoice
+  const grid = $('#sgrid');
+  if (grid) {
+    const kes = (n) => 'KES ' + FC.fmt(Math.round(n));
+    const pic = (p, w) => '/api/wm?p=' + encodeURIComponent(p).replace(/%2F/g, '/') + '&w=' + w + '&v=4';
+    const nameOf = (x) => [x.size, x.type].filter(Boolean).join(' · ');
+    let ALL = [], filt = '';
+    const groups = [['', 'All'], ['20', '20 ft'], ['40', '40 ft'], ['reefer', 'Reefers']];
+    const inGroup = (x, g) => !g || (g === 'reefer' ? /reefer/i.test(x.type || '') : new RegExp('^' + g + '\\b').test(x.size) && !/reefer/i.test(x.type || ''));
+    const card = (x) => {
+      const ph = (x.photos || []).filter(Boolean), held = x.available < 1;
+      return `<article class="scard" data-id="${esc(x.id)}">
+        <div class="ph" data-i="0">${ph.length ? ph.map((p, i) => `<img src="${pic(p, 640)}" alt="${esc(nameOf(x))}${ph.length > 1 ? ', photo ' + (i + 1) + ' of ' + ph.length : ''}" loading="lazy"${i ? ' hidden' : ''}>`).join('') : '<span class="nophoto">Photo coming</span>'}
+          ${ph.length > 1 ? `<button type="button" class="pv" aria-label="Previous photo">‹</button><button type="button" class="nx" aria-label="Next photo">›</button><span class="cnt">1/${ph.length}</span>` : ''}
+          <span class="badge ${held ? 'held' : 'real'}">${held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : x.available > 1 ? x.available + ' available' : 'Available'}</span></div>
+        <div class="bd"><h3>${esc(nameOf(x))}</h3><p class="cond">${esc(x.condition || '')}</p>${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
+          <p class="pr">${x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price'}</p>
+          <div class="acts">${x.price && !held ? `<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>`
+            : `<a class="btn line" href="/quote?brand=containers&amp;need=sales&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}</div></div></article>`;
+    };
+    const draw = () => {
+      const list = ALL.filter((x) => inGroup(x, filt));
+      $('#sfilter').innerHTML = groups.filter(([g]) => !g || ALL.some((x) => inGroup(x, g))).map(([g, l]) => `<button type="button" class="fchip" aria-pressed="${filt === g}" data-g="${g}">${esc(l)} <small>${ALL.filter((x) => inGroup(x, g)).length}</small></button>`).join('');
+      grid.innerHTML = list.length ? list.map(card).join('') : '<div class="empty" style="grid-column:1/-1">Nothing in this group right now. <a class="txtlink" href="/quote?brand=containers&amp;need=sales">Tell us what you need</a>.</div>';
+    };
+    FC.rpc('site_stock').then((rows) => {
+      ALL = Array.isArray(rows) ? rows : [];
+      if (!ALL.length) { grid.closest('section').hidden = true; return; }
+      draw();
+      const box = $('#bstock'), prices = ALL.map((x) => x.price).filter(Boolean), units = ALL.reduce((a, x) => a + (x.available || 0), 0);
+      if (box) { box.innerHTML = `<p class="upd"><span class="dot" aria-hidden="true"></span>${units} unit${units === 1 ? '' : 's'} in stock at the yard${prices.length ? ' · from ' + kes(Math.min.apply(null, prices)) : ''}</p>`; box.hidden = false; }
+      const fb = $('#bstock-fallback'), note = $('#bstock-note'); if (fb) fb.hidden = true; if (note) note.textContent = 'Stock changes every day. Reserve with a deposit to hold a unit for 24 hours, or buy now.';
+    }).catch(() => { grid.closest('section').hidden = true; });
+    document.addEventListener('click', (e) => {
+      const f = e.target.closest('#sfilter [data-g]'); if (f) { filt = f.dataset.g; draw(); return; }
+      const nav = e.target.closest('.scard .pv, .scard .nx');
+      if (nav) { const ph = nav.closest('.ph'), imgs = [...ph.querySelectorAll('img')], i = (Number(ph.dataset.i) + (nav.classList.contains('nx') ? 1 : -1) + imgs.length) % imgs.length;
+        imgs.forEach((im, k) => { im.hidden = k !== i; }); ph.dataset.i = i; ph.querySelector('.cnt').textContent = (i + 1) + '/' + imgs.length; return; }
+      const act = e.target.closest('.scard [data-act]'); if (act) order(ALL.find((x) => x.id === act.closest('.scard').dataset.id), act.dataset.act);
+    });
+    // reserve or buy: the amounts shown here are a preview; the server works them out again from the stock record
+    function order(x, kind) {
+      if (!x) return;
+      const st = FC.settings || {}, dep = Number(st.shop_deposit_pct) || 10, rate = Number(st.shop_vat_rate) || 16;
+      let dlg = document.getElementById('sdlg');
+      if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sdlg'; dlg.className = 'sdlg'; dlg.setAttribute('aria-labelledby', 'sdlg-t'); document.body.appendChild(dlg); }
+      dlg.innerHTML = `<form method="dialog" class="sdf" novalidate>
+        <div class="hd"><p class="eyebrow">Containers for sale</p><h2 id="sdlg-t">${esc(nameOf(x))}</h2><p class="cond">${esc(x.condition || '')}</p>
+          <button type="button" class="x" aria-label="Close">✕</button></div>
+        <fieldset class="kind"><legend class="vh">Reserve or buy</legend>
+          <label><input type="radio" name="kind" value="reserve"${kind === 'reserve' ? ' checked' : ''}><span><b>Reserve</b><small>Pay a ${dep}% deposit; we hold it for 24 hours</small></span></label>
+          <label><input type="radio" name="kind" value="buy"${kind === 'buy' ? ' checked' : ''}><span><b>Buy now</b><small>Pay the full amount</small></span></label></fieldset>
+        ${x.available > 1 ? `<label class="fld">How many<select name="qty">${Array.from({ length: Math.min(x.available, 10) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></label>` : '<input type="hidden" name="qty" value="1">'}
+        <label class="fld">Your name<input name="name" autocomplete="name" required></label>
+        <label class="fld">Phone or WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="07XX XXX XXX" required></label>
+        <label class="fld">Email <span class="opt">optional</span><input name="email" type="email" autocomplete="email"></label>
+        <label class="fld">Delivery town or county <span class="opt">optional</span><input name="site" placeholder="e.g. Kitengela"></label>
+        <label class="chk"><input type="checkbox" name="vat"> I need a VAT invoice (adds ${rate}% VAT)</label>
+        <div class="vatf" hidden><label class="fld">Company name<input name="company" autocomplete="organization"></label><label class="fld">Company KRA PIN<input name="kra_pin" placeholder="P0XXXXXXXXX" maxlength="11" autocapitalize="characters"></label></div>
+        <dl class="sum" aria-live="polite"></dl>
+        <p class="err" role="alert" hidden></p>
+        <div class="foot"><button type="submit" class="btn">Get my proforma invoice</button><p class="small">Delivery is quoted separately. A KRA eTIMS tax invoice is issued once payment is received.</p></div></form>`;
+      const f = dlg.querySelector('form'), sum = f.querySelector('.sum');
+      const calc = () => { const q = Number(f.qty.value) || 1, sub = x.price * q, vat = f.vat.checked ? Math.round(sub * rate / 100) : 0, tot = sub + vat, k = f.kind.value;
+        f.querySelector('.vatf').hidden = !f.vat.checked;
+        sum.innerHTML = `<div><dt>Price${q > 1 ? ' × ' + q : ''}</dt><dd>${kes(sub)}</dd></div>${vat ? `<div><dt>VAT ${rate}%</dt><dd>${kes(vat)}</dd></div>` : ''}<div><dt>Total</dt><dd>${kes(tot)}</dd></div>
+          <div class="due"><dt>${k === 'buy' ? 'To pay now' : 'Deposit to pay now (' + dep + '%)'}</dt><dd>${kes(k === 'buy' ? tot : Math.round(tot * dep / 100))}</dd></div>`; };
+      f.addEventListener('change', calc); calc();
+      f.querySelector('.x').onclick = () => dlg.close();
+      f.onsubmit = async (ev) => {
+        ev.preventDefault(); const err = f.querySelector('.err'); err.hidden = true;
+        const v = Object.fromEntries(new FormData(f)); v.vat = f.vat.checked;
+        if (!String(v.name || '').trim()) { err.textContent = 'Please give your name'; err.hidden = false; f.name.focus(); return; }
+        if (String(v.phone || '').replace(/\D/g, '').length < 9) { err.textContent = 'Please give a phone or WhatsApp number we can call'; err.hidden = false; f.phone.focus(); return; }
+        if (v.vat && !/^[AP]\d{9}[A-Z]$/i.test(String(v.kra_pin || '').trim())) { err.textContent = 'For a VAT invoice, give the company KRA PIN (e.g. P051234567X)'; err.hidden = false; f.kra_pin.focus(); return; }
+        const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Preparing your invoice…';
+        try {
+          const r = await FC.rpc('site_stock_order', { _stock: x.id, _kind: v.kind, _qty: Number(v.qty) || 1, _name: v.name, _phone: v.phone, _email: v.email || null, _vat: v.vat,
+            _company: v.company || null, _kra_pin: v.kra_pin || null, _site: v.site || null, _page: (location.pathname + location.search).slice(0, 200), _context: { referrer: document.referrer ? document.referrer.slice(0, 200) : null } });
+          location.href = '/invoice/' + encodeURIComponent(r.token);
+        } catch (ex) { err.textContent = String(ex.message || ex).replace(/^\w+: /, ''); err.hidden = false; b.disabled = false; b.textContent = 'Get my proforma invoice'; }
+      };
+      dlg.showModal(); f.name.focus();
+    }
+  }
   // this brand's projects: completed work first, labelled concepts after
   S.projects().then((ws) => {
     const mine = ws.filter((w) => (R.works || []).includes(w.type) && w.cover);

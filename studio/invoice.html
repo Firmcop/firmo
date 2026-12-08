@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Proforma invoice · Firmcop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
+<link rel="stylesheet" href="/fc-pages.css">
+<link rel="stylesheet" href="/fc-sales.css">
+<meta name="fc-footer" content="none">
+<meta name="fc-cart" content="none">
+<style>
+body{background:var(--mist)}
+.inv-wrap{max-width:860px;margin:24px auto 64px;padding:0 16px}
+.inv-tools{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.inv-tools .btn{min-height:46px}
+.inv{background:#fff;border:1px solid var(--line);border-radius:4px;padding:clamp(20px,4vw,44px)}
+.inv-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;border-bottom:3px solid var(--ink);padding-bottom:18px}
+.inv-brand{display:flex;align-items:center;gap:10px}
+.inv-brand img{height:44px;width:auto}
+.inv-brand b{display:block;font:800 22px var(--display);letter-spacing:.02em}
+.inv-brand small{display:inline-block;background:var(--orange);color:var(--on-orange);font:700 9px var(--display);letter-spacing:.34em;padding:2px 6px;margin-top:3px}
+.inv-title{text-align:right}
+.inv-title h1{margin:0;font-size:24px;letter-spacing:.06em;text-transform:uppercase}
+.inv-title p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.inv-status{display:inline-block;margin-top:8px;padding:5px 10px;border-radius:3px;font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase}
+.st-awaiting_payment{background:#FFF1D6;color:#6B4A00}.st-held{background:#E4F2E8;color:#1E5B33}.st-paid{background:#E4F2E8;color:#1E5B33}.st-expired,.st-cancelled{background:var(--mist);color:var(--muted)}
+.inv-parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:22px 0}
+.inv-parties h2{font:600 11px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.inv-parties p{margin:0;line-height:1.55;font-size:15px}
+.inv table{width:100%;border-collapse:collapse;font-size:15px}
+.inv th{text-align:left;font:600 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding:8px 6px}
+.inv td{padding:12px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.inv .n{text-align:right;white-space:nowrap}
+.inv-tot{margin:10px 0 0 auto;max-width:360px}
+.inv-tot div{display:flex;justify-content:space-between;padding:7px 6px;font-size:15px}
+.inv-tot .grand{border-top:2px solid var(--ink);font-weight:700}
+.inv-tot .due{background:var(--ink);color:#fff;border-radius:3px;margin-top:8px;padding:12px}
+.inv-tot .due b{font:800 20px var(--display);color:#fff}
+.inv-pay{margin:26px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.inv-pay .box{border:1.5px solid var(--line);border-radius:4px;padding:16px}
+.inv-pay h2{font:700 15px var(--display);margin:0 0 8px}
+.inv-pay dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.inv-pay dt{color:var(--muted)}.inv-pay dd{margin:0;font-weight:700}
+.inv-notes{margin:22px 0 0;color:#3D4046;font-size:14px;line-height:1.6}
+.inv-notes li{margin:2px 0}
+@media (max-width:640px){.inv-parties,.inv-pay{grid-template-columns:1fr}.inv-title{text-align:left}}
+@media print{body{background:#fff}.fc-util,.fc-head,.inv-tools{display:none!important}.inv-wrap{margin:0;max-width:none;padding:0}.inv{border:0;padding:0}.inv-tot .due{background:#fff;color:#000;border:2px solid #000}.inv-tot .due b{color:#000}}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main id="main" tabindex="-1" class="inv-wrap">
+  <div class="inv-tools" id="tools" hidden><button type="button" class="btn" id="print">Print or save as PDF</button><a class="btn line" id="wa" href="#" target="_blank" rel="noopener">Send payment on WhatsApp</a><a class="btn line" href="/containers#stock">Back to containers</a></div>
+  <div class="inv" id="inv"><p class="muted">Loading your invoice…</p></div>
+</main>
+<script src="/ds-config.js"></script>
+<script src="/fc-site.js"></script>
+<script src="/fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s), esc = FC.esc;
+  FC.header($('#fc-head'), 'b-containers');
+  const token = decodeURIComponent(location.pathname.split('/').pop() || '');
+  const kes = (n) => 'KES ' + FC.fmt(Math.round(Number(n) || 0));
+  const day = (d) => d ? new Date(d).toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const time = (d) => d ? new Date(d).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+  const STATUS = { awaiting_payment: 'Awaiting payment', held: 'Deposit received', paid: 'Paid', expired: 'Expired', cancelled: 'Cancelled' };
+  const fail = (msg) => { $('#inv').innerHTML = `<h1 style="font-size:24px;margin:0 0 8px">Invoice not found</h1><p>${esc(msg)}</p><p><a class="btn" href="/containers#stock">See containers for sale</a></p>`; };
+  if (!/^[a-f0-9]{24,64}$/.test(token)) return fail('Check the link, or WhatsApp us your invoice number.');
+  FC.rpc('site_invoice', { _token: token }).then((o) => {
+    if (!o || !o.code) return fail('Check the link, or WhatsApp us your invoice number.');
+    const s = o.seller || {}, reserve = o.kind === 'reserve';
+    document.title = 'Proforma invoice ' + o.code + ' · Firmcop';
+    const statusLine = o.status === 'held' ? 'Your unit is held until ' + time(o.hold_until) + '. Pay the balance before then to complete the purchase.'
+      : o.status === 'paid' ? 'Paid on ' + day(o.paid_at) + '. Thank you. Your KRA eTIMS tax invoice follows.'
+      : o.status === 'expired' ? 'This proforma has expired. WhatsApp us and we will check the unit is still free.'
+      : o.status === 'cancelled' ? 'This order was cancelled.'
+      : (reserve ? 'Pay the deposit to hold this unit for 24 hours.' : 'Pay to complete your purchase.') + ' This proforma is valid until ' + time(o.expires_at) + '.';
+    $('#inv').innerHTML = `
+      <div class="inv-top"><div class="inv-brand"><img src="/brand/firmcop-icon.png" alt=""><div><b>FIRMCOP</b><small>SPACES</small></div></div>
+        <div class="inv-title"><h1>Proforma invoice</h1><p>No. <b>${esc(o.code)}</b> · ${esc(day(o.created_at))}</p><span class="inv-status st-${esc(o.status)}">${esc(STATUS[o.status] || o.status)}</span></div></div>
+      <p style="margin:14px 0 0;font-size:15px">${esc(statusLine)}</p>
+      <div class="inv-parties">
+        <div><h2>From</h2><p><b>${esc(s.shop_company || 'Firmcop Limited')}</b><br>KRA PIN ${esc(s.shop_kra_pin || '')}<br>${esc(s.contact_address || '')}<br>${esc(s.contact_phone || '')}${s.contact_email ? '<br>' + esc(s.contact_email) : ''}</p></div>
+        <div><h2>Bill to</h2><p><b>${esc(o.company || o.name)}</b>${o.company ? '<br>Attn: ' + esc(o.name) : ''}${o.kra_pin ? '<br>KRA PIN ' + esc(o.kra_pin) : ''}<br>${esc(o.phone)}${o.email ? '<br>' + esc(o.email) : ''}${o.site ? '<br>Delivery: ' + esc(o.site) : ''}</p></div></div>
+      <table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead>
+        <tbody><tr><td><b>${esc(o.item)}</b><br><span class="muted" style="font-size:13.5px">Shipping container, as is, from our Utawala yard${reserve ? ' · reservation' : ''}</span></td><td class="n">${o.qty}</td><td class="n">${kes(o.unit_price)}</td><td class="n">${kes(o.subtotal)}</td></tr></tbody></table>
+      <div class="inv-tot"><div><span>Subtotal</span><span>${kes(o.subtotal)}</span></div>
+        ${o.vat ? `<div><span>VAT ${Number(o.vat_rate)}%</span><span>${kes(o.vat_amount)}</span></div>` : '<div><span>VAT</span><span class="muted">not applied</span></div>'}
+        <div class="grand"><span>Total</span><span>${kes(o.total)}</span></div>
+        <div class="due"><span>${reserve ? 'Deposit due now (' + Number(o.deposit_pct) + '%)' : 'Amount due now'}</span><b>${kes(o.due_now)}</b></div>
+        ${reserve ? `<div><span>Balance after deposit</span><span>${kes(o.total - o.due_now)}</span></div>` : ''}</div>
+      <div class="inv-pay">
+        <div class="box"><h2>Pay by M-Pesa</h2><dl><dt>Paybill</dt><dd>${esc(s.shop_paybill || '')}</dd><dt>Account</dt><dd>${esc(s.shop_paybill_account || '')}</dd><dt>Amount</dt><dd>${kes(o.due_now)}</dd></dl></div>
+        <div class="box"><h2>${s.shop_bank ? 'Or by bank transfer' : 'After paying'}</h2>${s.shop_bank ? `<p style="margin:0;white-space:pre-line;font-size:15px">${esc(s.shop_bank)}</p>` : `<p style="margin:0;font-size:15px">Send the M-Pesa confirmation message with invoice number <b>${esc(o.code)}</b> on WhatsApp to ${esc(s.contact_phone || 'us')}. We confirm it and update this invoice.</p>`}</div></div>
+      <ul class="inv-notes">
+        <li>Please quote <b>${esc(o.code)}</b> when you pay or contact us.</li>
+        <li>${reserve ? 'The 24-hour hold starts once we confirm your deposit. If the balance is not paid in that time the unit is released.' : 'The unit is yours once we confirm full payment.'}</li>
+        <li>Prices are for the container as it is at our yard. Delivery and offloading are quoted separately.</li>
+        <li>This is a proforma invoice, not a tax invoice. A KRA eTIMS tax invoice is issued once payment is received.</li></ul>`;
+    const msg = 'Hello Firmcop, I have paid ' + kes(o.due_now) + ' for invoice ' + o.code + ' (' + o.item + '). M-Pesa code: ';
+    const phone = String(s.contact_phone || '').replace(/\D/g, '');
+    $('#wa').href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
+    if (o.status === 'paid' || o.status === 'cancelled') $('#wa').hidden = true;
+    $('#tools').hidden = false;
+  }).catch(() => fail('This invoice could not load just now. Try again in a moment, or WhatsApp us.'));
+  $('#print').onclick = () => window.print();
+})();
+</script>
+</body>
+</html>
