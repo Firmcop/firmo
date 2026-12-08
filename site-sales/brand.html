@@ -45,6 +45,28 @@
     const nameOf = (x) => [x.size, x.type].filter(Boolean).join(' · ');
     let ALL = [], filt = '';
     const isUnit = (x) => x.category === 'unit', HOME = R.key === 'containers';
+    // containers from the Portal ERP come one row per container; show one card per size, type and grade, listing each container
+    const slug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const grouped = (rows) => {
+      const out = [], by = {};
+      rows.forEach((x) => {
+        if (!x.container_no) { out.push(x); return; }
+        const k = 'g-' + slug([x.size, x.type, x.condition].join(' '));
+        if (!by[k]) { by[k] = { id: k, group: true, category: 'container', size: x.size, type: x.type, condition: x.condition, grade: x.grade, units: [], photos: [], sort: x.sort }; out.push(by[k]); }
+        by[k].units.push(x);
+      });
+      out.filter((g) => g.group).forEach((g) => {
+        g.units.sort((a, b) => (b.available > 0) - (a.available > 0) || (!!b.price - !!a.price) || (a.price || 0) - (b.price || 0) || String(a.container_no).localeCompare(b.container_no));
+        g.photos = [...new Set(g.units.flatMap((u) => (u.photos || []).filter(Boolean)))].slice(0, 12);
+        g.available = g.units.filter((u) => u.available > 0).length;
+        const pr = g.units.filter((u) => u.available > 0 && u.price).map((u) => u.price);
+        g.price = pr.length ? Math.min.apply(null, pr) : null; g.priceSame = pr.length > 0 && pr.every((v) => v === pr[0]);
+        g.checked_on = g.units.map((u) => u.checked_on).filter(Boolean).sort().pop();
+      });
+      return out;
+    };
+    const cnos = (g, n) => g.units.filter((u) => u.available > 0).map((u) => u.container_no);
+    const priceTxt = (x) => x.group ? (x.price ? (x.priceSame ? '' : 'from ') + kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price') : (x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price');
     const groups = [['', 'All'], ['unit', 'Ready-made units'], ['20', '20 ft containers'], ['40', '40 ft containers'], ['reefer', 'Reefers']];
     const inGroup = (x, g) => !g || (g === 'unit' ? isUnit(x) : isUnit(x) ? false : g === 'reefer' ? /reefer/i.test(x.type || '') : new RegExp('^' + g + '\\b').test(x.size) && !/reefer/i.test(x.type || ''));
     const card = (x) => {
@@ -55,18 +77,19 @@
           ${ph.length && !ph.some((p) => /^stock\//.test(p)) ? '<span class="similar">Photo of a similar unit we built</span>' : ''}
           <span class="badge ${held ? 'held' : 'real'}">${held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : x.available > 1 ? x.available + ' available' : 'Available'}</span></div>
         <div class="bd">${isUnit(x) ? '<p class="kind">Ready-made unit</p>' : ''}<h3><a class="open" href="#unit-${esc(x.id)}">${esc(nameOf(x))}</a></h3><p class="cond">${esc(x.condition || '')}</p>${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
-          <a class="more open" href="#unit-${esc(x.id)}">${ph.length > 1 ? 'See ' + ph.length + ' photos and details' : 'See details'} <span aria-hidden="true">→</span></a>
-          <p class="pr">${x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price'}</p>
-          <div class="acts">${x.price && !held ? `<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>`
+          ${x.group ? (() => { const n = cnos(x); return n.length ? `<p class="cnos"><span>Container${n.length > 1 ? 's' : ''}</span> ${n.slice(0, 3).map((c) => `<code>${esc(c)}</code>`).join(' ')}${n.length > 3 ? ` <a class="open" href="#unit-${esc(x.id)}">+${n.length - 3} more</a>` : ''}</p>` : ''; })() : x.container_no ? `<p class="cnos"><span>Container</span> <code>${esc(x.container_no)}</code></p>` : ''}
+          <a class="more open" href="#unit-${esc(x.id)}">${x.group ? (x.units.length > 1 ? 'See all ' + x.available + ' containers' : 'See details') + (ph.length > 1 ? ' and ' + ph.length + ' photos' : '') : ph.length > 1 ? 'See ' + ph.length + ' photos and details' : 'See details'} <span aria-hidden="true">→</span></a>
+          <p class="pr">${priceTxt(x)}</p>
+          <div class="acts">${x.group ? `<button type="button" class="btn${x.price ? '' : ' line'} open">${x.price ? 'Choose a container' : 'See containers'}</button>` : x.price && !held ? `<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>`
             : `<a class="btn line" href="/quote?${HOME ? 'brand=containers&amp;need=sales' : 'brand=' + encodeURIComponent(R.key)}&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}</div></div></article>`;
     };
     const draw = () => {
       const list = ALL.filter((x) => inGroup(x, filt));
-      $('#sfilter').innerHTML = groups.filter(([g]) => !g || ALL.some((x) => inGroup(x, g))).map(([g, l]) => `<button type="button" class="fchip" aria-pressed="${filt === g}" data-g="${g}">${esc(l)} <small>${ALL.filter((x) => inGroup(x, g)).length}</small></button>`).join('');
+      $('#sfilter').innerHTML = groups.filter(([g]) => !g || ALL.some((x) => inGroup(x, g))).map(([g, l]) => `<button type="button" class="fchip" aria-pressed="${filt === g}" data-g="${g}">${esc(l)} <small>${ALL.filter((x) => inGroup(x, g)).reduce((a, x) => a + (x.group ? x.available : 1), 0)}</small></button>`).join('');
       grid.innerHTML = list.length ? list.map(card).join('') : '<div class="empty" style="grid-column:1/-1">Nothing in this group right now. <a class="txtlink" href="/quote?brand=containers&amp;need=sales">Tell us what you need</a>.</div>';
     };
     FC.rpc('site_stock').then((rows) => {
-      ALL = Array.isArray(rows) ? rows : [];
+      ALL = grouped(Array.isArray(rows) ? rows : []);
       if (!HOME) { ALL = ALL.filter((x) => isUnit(x) && x.also_on === R.key); if (!ALL.length) return; grid.closest('section').hidden = false; $('#sfilter').hidden = true; draw(); fromHash(); return; }
       if (!ALL.length) { grid.closest('section').hidden = true; return; }
       if (ALL.some(isUnit)) { const h = $('#h-stock'); if (h) h.textContent = 'Containers and ready-made units for sale'; }
@@ -95,8 +118,10 @@
       if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'udlg'; dlg.className = 'udlg'; dlg.setAttribute('aria-labelledby', 'udlg-t'); document.body.appendChild(dlg);
         dlg.addEventListener('close', () => { if (/^#unit-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#stock'); });
         dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }); }
-      const facts = [['Size', x.size], ['Type', x.type], ['Condition', x.condition], ['Available', held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '') : (x.available > 1 ? x.available + ' units' : '1 unit')],
-        ['Stock checked', x.checked_on ? new Date(x.checked_on + 'T12:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '']].filter((f) => f[1]);
+      const facts = [['Size', x.size], ['Type', x.type], [x.grade ? 'Grade' : 'Condition', x.grade || x.condition], ...(x.container_no ? [['Container number', x.container_no]] : []),
+        ['Available', x.group ? x.available + ' container' + (x.available === 1 ? '' : 's') : held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '') : (x.available > 1 ? x.available + ' units' : '1 unit')],
+        ...(x.group || x.container_no ? [['Stock', 'Live from our yard records, updated every 15 minutes']] : []),
+        ['Stock checked', x.group || x.container_no ? '' : x.checked_on ? new Date(x.checked_on + 'T12:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '']].filter((f) => f[1]);
       dlg.innerHTML = `<div class="uv">
         <div class="gal">${ph.length ? `<div class="stage">${ph.map((p, i) => `<img src="${pic(p, 1280)}" alt="${esc(nameOf(x))}, photo ${i + 1} of ${ph.length}"${i === start ? '' : ' hidden'}>`).join('')}
             ${ph.length > 1 ? `<button type="button" class="pv" aria-label="Previous photo">‹</button><button type="button" class="nx" aria-label="Next photo">›</button><span class="cnt"></span>` : ''}</div>
@@ -105,11 +130,16 @@
           : '<div class="stage empty"><span>Photos coming. Ask us on WhatsApp for current photos.</span></div>'}</div>
         <div class="info"><button type="button" class="x" aria-label="Close">✕</button>
           <p class="eyebrow">${isUnit(x) ? 'Ready-made unit' : 'Container for sale'}</p><h2 id="udlg-t">${esc(nameOf(x))}</h2>
-          <p class="pr">${x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price'}</p>
-          <div class="acts">${x.price && !held ? '<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>'
-            : `<a class="btn" href="/quote?${HOME ? 'brand=containers&amp;need=sales' : 'brand=' + encodeURIComponent(R.key)}&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}
+          <p class="pr">${priceTxt(x)}</p>
+          ${x.group ? `<h3 style="margin-top:6px">Choose a container</h3><ul class="clist">${x.units.map((u) => { const h = u.available < 1;
+              return `<li${h ? ' class="held"' : ''}><code>${esc(u.container_no)}</code><span class="cp">${h ? 'Reserved' + (u.held_until ? ' until ' + new Date(u.held_until).toLocaleString('en-KE', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : u.price ? kes(u.price) : 'Ask for price'}</span>
+                <span class="ca">${!h && u.price ? `<button type="button" class="btn sm" data-act="buy" data-u="${esc(u.id)}">Buy</button><button type="button" class="btn line sm" data-act="reserve" data-u="${esc(u.id)}">Reserve</button>`
+                  : !h ? `<a class="btn line sm" href="/quote?brand=containers&amp;need=sales&amp;item=${encodeURIComponent(nameOf(u) + ', ' + (u.condition || '') + ', container ' + u.container_no)}">Ask</a>` : ''}</span></li>`; }).join('')}</ul>
+            <div class="acts">` : ''}
+          ${x.group ? '' : `<div class="acts">`}${x.group ? '' : x.price && !held ? '<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>'
+            : x.group ? '' : `<a class="btn" href="/quote?${HOME ? 'brand=containers&amp;need=sales' : 'brand=' + encodeURIComponent(R.key)}&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}
             <a class="btn line" href="#" data-wa-text="${esc('Hello Firmcop, I am asking about: ' + nameOf(x) + (x.condition ? ', ' + x.condition : '') + ' (' + location.origin + location.pathname + '#unit-' + x.id + ')')}">WhatsApp us</a></div>
-          ${x.price && !held ? `<p class="small">Reserve with a ${esc(String((FC.settings || {}).shop_deposit_pct || 10))}% deposit to hold it for 24 hours, or buy now. You get a proforma invoice straight away.</p>` : ''}
+          ${(x.group ? x.price : x.price && !held) ? `<p class="small">Reserve with a ${esc(String((FC.settings || {}).shop_deposit_pct || 10))}% deposit to hold it for 24 hours, or buy now. You get a proforma invoice straight away.</p>` : ''}
           <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           ${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
           ${x.details ? `<h3>What it comes with</h3><p class="det">${esc(x.details).replace(/\n/g, '<br>')}</p>` : ''}
@@ -121,7 +151,7 @@
         if (e.target === dlg || e.target.closest('.x')) return dlg.close();
         if (e.target.closest('.nx')) return show(i + 1); if (e.target.closest('.pv')) return show(i - 1);
         const t = e.target.closest('[data-t]'); if (t) return show(Number(t.dataset.t));
-        const a = e.target.closest('[data-act]'); if (a) { dlg.close(); order(x, a.dataset.act); return; }
+        const a = e.target.closest('[data-act]'); if (a) { const tgt = a.dataset.u && x.group ? x.units.find((u) => u.id === a.dataset.u) : x; dlg.close(); order(tgt, a.dataset.act); return; }
         const w = e.target.closest('[data-wa-text]'); if (w) { e.preventDefault(); e.stopPropagation(); FC.wa(w.dataset.waText); }
       };
       dlg.onkeydown = (e) => { if (imgs.length > 1 && e.key === 'ArrowRight') show(i + 1); if (imgs.length > 1 && e.key === 'ArrowLeft') show(i - 1); };
@@ -137,7 +167,7 @@
       let dlg = document.getElementById('sdlg');
       if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sdlg'; dlg.className = 'sdlg'; dlg.setAttribute('aria-labelledby', 'sdlg-t'); document.body.appendChild(dlg); }
       dlg.innerHTML = `<form method="dialog" class="sdf" novalidate>
-        <div class="hd"><p class="eyebrow">${isUnit(x) ? 'Ready-made unit' : 'Containers for sale'}</p><h2 id="sdlg-t">${esc(nameOf(x))}</h2><p class="cond">${esc(x.condition || '')}</p>
+        <div class="hd"><p class="eyebrow">${isUnit(x) ? 'Ready-made unit' : 'Containers for sale'}</p><h2 id="sdlg-t">${esc(nameOf(x))}</h2><p class="cond">${esc(x.condition || '')}${x.container_no ? ' · Container <b>' + esc(x.container_no) + '</b>' : ''}</p>
           <button type="button" class="x" aria-label="Close">✕</button></div>
         <fieldset class="kind"><legend class="vh">Reserve or buy</legend>
           <label><input type="radio" name="kind" value="reserve"${kind === 'reserve' ? ' checked' : ''}><span><b>Reserve</b><small>Pay a ${dep}% deposit; we hold it for 24 hours</small></span></label>
