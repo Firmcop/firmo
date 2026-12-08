@@ -1,4 +1,4 @@
-// ---------- Container stock: units for sale, a photo folder per unit, reservations and invoices (added by site-sales/overlay.py) ----------
+// ---------- Stock for sale: containers as they are and ready-made units, a photo folder per unit, reservations and invoices (added by site-sales/overlay.py) ----------
 // Buyers on /containers reserve (deposit holds the unit 24 h once confirmed here) or buy; each gets a proforma invoice.
 const STK_STATUS = { awaiting_payment: ['Awaiting payment', '#FFF1D6', '#6B4A00'], held: ['Deposit in · held', '#E4F2E8', '#1E5B33'], paid: ['Paid', '#E4F2E8', '#1E5B33'], expired: ['Expired', '#EEEFF0', '#55585E'], cancelled: ['Cancelled', '#EEEFF0', '#55585E'] };
 const stkPath = (u) => String(u || '').replace(/^.*\/storage\/v1\/object\/public\/media\//, '');
@@ -11,8 +11,8 @@ VIEWS.stock = async (m) => {
   const held = (u) => orders.filter((o) => o.stock_id === u.id && o.status === 'held' && new Date(o.hold_until) > new Date()).reduce((a, o) => a + o.qty, 0);
   const open = orders.filter((o) => o.status === 'awaiting_payment' || o.status === 'held');
   const badge = (st) => { const s = STK_STATUS[st] || [st, '#EEE', '#333']; return `<span class="small" style="background:${s[1]};color:${s[2]};padding:3px 8px;border-radius:3px;font-weight:600;white-space:nowrap">${esc(s[0])}</span>`; };
-  m.innerHTML = `<div class="top"><div><p class="eb">Website · Containers for sale</p><h1>Container stock</h1></div><div class="tools"><button class="btn" id="snew">Add a unit</button><button class="btn line" id="sset">Invoice settings</button></div></div>
-    <p class="muted" style="margin-top:0;max-width:820px">What is listed here shows on the Containers page. Buyers can <b>reserve</b> (they pay a ${esc(sets.shop_deposit_pct || '10')}% deposit; once you confirm it the unit is held for 24 hours) or <b>buy now</b>. Each gets a proforma invoice. Confirm payments below; a unit marked paid comes off stock. Holds and unpaid invoices lapse on their own.</p>
+  m.innerHTML = `<div class="top"><div><p class="eb">Website · Containers for sale</p><h1>Stock for sale</h1></div><div class="tools"><button class="btn" id="snew">Add a container</button><button class="btn" id="snewu">Add a ready-made unit</button><button class="btn line" id="sset">Invoice settings</button></div></div>
+    <p class="muted" style="margin-top:0;max-width:820px">What is listed here shows on the Containers page: containers as they are, and finished units ready to go (a studio house, an office, stalls). Buyers can <b>reserve</b> (they pay a ${esc(sets.shop_deposit_pct || '10')}% deposit; once you confirm it the unit is held for 24 hours) or <b>buy now</b>. Each gets a proforma invoice. Confirm payments below; a unit marked paid comes off stock. Holds and unpaid invoices lapse on their own.</p>
     <h2 style="font-size:18px;margin:18px 0 8px">Reservations and invoices ${open.length ? `<span class="small muted">· ${open.length} open</span>` : ''}</h2>
     ${orders.length ? `<div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Buyer</th><th>Unit</th><th class="n">Due now</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody>
       ${orders.map((o) => `<tr data-o="${esc(o.id)}"><td><b>${esc(o.code)}</b><br><span class="small muted">${o.kind === 'reserve' ? 'Reserve' : 'Buy'} · ${when(o.created_at)}</span></td>
@@ -27,7 +27,7 @@ VIEWS.stock = async (m) => {
     <h2 style="font-size:18px;margin:24px 0 8px">Units for sale <span class="small muted">· tap a unit to edit it or add photos</span></h2>
     <div class="tablewrap"><table><thead><tr><th>Photos</th><th>Unit</th><th class="n">In yard</th><th class="n">Free now</th><th class="n">Price (excl. VAT)</th><th>On website</th><th>Checked</th></tr></thead><tbody id="stb">
       ${units.map((u) => `<tr data-u="${esc(u.id)}" style="cursor:pointer"><td>${u.photos.length ? `<img src="${esc(stkThumb(u.photos[0]))}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:3px;vertical-align:middle"> <span class="small muted">${u.photos.length}</span>` : '<span class="small muted">none</span>'}</td>
-        <td><b>${esc(u.size)}${u.type ? ' · ' + esc(u.type) : ''}</b><br><span class="small muted">${esc(u.condition || '')}</span></td><td class="n">${u.qty}</td><td class="n">${Math.max(0, u.qty - held(u))}</td>
+        <td><b>${esc(u.size)}${u.type ? ' · ' + esc(u.type) : ''}</b><br><span class="small muted">${u.category === 'unit' ? 'Ready-made · ' : ''}${esc(u.condition || '')}</span></td><td class="n">${u.qty}</td><td class="n">${Math.max(0, u.qty - held(u))}</td>
         <td class="n">${u.price_kes ? kes(u.price_kes) : '<span class="small muted">Ask for price</span>'}</td><td>${u.show && u.qty > 0 ? 'Yes' : '<span class="muted">No</span>'}</td><td class="small">${esc(u.checked_on || '')}</td></tr>`).join('')}</tbody></table></div>`;
   m.querySelectorAll('tr[data-o] [data-a]').forEach((b) => b.onclick = async (e) => {
     e.stopPropagation(); const a = b.dataset.a, o = orders.find((x) => x.id === b.closest('tr').dataset.o);
@@ -36,17 +36,20 @@ VIEWS.stock = async (m) => {
     try { await rpc('stock_order_set', { _id: o.id, _action: a }); toast(o.code + ': ' + { deposit: 'held for 24 hours', paid: 'marked paid', cancel: 'cancelled', extend: 'held 24 hours more' }[a]); VIEWS.stock(m); }
     catch (ex) { toast(ex.message, true); }
   });
-  const edit = (u) => {
-    u = u || { size: '', type: 'Dry container', condition: '', qty: 1, price_kes: null, notes: '', photos: [], show: true, sort: (units.length + 1), checked_on: new Date().toISOString().slice(0, 10) };
+  const edit = (u, cat) => {
+    u = u || { category: cat || 'container', size: '', type: cat === 'unit' ? '' : 'Dry container', condition: cat === 'unit' ? 'New build' : '', details: '', qty: 1, price_kes: null, notes: '', photos: [], show: true, sort: (units.length + 1), checked_on: new Date().toISOString().slice(0, 10) };
     const photos = u.photos.slice(); let busyUp = 0;
-    const d = drawer(u.id ? u.size + (u.type ? ' · ' + u.type : '') : 'New unit', 'Container for sale', `<form class="f" id="uf">
-      <label class="fl">Size<input name="size" value="${esc(u.size)}" placeholder="e.g. 40 ft high cube" required></label>
-      <label class="fl">Type<input name="type" value="${esc(u.type || '')}" placeholder="e.g. Dry container, Reefer"></label>
-      <label class="fl">Condition<input name="condition" value="${esc(u.condition || '')}" placeholder="e.g. One-trip, Used cargo-worthy"></label>
+    const U = (u.category || 'container') === 'unit';
+    const d = drawer(u.id ? u.size + (u.type ? ' · ' + u.type : '') : U ? 'New ready-made unit' : 'New container', U ? 'Ready-made unit for sale' : 'Container for sale', `<form class="f" id="uf">
+      <label class="fl wide">What is it<select name="category"><option value="container"${U ? '' : ' selected'}>A container as it is</option><option value="unit"${U ? ' selected' : ''}>A ready-made unit (studio house, office, stalls…)</option></select></label>
+      <label class="fl">Size<input name="size" value="${esc(u.size)}" placeholder="${U ? 'e.g. 20 ft' : 'e.g. 40 ft high cube'}" required></label>
+      <label class="fl">${U ? 'What it is' : 'Type'}<input name="type" value="${esc(u.type || '')}" placeholder="${U ? 'e.g. Studio house, Office, 5-door stalls' : 'e.g. Dry container, Reefer'}"></label>
+      <label class="fl">Condition<input name="condition" value="${esc(u.condition || '')}" placeholder="${U ? 'e.g. New build, Used, refurbished' : 'e.g. One-trip, Used cargo-worthy'}"></label>
       <label class="fl">Units in the yard<input name="qty" type="number" min="0" step="1" value="${u.qty}"></label>
       <label class="fl">Price, excl. VAT (KES)<input name="price" inputmode="numeric" value="${u.price_kes ? Math.round(u.price_kes) : ''}" placeholder="blank = Ask for price"></label>
       <label class="fl">Checked on<input name="checked_on" type="date" value="${esc(u.checked_on || '')}"></label>
-      <label class="fl wide">Notes for buyers <span class="small muted">optional</span><input name="notes" value="${esc(u.notes || '')}" maxlength="300" placeholder="e.g. Repainted blue, new door seals"></label>
+      <label class="fl wide">Notes for buyers <span class="small muted">optional</span><input name="notes" value="${esc(u.notes || '')}" maxlength="300" placeholder="${U ? 'e.g. Ready to deliver this week' : 'e.g. Repainted blue, new door seals'}"></label>
+      <label class="fl wide">What it comes with <span class="small muted">optional; buyers open this on the card</span><textarea name="details" rows="4" maxlength="1200" placeholder="e.g. Insulated walls and roof, 1 window, lockable door, sockets and lights, floor finish">${esc(u.details || '')}</textarea></label>
       <label class="fl"><span><input type="checkbox" name="show" ${u.show ? 'checked' : ''}> Show on the website</span></label><label class="fl">Order in the list<input name="sort" type="number" value="${u.sort || 0}"></label>
       <div class="wide"><p class="small" style="margin:6px 0"><b>Photo folder</b> <span class="muted">· the first photo is the cover; the website adds the Firmcop watermark</span></p>
         <div id="uph" style="display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -64,7 +67,7 @@ VIEWS.stock = async (m) => {
       for (const file of files) { try { photos.push(stkPath(await uploadFile(await qwShrink(file), folder))); } catch (ex) { toast(ex.message, true); } busyUp--; draw(); } };
     f.onsubmit = async (e) => { e.preventDefault(); if (busyUp) return toast('Wait for the photos to finish uploading', true);
       const price = Number(String(f.price.value).replace(/[^\d.]/g, ''));
-      const row = { size: f.size.value.trim(), type: f.type.value.trim() || null, condition: f.condition.value.trim() || null, qty: Math.max(0, parseInt(f.qty.value, 10) || 0),
+      const row = { category: f.category.value, details: f.details.value.trim() || null, size: f.size.value.trim(), type: f.type.value.trim() || null, condition: f.condition.value.trim() || null, qty: Math.max(0, parseInt(f.qty.value, 10) || 0),
         price_kes: price > 0 ? price : null, notes: f.notes.value.trim() || null, show: f.show.checked, sort: parseInt(f.sort.value, 10) || 0, checked_on: f.checked_on.value || null, photos, updated_at: new Date().toISOString() };
       if (!row.size) return toast('Give the size, e.g. 20 ft', true);
       try { if (u.id) await api('container_stock?id=eq.' + u.id, { method: 'PATCH', body: row }); else await api('container_stock', { method: 'POST', body: row });
@@ -73,7 +76,8 @@ VIEWS.stock = async (m) => {
       try { await api('container_stock?id=eq.' + u.id, { method: 'DELETE' }); toast('Deleted'); d.close(); VIEWS.stock(m); } catch (ex) { toast(ex.message, true); } };
   };
   $('#stb', m).onclick = (e) => { const tr = e.target.closest('tr[data-u]'); if (tr) edit(units.find((x) => x.id === tr.dataset.u)); };
-  $('#snew', m).onclick = () => edit(null);
+  $('#snew', m).onclick = () => edit(null, 'container');
+  $('#snewu', m).onclick = () => edit(null, 'unit');
   $('#sset', m).onclick = () => {
     const F = [['shop_company', 'Company name on invoices'], ['shop_kra_pin', 'KRA PIN'], ['shop_paybill', 'M-Pesa Paybill'], ['shop_paybill_account', 'Paybill account number'],
       ['shop_deposit_pct', 'Reservation deposit (% of total)'], ['shop_vat_rate', 'VAT rate (%)'], ['shop_bank', 'Bank transfer details (bank, branch, account name and number); blank = not shown']];

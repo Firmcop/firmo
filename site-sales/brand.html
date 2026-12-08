@@ -44,15 +44,17 @@
     const pic = (p, w) => '/api/wm?p=' + encodeURIComponent(p).replace(/%2F/g, '/') + '&w=' + w + '&v=4';
     const nameOf = (x) => [x.size, x.type].filter(Boolean).join(' · ');
     let ALL = [], filt = '';
-    const groups = [['', 'All'], ['20', '20 ft'], ['40', '40 ft'], ['reefer', 'Reefers']];
-    const inGroup = (x, g) => !g || (g === 'reefer' ? /reefer/i.test(x.type || '') : new RegExp('^' + g + '\\b').test(x.size) && !/reefer/i.test(x.type || ''));
+    const isUnit = (x) => x.category === 'unit';
+    const groups = [['', 'All'], ['unit', 'Ready-made units'], ['20', '20 ft containers'], ['40', '40 ft containers'], ['reefer', 'Reefers']];
+    const inGroup = (x, g) => !g || (g === 'unit' ? isUnit(x) : isUnit(x) ? false : g === 'reefer' ? /reefer/i.test(x.type || '') : new RegExp('^' + g + '\\b').test(x.size) && !/reefer/i.test(x.type || ''));
     const card = (x) => {
       const ph = (x.photos || []).filter(Boolean), held = x.available < 1;
       return `<article class="scard" data-id="${esc(x.id)}">
         <div class="ph" data-i="0">${ph.length ? ph.map((p, i) => `<img src="${pic(p, 640)}" alt="${esc(nameOf(x))}${ph.length > 1 ? ', photo ' + (i + 1) + ' of ' + ph.length : ''}" loading="lazy"${i ? ' hidden' : ''}>`).join('') : '<span class="nophoto">Photo coming</span>'}
           ${ph.length > 1 ? `<button type="button" class="pv" aria-label="Previous photo">‹</button><button type="button" class="nx" aria-label="Next photo">›</button><span class="cnt">1/${ph.length}</span>` : ''}
           <span class="badge ${held ? 'held' : 'real'}">${held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : x.available > 1 ? x.available + ' available' : 'Available'}</span></div>
-        <div class="bd"><h3>${esc(nameOf(x))}</h3><p class="cond">${esc(x.condition || '')}</p>${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
+        <div class="bd">${isUnit(x) ? '<p class="kind">Ready-made unit</p>' : ''}<h3>${esc(nameOf(x))}</h3><p class="cond">${esc(x.condition || '')}</p>${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
+          ${x.details ? `<details class="dt"><summary>What it comes with</summary><p>${esc(x.details).replace(/\n/g, '<br>')}</p></details>` : ''}
           <p class="pr">${x.price ? kes(x.price) + ' <small>excl. VAT</small>' : 'Ask for price'}</p>
           <div class="acts">${x.price && !held ? `<button type="button" class="btn" data-act="buy">Buy now</button><button type="button" class="btn line" data-act="reserve">Reserve</button>`
             : `<a class="btn line" href="/quote?brand=containers&amp;need=sales&amp;item=${encodeURIComponent(nameOf(x) + ', ' + (x.condition || ''))}">${held ? 'Ask about it' : 'Ask for price'}</a>`}</div></div></article>`;
@@ -65,6 +67,7 @@
     FC.rpc('site_stock').then((rows) => {
       ALL = Array.isArray(rows) ? rows : [];
       if (!ALL.length) { grid.closest('section').hidden = true; return; }
+      if (ALL.some(isUnit)) { const h = $('#h-stock'); if (h) h.textContent = 'Containers and ready-made units for sale'; }
       draw();
       const box = $('#bstock'), prices = ALL.map((x) => x.price).filter(Boolean), units = ALL.reduce((a, x) => a + (x.available || 0), 0);
       if (box) { box.innerHTML = `<p class="upd"><span class="dot" aria-hidden="true"></span>${units} unit${units === 1 ? '' : 's'} in stock at the yard${prices.length ? ' · from ' + kes(Math.min.apply(null, prices)) : ''}</p>`; box.hidden = false; }
@@ -84,7 +87,7 @@
       let dlg = document.getElementById('sdlg');
       if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sdlg'; dlg.className = 'sdlg'; dlg.setAttribute('aria-labelledby', 'sdlg-t'); document.body.appendChild(dlg); }
       dlg.innerHTML = `<form method="dialog" class="sdf" novalidate>
-        <div class="hd"><p class="eyebrow">Containers for sale</p><h2 id="sdlg-t">${esc(nameOf(x))}</h2><p class="cond">${esc(x.condition || '')}</p>
+        <div class="hd"><p class="eyebrow">${isUnit(x) ? 'Ready-made unit' : 'Containers for sale'}</p><h2 id="sdlg-t">${esc(nameOf(x))}</h2><p class="cond">${esc(x.condition || '')}</p>
           <button type="button" class="x" aria-label="Close">✕</button></div>
         <fieldset class="kind"><legend class="vh">Reserve or buy</legend>
           <label><input type="radio" name="kind" value="reserve"${kind === 'reserve' ? ' checked' : ''}><span><b>Reserve</b><small>Pay a ${dep}% deposit; we hold it for 24 hours</small></span></label>
