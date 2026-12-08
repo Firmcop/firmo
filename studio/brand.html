@@ -41,7 +41,7 @@
   const grid = $('#sgrid');
   if (grid) {
     const kes = (n) => 'KES ' + FC.fmt(Math.round(n));
-    const pic = (p, w) => '/api/wm?p=' + encodeURIComponent(p).replace(/%2F/g, '/') + '&w=' + w + '&v=4';
+    const pic = (p, w) => '/api/wm?p=' + encodeURIComponent(p).replace(/%2F/g, '/') + '&w=' + w + '&v=5';
     const nameOf = (x) => [x.size, x.type].filter(Boolean).join(' · ');
     let ALL = [], filt = '';
     const isUnit = (x) => x.category === 'unit', HOME = R.key === 'containers';
@@ -52,6 +52,7 @@
       return `<article class="scard" data-id="${esc(x.id)}">
         <div class="ph" data-i="0">${ph.length ? ph.map((p, i) => `<img src="${pic(p, 640)}" alt="${esc(nameOf(x))}${ph.length > 1 ? ', photo ' + (i + 1) + ' of ' + ph.length : ''}" loading="lazy"${i ? ' hidden' : ''}>`).join('') : '<span class="nophoto">Photo coming</span>'}
           ${ph.length > 1 ? `<button type="button" class="pv" aria-label="Previous photo">‹</button><button type="button" class="nx" aria-label="Next photo">›</button><span class="cnt">1/${ph.length}</span>` : ''}
+          ${ph.length && !ph.some((p) => /^stock\//.test(p)) ? '<span class="similar">Photo of a similar unit we built</span>' : ''}
           <span class="badge ${held ? 'held' : 'real'}">${held ? 'Reserved' + (x.held_until ? ' until ' + new Date(x.held_until).toLocaleString('en-KE', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') : x.available > 1 ? x.available + ' available' : 'Available'}</span></div>
         <div class="bd">${isUnit(x) ? '<p class="kind">Ready-made unit</p>' : ''}<h3>${esc(nameOf(x))}</h3><p class="cond">${esc(x.condition || '')}</p>${x.notes ? `<p class="nt">${esc(x.notes)}</p>` : ''}
           ${x.details ? `<details class="dt"><summary>What it comes with</summary><p>${esc(x.details).replace(/\n/g, '<br>')}</p></details>` : ''}

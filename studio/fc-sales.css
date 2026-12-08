@@ -351,3 +351,5 @@ dialog.sdlg{overflow-x:hidden}
 .sdf *{box-sizing:border-box}
 .sdf .fld{min-width:0}
 .sdf .fld input,.sdf .fld select{width:100%}
+
+.scard .similar{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 120px);background:rgba(17,17,17,.72);color:#fff;font-size:11.5px;line-height:1.3;padding:3px 7px;border-radius:3px}
