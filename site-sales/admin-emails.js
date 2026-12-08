@@ -1,5 +1,5 @@
 // ---------- Emails: what the site has emailed to customers, and email setup (added by site-sales/overlay.py) ----------
-// Invoices, confirmations and newsletters go through email_outbox and the email-send function (Resend).
+// Invoices, confirmations and newsletters go through email_outbox and the email-send function (your web host's mailbox over SMTP, or Resend).
 async function emailFn(body) {
   const cfg = window.FC_SUPA, t = await FC.auth.token();
   const r = await fetch(cfg.url + '/functions/v1/email-send', { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -15,12 +15,14 @@ VIEWS.emails = async (m) => {
     emailFn({ action: 'status' }).catch((e) => ({ error: e.message })),
     api("site_settings?select=key,value&key=like.email_*").then((r) => Object.fromEntries(r.map((x) => [x.key, x.value]))).catch(() => ({}))]);
   const badge = (s) => { const b = EM_ST[s] || [s, '#EEE', '#333']; return `<span class="small" style="background:${b[1]};color:${b[2]};padding:3px 8px;border-radius:3px;font-weight:600;white-space:nowrap">${esc(b[0])}</span>`; };
-  const skipped = rows.filter((r) => r.status === 'skipped' && /RESEND_API_KEY/.test(r.error || '')).length;
+  const skipped = rows.filter((r) => r.status === 'skipped' && /not set up|RESEND_API_KEY/.test(r.error || '')).length;
   m.innerHTML = `<div class="top"><div><p class="eb">Website · Customer emails</p><h1>Emails</h1></div><div class="tools"><button class="btn" id="enews">Send a newsletter</button><button class="btn line" id="etest">Send a test</button><button class="btn line" id="eprev">Preview emails</button><button class="btn line" id="eset">Email settings</button></div></div>
-    ${st.error ? `<p class="muted">${esc(st.error)}</p>` : st.key ? `<p style="margin:0 0 14px;padding:12px 14px;background:#E4F2E8;border-radius:4px;max-width:860px"><b>Email is on.</b> Sending as ${esc(st.from || '')}. Customers get their proforma invoices, deposit and payment confirmations, and a reply to every request that has an email address.</p>`
+    ${st.error ? `<p class="muted">${esc(st.error)}</p>` : st.key ? `<p style="margin:0 0 14px;padding:12px 14px;background:#E4F2E8;border-radius:4px;max-width:860px"><b>Email is on.</b> Sending as ${esc(st.from || '')}${st.via === 'smtp' ? ' through your mailbox at ' + esc((st.smtp || {}).host || '') : ''}. Customers get their proforma invoices, deposit and payment confirmations, and a reply to every request that has an email address.</p>`
       : `<div style="margin:0 0 16px;padding:14px 16px;background:#FFF1D6;border-radius:4px;max-width:860px"><b>Email is not switched on yet.</b> ${skipped ? skipped + ' email' + (skipped === 1 ? '' : 's') + ' could not be sent. ' : ''}To switch it on:
-        <ol style="margin:8px 0 0 18px;padding:0;line-height:1.7"><li>Create a free account at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> and add the domain <b>firmcop.com</b> (Resend shows the DNS records to add).</li>
-        <li>In Resend, create an API key.</li><li>In Supabase, open Edge Functions › Secrets and add <b>RESEND_API_KEY</b> with that key.</li><li>Come back here and press <b>Send a test</b>.</li></ol></div>`}
+        <ol style="margin:8px 0 0 18px;padding:0;line-height:1.7"><li>In your web host's control panel (cPanel › Email Accounts › Connect Devices, or similar), find the mailbox's <b>outgoing (SMTP) server</b>, e.g. mail.firmcop.com, and its <b>SSL port 465</b>.</li>
+        <li>Press <b>Email settings</b> here and fill in the outgoing server, port 465 and the full email address${(st.smtp || {}).host ? ` <span class="muted">(saved: ${esc(st.smtp.host)}, ${esc(st.smtp.user || 'no address')})</span>` : ''}.</li>
+        <li>In Supabase, open Edge Functions › Secrets and add <b>SMTP_PASSWORD</b> with that mailbox's password${(st.smtp || {}).password ? ' <span class="muted">(added)</span>' : ''}. Never type the password into this admin or a chat.</li>
+        <li>Come back here and press <b>Send a test</b>.</li></ol></div>`}
     <div class="tablewrap"><table><thead><tr><th>When</th><th>Email</th><th>To</th><th>About</th><th>Status</th><th></th></tr></thead><tbody id="etb">
     ${rows.map((r) => `<tr data-e="${esc(r.id)}"><td class="small">${when(r.created_at)}</td><td>${esc(EM_NAME[r.template] || r.template)}</td><td class="small">${esc(r.to_email)}</td><td class="small">${esc(r.ref || '')}</td>
       <td>${badge(r.status)}${r.error && r.status !== 'sent' ? `<br><span class="small muted">${esc(r.error)}</span>` : ''}</td>
@@ -44,7 +46,10 @@ VIEWS.emails = async (m) => {
     $('#ept', d.el).onchange = show; show();
   };
   $('#eset', m).onclick = () => {
-    const F = [['email_from', 'Sender, e.g. Firmcop <hello@firmcop.com> (the domain must be verified in Resend)'], ['email_reply_to', 'Replies go to'], ['email_site_url', 'Website address used in email links']];
+    const F = [['email_smtp_host', 'Outgoing mail server (SMTP), e.g. mail.firmcop.com'], ['email_smtp_port', 'Port: 465 (SSL). Ports 25 and 587 do not work from Supabase'], ['email_smtp_user', 'Mailbox address (also the login), e.g. info@firmcop.com'],
+      ['email_smtp_per_run', 'Emails sent every 2 minutes (8 = 240 an hour; keep under your host\'s hourly limit)'],
+      ['email_from', 'Sender name and address, e.g. Firmcop <info@firmcop.com> (must be the mailbox address above)'], ['email_reply_to', 'Replies go to'], ['email_site_url', 'Website address used in email links']];
+    if (!sets.email_smtp_port) sets.email_smtp_port = '465'; if (!sets.email_smtp_per_run) sets.email_smtp_per_run = '8';
     const d = drawer('Email settings', 'Emails', `<form class="f" id="esf">${F.map(([k, l]) => `<label class="fl wide">${esc(l)}<input name="${k}" value="${esc(sets[k] || '')}"></label>`).join('')}<div class="wide tools"><button class="btn" type="submit">Save</button></div></form>`);
     $('#esf', d.el).onsubmit = async (ev) => { ev.preventDefault(); const fm = ev.target;
       try { await api('site_settings?on_conflict=key', { method: 'POST', body: F.map(([k, l]) => ({ key: k, label: 'Emails: ' + l, value: String(fm[k].value).trim() })), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });

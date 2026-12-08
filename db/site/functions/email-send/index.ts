@@ -1,8 +1,11 @@
 // email-send: sends what the site queues in public.email_outbox, through Resend.
 // Woken by the database (email_kick, and every 2 minutes by cron) with the shared vault secret, or by staff
 // from Admin › Emails ("status", "test", "preview"). Each template is rendered here from its saved data.
-// Secret: RESEND_API_KEY (Supabase › Edge Functions › Secrets). Sender, reply-to and link address are site settings.
+// Sends through your own mailbox (SMTP: site settings email_smtp_host / _port / _user, password in the Supabase secret SMTP_PASSWORD),
+// or through Resend if RESEND_API_KEY is set instead. Sender, reply-to and link address are site settings.
+// Supabase blocks outgoing ports 25 and 587, so SMTP uses port 465 (SSL).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -193,6 +196,21 @@ async function render(row: { template: string; data: D; to_email: string; market
   return { subject: t.subject(row.data, s), html, text, unsub };
 }
 
+function smtpConf(s: S) {
+  const host = (s.email_smtp_host || "").trim(), user = (s.email_smtp_user || "").trim(), pass = (Deno.env.get("SMTP_PASSWORD") || "").trim();
+  return { host, user, pass, port: Number(s.email_smtp_port) || 465, ready: !!(host && user && pass) };
+}
+// the sender must be the mailbox itself, or most hosts refuse the email
+function smtpFrom(s: S, user: string) {
+  const f = (s.email_from || "").trim();
+  return f.toLowerCase().includes(user.toLowerCase()) ? f : `Firmcop <${user}>`;
+}
+async function sendSmtp(client: SMTPClient, s: S, user: string, row: any) {
+  const m = await render(row, s);
+  await client.send({ from: smtpFrom(s, user), to: row.to_email, replyTo: s.email_reply_to || s.contact_email || undefined, subject: m.subject, content: m.text, html: m.html,
+    ...(m.unsub ? { headers: { "List-Unsubscribe": `<${m.unsub}>` } } : {}) });
+  return "smtp";
+}
 async function sendOne(key: string, s: S, row: any) {
   const m = await render(row, s);
   const r = await fetch("https://api.resend.com/emails", {
@@ -206,26 +224,35 @@ async function sendOne(key: string, s: S, row: any) {
 }
 
 async function dispatch() {
-  const s = await settings(), key = (Deno.env.get("RESEND_API_KEY") || "").trim(), log: unknown[] = [];
-  const due = await rest(`email_outbox?select=*&status=eq.queued&next_try=lte.${new Date().toISOString()}&order=created_at.asc&limit=25`);
+  const s = await settings(), key = (Deno.env.get("RESEND_API_KEY") || "").trim(), log: unknown[] = [], sm = smtpConf(s);
+  // a mailbox on a web host usually allows a few hundred emails an hour, so send a few at a time (every 2 minutes)
+  const per = sm.ready ? Math.max(1, Math.min(25, Number(s.email_smtp_per_run) || 8)) : 25;
+  const due = await rest(`email_outbox?select=*&status=eq.queued&next_try=lte.${new Date().toISOString()}&order=created_at.asc&limit=${per}`);
+  let client: SMTPClient | null = null;
   for (const row of due) {
     const claim = await rest(`email_outbox?id=eq.${row.id}&status=eq.queued`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "sending", attempts: row.attempts + 1 }) });
     if (!claim.length) continue;
     const set = (b: D) => rest(`email_outbox?id=eq.${row.id}`, { method: "PATCH", body: JSON.stringify(b) });
     try {
       if (row.marketing && (await rest(`email_suppressed?select=email&email=eq.${encodeURIComponent(row.to_email)}`)).length) { await set({ status: "skipped", error: "This address unsubscribed" }); continue; }
-      if (!key) { await set({ status: "skipped", error: "Email is not set up yet: add RESEND_API_KEY in Supabase" }); log.push({ id: row.id, skipped: true }); continue; }
-      const pid = await sendOne(key, s, row);
+      if (!sm.ready && !key) { await set({ status: "skipped", error: "Email is not set up yet: add the mailbox settings in Admin › Emails" }); log.push({ id: row.id, skipped: true }); continue; }
+      let pid: string;
+      if (sm.ready) {
+        if (!client) client = new SMTPClient({ connection: { hostname: sm.host, port: sm.port, tls: sm.port === 465, auth: { username: sm.user, password: sm.pass } } });
+        pid = await sendSmtp(client, s, sm.user, row);
+      } else pid = await sendOne(key, s, row);
       await set({ status: "sent", provider_id: pid, error: null, sent_at: new Date().toISOString() });
       if (row.lead_id) await rest("lead_events", { method: "POST", body: JSON.stringify({ lead_id: row.lead_id, kind: "emailed", note: `${row.template} emailed to ${row.to_email}` }) }).catch(() => {});
       log.push({ id: row.id, sent: true });
     } catch (e) {
       const msg = String((e as Error).message || e).slice(0, 500), n = row.attempts + 1;
-      const final = n >= 5 || /Resend 4(0[0-3]|22)/.test(msg);   // a rejected address or bad setup will not fix itself
+      const final = n >= 5 || /Resend 4(0[0-3]|22)/.test(msg) || /\b(535|550|553|554)\b|authenticat/i.test(msg);   // a rejected address or wrong password will not fix itself
+      if (sm.ready && client) { try { await client.close(); } catch (_) { /* ignore */ } client = null; }
       await set(final ? { status: "failed", error: msg } : { status: "queued", error: msg, next_try: new Date(Date.now() + 2 ** n * 60000).toISOString() });
       log.push({ id: row.id, error: msg });
     }
   }
+  if (client) { try { await client.close(); } catch (_) { /* ignore */ } }
   return { ran: log.length, log };
 }
 
@@ -238,8 +265,9 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   try {
     if (body.action === "status") {
-      const s = await settings();
-      return json({ key: !!(Deno.env.get("RESEND_API_KEY") || "").trim(), from: s.email_from, reply_to: s.email_reply_to, site: s.email_site_url, templates: Object.keys(T) });
+      const s = await settings(), sm = smtpConf(s), rk = !!(Deno.env.get("RESEND_API_KEY") || "").trim();
+      return json({ key: sm.ready || rk, via: sm.ready ? "smtp" : rk ? "resend" : "", from: sm.ready ? smtpFrom(s, sm.user) : s.email_from, reply_to: s.email_reply_to, site: s.email_site_url,
+        smtp: { host: sm.host, port: sm.port, user: sm.user, password: !!sm.pass }, templates: Object.keys(T) });
     }
     if (body.action === "preview") {
       const s = await settings(); const t = String(body.template || "proforma");
