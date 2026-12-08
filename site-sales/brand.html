@@ -205,6 +205,34 @@
       dlg.showModal(); f.name.focus();
     }
   }
+  // brochure download: a short form, saved as a lead; the PDF is built from the published designs
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-fc-brochure]'); if (!a) return; e.preventDefault();
+    const key = a.dataset.fcBrochure, name = (a.textContent.match(/Download the (.+) brochure/) || [])[1] || 'Firmcop';
+    let dlg = document.getElementById('bdlg');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'bdlg'; dlg.className = 'sdlg'; dlg.setAttribute('aria-labelledby', 'bdlg-t'); document.body.appendChild(dlg); dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); }); }
+    dlg.innerHTML = `<form method="dialog" class="sdf" novalidate><div class="hd"><p class="eyebrow">Brochure · PDF</p><h2 id="bdlg-t">The ${esc(name)} brochure</h2><p class="cond">Our current designs, with photos and how to order.</p><button type="button" class="x" aria-label="Close">✕</button></div>
+      <label class="fld">Your name<input name="name" autocomplete="name" required></label>
+      <label class="fld">Phone or WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="07XX XXX XXX"></label>
+      <label class="fld">Email <span class="opt">we also email you the link</span><input name="email" type="email" autocomplete="email"></label>
+      <p class="err" role="alert" hidden></p>
+      <div class="foot"><button type="submit" class="btn">Get the brochure</button><p class="small">Give a phone number or an email. We may follow up once to help with your plans.</p></div></form>`;
+    const f = dlg.querySelector('form'), err = f.querySelector('.err');
+    f.querySelector('.x').onclick = () => dlg.close();
+    f.onsubmit = async (ev) => {
+      ev.preventDefault(); err.hidden = true;
+      if (!f.name.value.trim()) { err.textContent = 'Please give your name'; err.hidden = false; f.name.focus(); return; }
+      if (f.phone.value.replace(/\D/g, '').length < 9 && !f.email.value.trim()) { err.textContent = 'Give a phone number or an email address'; err.hidden = false; f.phone.focus(); return; }
+      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Preparing…';
+      try {
+        const r = await FC.rpc('site_brochure_request', { _brand: key, _name: f.name.value, _phone: f.phone.value || null, _email: f.email.value || null, _page: (location.pathname + location.search).slice(0, 200) });
+        f.innerHTML = `<div class="hd"><p class="eyebrow">Brochure · PDF</p><h2 id="bdlg-t">Your brochure is ready</h2><button type="button" class="x" aria-label="Close">✕</button></div>
+          <p>${f.email && f.email.value ? 'We have also emailed you the link.' : 'Thank you.'}</p><div class="foot"><a class="btn" href="${esc(r.url.replace(/^https?:\/\/[^/]+/, ''))}" target="_blank" rel="noopener">Open the brochure (PDF)</a></div>`;
+        f.querySelector('.x').onclick = () => dlg.close();
+      } catch (ex) { err.textContent = String(ex.message || ex).replace(/^\w+: /, ''); err.hidden = false; b.disabled = false; b.textContent = 'Get the brochure'; }
+    };
+    dlg.showModal(); f.name.focus();
+  });
   // this brand's projects: completed work first, labelled concepts after
   S.projects().then((ws) => {
     const mine = ws.filter((w) => (R.works || []).includes(w.type) && w.cover);

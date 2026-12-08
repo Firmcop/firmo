@@ -233,7 +233,10 @@
     const old = document.getElementById('fc-foot'); if (old) old.remove();
     const f = document.createElement('footer'); f.id = 'fc-foot'; f.className = 'fc-foot';
     const st = FC.settings;
-    f.innerHTML = `<div class="in">
+    f.innerHTML = `<div class="news"><div><h2>Stock, new builds and offers</h2><p>About once a month. No spam; unsubscribe any time.</p></div>
+      <form class="nf" novalidate><label class="vh" for="nf-e">Your email</label><input id="nf-e" name="email" type="email" autocomplete="email" placeholder="Your email" required>
+        <input name="website" tabindex="-1" autocomplete="off" class="vh" aria-hidden="true"><button type="submit" class="btn">Subscribe</button><p class="nmsg" role="status" aria-live="polite"></p></form></div>
+      <div class="in">
       <div><p class="brandline"><img class="ic" src="/brand/firmcop-icon.png" alt="" width="34" height="41"><span>FIRMCOP</span><i>SPACES</i></p><p style="margin:0 0 12px;max-width:340px">Modular buildings and steel structures, designed and fabricated in our Nairobi yard and installed across Kenya.</p>
         <p style="margin:0" data-f="addr">${esc(st.contact_address || '')}</p><p style="margin:6px 0 0"><a href="tel:${esc(String(st.contact_phone || '').replace(/\s/g, ''))}" data-f="tel">${esc(st.contact_phone || '')}</a><a href="mailto:${esc(st.contact_email || '')}" data-f="mail">${esc(st.contact_email || '')}</a></p></div>
       <div><h2>Brands</h2>${S.BRANDS.map((b) => `<a href="${b.path}">${esc(b.name)}</a>`).join('')}</div>
@@ -242,6 +245,14 @@
       <div><h2>Talk to us</h2><a href="/quote">Get a Quote</a><a href="#" data-fc-wa>WhatsApp us</a><a href="#" data-fc-lead="visit">Book a yard visit</a><a href="/my-builds">My Builds</a></div></div>
       <div class="base"><span>© ${new Date().getFullYear()} Firmcop${st.founded_year ? ' · Established ' + esc(st.founded_year) : ''}</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span data-f="soc" style="display:contents"></span>${FC.staffLink('#B3B5B8')}</span></div>`;
     document.body.appendChild(f);
+    f.querySelector('.nf').onsubmit = async (e) => {
+      e.preventDefault(); const fm = e.target, msg = fm.querySelector('.nmsg'), b = fm.querySelector('button');
+      if (fm.website.value) return;   // bots fill the hidden field
+      const em = fm.email.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg.textContent = 'Please check the email address.'; fm.email.focus(); return; }
+      b.disabled = true; msg.textContent = 'Signing you up…';
+      try { const r = await FC.subscribe(em, 'footer ' + location.pathname); msg.textContent = r && r.already ? 'You are already on the list. Thank you.' : 'Done. Check your inbox for a welcome email.'; fm.email.value = ''; }
+      catch (ex) { msg.textContent = String(ex.message || ex).replace(/^\w+: /, ''); } finally { b.disabled = false; }
+    };
     FC.ready.then((s) => {
       const q = (k) => f.querySelector(`[data-f="${k}"]`);
       if (s.contact_address) q('addr').textContent = s.contact_address;

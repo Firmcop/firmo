@@ -16,7 +16,7 @@ VIEWS.emails = async (m) => {
     api("site_settings?select=key,value&key=like.email_*").then((r) => Object.fromEntries(r.map((x) => [x.key, x.value]))).catch(() => ({}))]);
   const badge = (s) => { const b = EM_ST[s] || [s, '#EEE', '#333']; return `<span class="small" style="background:${b[1]};color:${b[2]};padding:3px 8px;border-radius:3px;font-weight:600;white-space:nowrap">${esc(b[0])}</span>`; };
   const skipped = rows.filter((r) => r.status === 'skipped' && /RESEND_API_KEY/.test(r.error || '')).length;
-  m.innerHTML = `<div class="top"><div><p class="eb">Website · Customer emails</p><h1>Emails</h1></div><div class="tools"><button class="btn" id="etest">Send a test</button><button class="btn line" id="eprev">Preview emails</button><button class="btn line" id="eset">Email settings</button></div></div>
+  m.innerHTML = `<div class="top"><div><p class="eb">Website · Customer emails</p><h1>Emails</h1></div><div class="tools"><button class="btn" id="enews">Send a newsletter</button><button class="btn line" id="etest">Send a test</button><button class="btn line" id="eprev">Preview emails</button><button class="btn line" id="eset">Email settings</button></div></div>
     ${st.error ? `<p class="muted">${esc(st.error)}</p>` : st.key ? `<p style="margin:0 0 14px;padding:12px 14px;background:#E4F2E8;border-radius:4px;max-width:860px"><b>Email is on.</b> Sending as ${esc(st.from || '')}. Customers get their proforma invoices, deposit and payment confirmations, and a reply to every request that has an email address.</p>`
       : `<div style="margin:0 0 16px;padding:14px 16px;background:#FFF1D6;border-radius:4px;max-width:860px"><b>Email is not switched on yet.</b> ${skipped ? skipped + ' email' + (skipped === 1 ? '' : 's') + ' could not be sent. ' : ''}To switch it on:
         <ol style="margin:8px 0 0 18px;padding:0;line-height:1.7"><li>Create a free account at <a href="https://resend.com" target="_blank" rel="noopener">resend.com</a> and add the domain <b>firmcop.com</b> (Resend shows the DNS records to add).</li>
@@ -27,6 +27,7 @@ VIEWS.emails = async (m) => {
       <td>${['failed', 'skipped', 'sent'].includes(r.status) ? `<button class="btn line sm" data-a="retry">${r.status === 'sent' ? 'Send again' : 'Try again'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Nothing emailed yet.</td></tr>'}</tbody></table></div>`;
   $('#etb', m).onclick = async (e) => { const b = e.target.closest('[data-a="retry"]'); if (!b) return; if (!confirmInline(b, 'Send it now?')) return;
     try { await rpc('email_retry', { _id: b.closest('tr').dataset.e }); toast('Sending'); setTimeout(() => VIEWS.emails(m), 2500); } catch (ex) { toast(ex.message, true); } };
+  $('#enews', m).onclick = () => newsletterCompose(() => VIEWS.emails(m));
   $('#etest', m).onclick = () => {
     const d = drawer('Send a test email', 'Emails', `<form class="f" id="etf"><label class="fl wide">Send to<input name="to" type="email" required placeholder="you@firmcop.com"></label><div class="wide tools"><button class="btn" type="submit">Send the test</button></div><p class="small muted wide" id="etr"></p></form>`);
     $('#etf', d.el).onsubmit = async (ev) => { ev.preventDefault(); const out = $('#etr', d.el); out.textContent = 'Sending…';
@@ -50,3 +51,25 @@ VIEWS.emails = async (m) => {
         toast('Saved'); d.close(); VIEWS.emails(m); } catch (ex) { toast(ex.message, true); } };
   };
 };
+// newsletter: write an issue, send yourself a test, then send it to everyone subscribed
+async function newsletterCompose(after) {
+  const [subs, issues] = await Promise.all([api('newsletter_subscribers?select=email&active=eq.true').catch(() => []), api('newsletter_issues?select=subject,recipients,created_at&order=created_at.desc&limit=10').catch(() => [])]);
+  const d = drawer('Send a newsletter', 'Emails', `<form class="f" id="nlf">
+    <p class="wide small muted" style="margin:0">Goes to <b>${subs.length}</b> subscriber${subs.length === 1 ? '' : 's'}. People who unsubscribed are left out. Leave a blank line between paragraphs.</p>
+    <label class="fl wide">Subject<input name="subject" maxlength="200" required placeholder="e.g. New 40 ft high cubes in the yard this week"></label>
+    <label class="fl wide">Message<textarea name="body" rows="10" maxlength="20000" required placeholder="Hello,&#10;&#10;This month we have…"></textarea></label>
+    <label class="fl">Button link <span class="small muted">optional</span><input name="link_url" type="url" placeholder="https://firmcop2-studio.vercel.app/containers#stock"></label>
+    <label class="fl">Button text<input name="link_label" maxlength="40" placeholder="See what is in stock"></label>
+    <label class="fl wide">Send a test to<input name="test_to" type="email" placeholder="you@firmcop.com"></label>
+    <div class="wide tools"><button class="btn line" type="button" id="nlt">Send me a test</button><button class="btn" type="submit">Send to ${subs.length} subscriber${subs.length === 1 ? '' : 's'}</button></div>
+    <p class="wide small" id="nlr" role="status"></p>
+    ${issues.length ? `<div class="wide"><p class="small" style="margin:8px 0 4px"><b>Sent before</b></p>${issues.map((i) => `<p class="small muted" style="margin:2px 0">${when(i.created_at)} · ${esc(i.subject)} · ${i.recipients} sent</p>`).join('')}</div>` : ''}</form>`);
+  const f = $('#nlf', d.el), out = $('#nlr', d.el);
+  const args = (test) => ({ _subject: f.subject.value, _body: f.body.value, _link_url: f.link_url.value || null, _link_label: f.link_label.value || null, _test_to: test || null });
+  $('#nlt', d.el).onclick = async () => { if (!f.test_to.value) { f.test_to.focus(); out.textContent = 'Type your own email to send the test to.'; return; }
+    try { await rpc('newsletter_send', args(f.test_to.value)); out.textContent = 'Test sent to ' + f.test_to.value + '. Check Admin › Emails if it does not arrive.'; } catch (ex) { out.textContent = ex.message; } };
+  f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector('[type=submit]');
+    if (!subs.length) { out.textContent = 'Nobody is subscribed yet.'; return; }
+    if (!confirmInline(b, 'Send to all ' + subs.length + ' now?')) return;
+    try { const r = await rpc('newsletter_send', args(null)); toast('Newsletter queued for ' + r.recipients); d.close(); if (after) after(); } catch (ex) { out.textContent = ex.message; } };
+}

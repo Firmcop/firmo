@@ -109,6 +109,22 @@ const T: Record<string, T> = {
     body: (d, _s, site) => p(`Hello${d.name ? " " + esc(String(d.name).split(" ")[0]) : ""},`) + p("You will hear from us about once a month: new builds, containers and ready-made units in stock, and offers. No spam.") +
       btn(`${site}/containers#stock`, "See what is in stock now"),
   },
+  brochure: {
+    subject: (d) => `Your Firmcop ${d.brand} brochure`,
+    preview: () => "The PDF with our designs, and how to order",
+    title: (d) => `Your ${d.brand} brochure`,
+    body: (d) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(`Thank you for your interest in Firmcop. Here is the ${esc(d.brand)} brochure with our current designs.`) +
+      (/^https?:\/\//.test(d.url || "") ? btn(d.url, "Open the brochure (PDF)") : "") +
+      p("When you know roughly what you need and where it will go, reply to this email or WhatsApp us, and we will send you a quote."),
+  },
+  newsletter: {
+    subject: (d) => String(d.subject || "News from Firmcop"),
+    preview: (d) => String(d.body || "").replace(/\s+/g, " ").slice(0, 110),
+    title: (d) => String(d.subject || "News from Firmcop"),
+    body: (d) => (d.test ? `<p style="margin:0 0 16px;padding:8px 12px;background:#FFF1D6;font-size:13px">Test copy: only you got this. Subscribers get it when you press Send in the admin.</p>` : "") +
+      String(d.body || "").split(/\n\s*\n/).map((para) => p(esc(para.trim()).replace(/\n/g, "<br>"))).join("") +
+      (d.link_url && /^https?:\/\//.test(d.link_url) ? btn(d.link_url, d.link_label || "Read more") : ""),
+  },
   test: {
     subject: () => "Test email from your Firmcop website",
     preview: () => "Email is working",
