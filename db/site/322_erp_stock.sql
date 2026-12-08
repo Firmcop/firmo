@@ -18,23 +18,24 @@ create unique index if not exists container_stock_container_no on public.contain
 insert into public.site_settings(key, label, value) values ('erp_last_sync', 'Container stock: last sync from the Portal ERP', '') on conflict (key) do nothing;
 
 create or replace function public.stock_sync_apply(_rows jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare r jsonb; sz text; ty text; cond text; added int := 0; updated int := 0; removed int := 0; ids uuid[] := '{}'; base int;
+declare r jsonb; sz text; ty text; cond text; cno text; added int := 0; updated int := 0; removed int := 0; ids uuid[] := '{}'; base int;
 begin
   select coalesce(max(sort), 0) into base from container_stock;
   for r in select * from jsonb_array_elements(coalesce(_rows, '[]'::jsonb)) loop
     continue when nullif(r->>'erp_id', '') is null or nullif(r->>'container_no', '') is null;
     ids := ids || (r->>'erp_id')::uuid;
+    cno := regexp_replace(upper(trim(r->>'container_no')), '^([A-Z]{4})\s+(\d)', '\1\2');   -- "ECMU 9374539" -> "ECMU9374539"
     sz := (r->>'size') || ' ft' || case when r->>'height' = 'HC' and r->>'size' in ('20', '40', '45') then ' high cube' else '' end;
     ty := case r->>'category' when 'dry' then 'Dry container' when 'reefer' then 'Reefer' when 'open_top' then 'Open top' when 'flat_rack' then 'Flat rack' when 'tank' then 'Tank' else initcap(coalesce(r->>'category', 'Container')) end;
     cond := case when nullif(r->>'grade', '') is not null then 'Grade ' || (r->>'grade') end;
-    update container_stock set container_no = upper(r->>'container_no'), size = sz, type = ty, condition = coalesce(cond, condition), grade = r->>'grade',
+    update container_stock set container_no = cno, size = sz, type = ty, condition = coalesce(cond, condition), grade = r->>'grade',
         qty = 1, erp_synced_at = now(), updated_at = now()
       where erp_id = (r->>'erp_id')::uuid;
     if found then updated := updated + 1;
     else
       base := base + 1;
       insert into container_stock(category, source, erp_id, container_no, size, type, condition, grade, qty, price_kes, show, sort, erp_synced_at, checked_on)
-      values ('container', 'erp', (r->>'erp_id')::uuid, upper(r->>'container_no'), sz, ty, cond, r->>'grade', 1, null, true,
+      values ('container', 'erp', (r->>'erp_id')::uuid, cno, sz, ty, cond, r->>'grade', 1, null, true,
               case r->>'size' when '40' then 100 when '20' then 200 else 300 end + base, now(), current_date);
       added := added + 1;
     end if;
