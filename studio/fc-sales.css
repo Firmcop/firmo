@@ -427,3 +427,5 @@ dialog.udlg::backdrop{background:rgba(24,26,29,.75)}
 .ssr h1{margin:6px 0 12px}.ssr .ssr-lede{font-size:17px;line-height:1.6;color:var(--muted)}.ssr-price{font:700 20px Montserrat,sans-serif}
 .ssr-body{max-width:760px;margin:12px 0 40px;font-size:16px;line-height:1.7}
 @media (max-width:820px){.ssr{grid-template-columns:1fr}}
+.bp .leasel{margin:12px 0 0;font-size:14px}.bp .leasel a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.sdf select{width:100%;min-height:46px;padding:0 10px;border:1px solid #C9CBCE;border-radius:3px;font:inherit;background:#fff}

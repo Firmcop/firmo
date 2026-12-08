@@ -2,7 +2,7 @@
 // model, monthly limit and usage log live in one place.
 // Provider: whichever key is set in Supabase (Edge Functions > Secrets), or the one named in site setting ai_provider:
 //   GEMINI_API_KEY (Google AI Studio)  ·  ANTHROPIC_API_KEY (Claude)  ·  OPENAI_API_KEY  ·  AI_API_KEY (OpenRouter)
-// Tasks: status, test, blog_draft, invest_description, product_description, social_caption, work_writeup.
+// Tasks: status, test, blog_draft, invest_description, product_description, social_caption, work_writeup, job_posting, job_grade.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -241,6 +241,40 @@ ${VOICE}
     return { system: `You write product descriptions for Firmcop, a modular building company in Nairobi, Kenya. ${VOICE}`,
       user: `Product facts (JSON):\n${JSON.stringify(p)}\n\nReply with one JSON object: {"summary": "one sentence under 160 characters", "description": "2 to 4 short paragraphs of plain text separated by blank lines", "features": ["3 to 8 short features"]}`, max: 1500,
       finish: (r) => ({ summary: String(r.summary || "").slice(0, 200), description: String(r.description || "").slice(0, 4000), features: (r.features || []).slice(0, 10) }) };
+  },
+  job_posting: async (b) => {
+    const facts = { title: String(b.title || "").slice(0, 120), department: String(b.department || "").slice(0, 80), type: String(b.employment_type || ""), location: String(b.location || "Utawala, Nairobi").slice(0, 120), notes: String(b.notes || "").slice(0, 3000) };
+    if (facts.title.length < 2) throw new Error("Give the job title first");
+    return {
+      system: `You write job adverts for Firmcop, a modular building company with a fabrication yard in Utawala, Nairobi, Kenya (container homes and offices, A-frames, cabins, steel structures). Staff check every advert before it is published.
+${VOICE}
+- Use only the facts and notes given. Do not invent pay, benefits, certifications, years of experience or legal terms that are not in the notes; where one would normally be stated and is missing, leave it out.
+- Plain, respectful language. Avoid anything that discriminates by age, gender, religion, tribe or disability.`,
+      user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nReply with one JSON object and nothing else:\n{"summary": "one or two sentences for the list of roles", "description": "two short paragraphs of plain text separated by a blank line: the role and the team", "responsibilities": ["4 to 8 items"], "requirements": ["3 to 8 items"], "benefits": ["only what the notes say, else an empty list"]}`,
+      max: 1800,
+      finish: (o) => ({ summary: String(o.summary || "").slice(0, 300), description: String(o.description || "").slice(0, 3000),
+        responsibilities: (o.responsibilities || []).map((x: string) => String(x).slice(0, 200)).slice(0, 10), requirements: (o.requirements || []).map((x: string) => String(x).slice(0, 200)).slice(0, 10),
+        benefits: (o.benefits || []).map((x: string) => String(x).slice(0, 200)).slice(0, 8) }),
+    };
+  },
+  job_grade: async (b) => {
+    const id = String(b.application_id || ""); if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error("Which application?");
+    const a = (await rest(`job_applications?select=id,name,location,cover_note,links,cv_path,posting:job_postings(title,summary,description,responsibilities,requirements)&id=eq.${id}`))[0];
+    if (!a) throw new Error("That application is gone");
+    if (!(a.cover_note || "").trim() && !a.links) throw new Error("There is no written note to read; open the CV instead");
+    return {
+      system: `You help Firmcop staff with a first read of job applications. Staff make every decision; your note is only a starting point.
+- Judge only against the role's stated requirements and responsibilities, using what the candidate wrote. Ignore name, age, gender, tribe, religion, marital status and anything else not about the work.
+- You cannot see the CV file; say so if the written note is too short to judge.
+- Be fair and specific. British English.`,
+      user: `Role (JSON):\n${JSON.stringify(a.posting)}\n\nWhat the candidate wrote:\n${String(a.cover_note || "").slice(0, 5000)}\nLinks: ${a.links || "none"}\nLocation: ${a.location || "not given"}\n\nReply with one JSON object and nothing else:\n{"score": 0-100 for how well the written note matches the requirements, "summary": "3 to 5 short sentences: strengths, gaps, and what to ask at interview"}`,
+      max: 900,
+      finish: async (o) => {
+        const score = Math.max(0, Math.min(100, Math.round(Number(o.score) || 0))), summary = String(o.summary || "").slice(0, 1500);
+        await rest(`job_applications?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ ai_score: score, ai_summary: summary, ai_at: new Date().toISOString() }) });
+        return { score, summary };
+      },
+    };
   },
 };
 
