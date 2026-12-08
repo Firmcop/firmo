@@ -128,7 +128,8 @@ function pageHtml(L, b) {
       <div class="dgrid" id="bprojects"></div></div></section>`;
   const quote = `<section class="bquote" aria-labelledby="h-bq"><div class="wrap">
       <div><h2 id="h-bq">${e(b.quote.h)}</h2><p>${e(b.quote.p)}</p></div>
-      <div class="ctas"><a class="btn" href="${quoteHref(b)}">${e(b.hero.cta)}</a><a class="btn white" href="#" data-fc-wa>WhatsApp us</a></div></div></section>`;
+      <div class="ctas"><a class="btn" href="${quoteHref(b)}">${e(b.hero.cta)}</a><a class="btn white" href="#" data-fc-wa>WhatsApp us</a></div>
+      <p class="brochure-l"><a href="#" data-fc-brochure="${e(b.key)}">Download the ${e(b.short)} brochure (PDF)</a></p></div></section>`;
   const others = `<section class="sx" aria-labelledby="h-bo"><div class="wrap"><p class="eyebrow" id="h-bo">Also from Firmcop Spaces</p>
       <div class="bothers">${BRANDS.filter((x) => x.key !== b.key).map((x) => `<a href="${x.path}"><span class="th">${pic(L, x.card.img, 160, '', '80px')}</span><b>${e(x.name)}</b><span aria-hidden="true">→</span></a>`).join('')}</div></div></section>`;
   // Containers: the stock comes straight after the hero; the ways-to-buy panels follow it

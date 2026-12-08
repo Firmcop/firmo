@@ -120,6 +120,11 @@
       "includeFiles": "brand/wm-*.png",
       "memory": 1024,
       "maxDuration": 20
+    },
+    "api/brochure.js": {
+      "includeFiles": "brand/firmcop-icon.png",
+      "memory": 1024,
+      "maxDuration": 60
     }
   },
   "redirects": [

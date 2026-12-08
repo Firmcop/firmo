@@ -410,3 +410,13 @@ dialog.udlg::backdrop{background:rgba(24,26,29,.75)}
 @media (max-width:520px){.udlg .clist li{grid-template-columns:1fr auto}.udlg .clist .ca{grid-column:1/-1}.udlg .clist .ca .btn{flex:1;justify-content:center}}
 .sdlg .cond b{font-family:ui-monospace,Menlo,monospace}
 .udlg .clist code{justify-self:start}
+.fc-foot .news{max-width:1360px;margin:0 auto;padding:36px 32px 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px 40px;align-items:center;border-bottom:1px solid #2A2C2F}
+.fc-foot .news h2{font:700 20px/1.25 Montserrat,sans-serif;letter-spacing:0;text-transform:none;margin:0 0 4px}
+.fc-foot .news p{margin:0}
+.fc-foot .nf{display:flex;flex-wrap:wrap;gap:10px}
+.fc-foot .nf input[type=email]{flex:1 1 220px;min-height:48px;padding:0 14px;border:1px solid #3A3C40;background:#1B1D20;color:#fff;border-radius:3px;font:inherit}
+.fc-foot .nf input[type=email]::placeholder{color:#8C8F94}
+.fc-foot .nf .btn{min-height:48px}
+.fc-foot .nf .nmsg{flex-basis:100%;min-height:1.2em;font-size:13.5px;color:#E2E4E7}
+@media (max-width:760px){.fc-foot .news{grid-template-columns:1fr;padding:28px 16px}}
+.bquote .brochure-l{flex-basis:100%;margin:14px 0 0}.bquote .brochure-l a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
