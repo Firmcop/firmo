@@ -45,10 +45,16 @@ module.exports = async (req, res) => {
     if (!path || !slug) return L.notFound(res, s);
     const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(path)).catch(() => []))[0] || {};
     const base = { canonical: ov.canonical_url || s.base + path, noindex: !s.index || !!ov.noindex };
-    const done = (tpl, m) => L.send(res, 200, L.render(L.read(tpl), Object.assign({}, base, m, {
+    // the page's main content goes into the HTML itself, so search engines and slow phones see it before the scripts run;
+    // the page script then replaces it with the full interactive version
+    const isAI = (u) => /library\/ai-photos\//.test(u || '');
+    const ssrFig = (u, alt) => u ? `<figure class="ssr-ph"><img src="${L.esc(L.img(u, 900))}" alt="${L.esc(alt)}" width="900" height="675" fetchpriority="high">${isAI(u) ? '<figcaption>AI illustration</figcaption>' : ''}</figure>` : '';
+    const rich = (t) => /<[a-z][\s\S]*>/i.test(t || '') ? L.clean(t) : String(t || '').split(/\n\s*\n/).map((x) => `<p>${L.esc(x.trim())}</p>`).join('');
+    const withPage = (html, ssr) => ssr ? html.replace(/<div id="page">[^\n]*/, `<div id="page">${ssr}</div>`) : html;
+    const done = (tpl, m) => L.send(res, 200, withPage(L.render(L.read(tpl), Object.assign({}, base, m, {
       title: ov.title || m.title, ogTitle: ov.title || m.ogTitle || m.title, description: ov.description || m.description,
       image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : m.image, jsonld: ov.json_ld ? (m.jsonld || []).concat([ov.json_ld]) : m.jsonld,
-    })), { noindex: base.noindex });
+    })), m.ssr), { noindex: base.noindex });
 
     if (kind === 'design') {
       const p = (await L.rest('catalog_products?select=slug,name,kind,summary,description,seo_title,seo_description,cover_url,images,updated_at,price_from_kes,price_approved_at,category:catalog_categories(slug,name)&published=eq.true&slug=eq.' + enc(slug)))[0];
@@ -56,7 +62,12 @@ module.exports = async (req, res) => {
       if (!BUILDING[p.kind]) { res.statusCode = 301; res.setHeader('Location', '/atelier/' + enc(slug)); return res.end(); }
       const desc = p.seo_description || L.clip((p.summary || L.text(p.description) || p.name) + ' Designed and built by Firmcop in Kenya. Request a project estimate.', 158);
       const image = L.img(realExt([p.cover_url].concat(p.images || []))[0] || p.cover_url, 1200);
-      return done('design.html', {
+      const dimg = realExt([p.cover_url].concat(p.images || []))[0] || p.cover_url;
+      const dprice = p.price_approved_at && Number(p.price_from_kes) > 0 ? `<p class="ssr-price">From KES ${Number(p.price_from_kes).toLocaleString('en-KE')} <small>excl. VAT</small></p>` : '';
+      const ssr = `<div class="dtop ssr">${ssrFig(dimg, p.name)}<div>${p.category ? `<p class="eyebrow">${L.esc(p.category.name)}</p>` : ''}<h1>${L.esc(p.name)}</h1>
+        ${p.summary ? `<p class="ssr-lede">${L.esc(p.summary)}</p>` : ''}${dprice}<p><a class="btn" href="/quote?design=${encodeURIComponent(p.slug)}">Get a quote for this design</a></p></div></div>
+        ${p.description ? `<section class="ssr-body"><h2>About this design</h2>${rich(p.description)}</section>` : ''}`;
+      return done('design.html', { ssr,
         title: p.seo_title || `${p.name} · ${p.category ? p.category.name + ' · ' : ''}Designs · Firmcop`, ogTitle: p.seo_title || p.name, description: desc, image, type: 'product',
         route: { kind: 'design', slug: p.slug },
         jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: image ? [image] : undefined, brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category ? p.category.name : undefined, url: s.base + path,
@@ -70,7 +81,11 @@ module.exports = async (req, res) => {
     const title = String(w.title || '').replace(/\s*·\s*Concept$/i, '').replace(/(\d)\s*FT\b/g, '$1 ft');
     const desc = w.seo_description || L.clip(w.brief || L.text(w.story) || `${title}: ${concept ? 'a Firmcop concept design' : 'a project built by Firmcop'}${w.location ? ' in ' + w.location : ''}.`, 158);
     const image = L.img((w.images || [])[0], 1200);
-    return done('project.html', {
+    const pimgs = (w.images || []).filter(Boolean);
+    const ssr = `<div class="ptop ssr">${ssrFig(pimgs[0], title)}<div><p class="eyebrow">${concept ? 'Concept' : 'Completed project'}${w.location ? ' · ' + L.esc(w.location) : ''}</p><h1>${L.esc(title)}</h1>
+      ${w.brief ? `<p class="ssr-lede">${L.esc(w.brief)}</p>` : ''}<p><a class="btn" href="/quote?project=${encodeURIComponent(w.slug)}">Quote a similar project</a></p></div></div>
+      ${w.story ? `<section class="ssr-body"><h2>The project</h2>${rich(w.story)}</section>` : ''}${w.outcome ? `<section class="ssr-body"><h2>The result</h2>${rich(w.outcome)}</section>` : ''}`;
+    return done('project.html', { ssr,
       title: w.seo_title || `${title}${w.location ? ', ' + w.location : ''} · Projects · Firmcop`, ogTitle: w.seo_title || title, description: desc, image, type: 'article',
       route: { kind: 'project', slug: w.slug },
       jsonld: [{ '@context': 'https://schema.org', '@type': 'CreativeWork', name: title, description: desc, image: image || undefined, locationCreated: w.location ? { '@type': 'Place', name: w.location } : undefined, creator: { '@type': 'Organization', name: 'Firmcop' }, url: s.base + path },

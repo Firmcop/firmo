@@ -92,7 +92,8 @@ SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(
              + '\n' + open(os.path.join(HERE, 'admin-quickwork.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-stock.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-emails.js'), encoding='utf-8').read()
-             + '\n' + open(os.path.join(HERE, 'admin-tidy.js'), encoding='utf-8').read() + '\n// <<< social')
+             + '\n' + open(os.path.join(HERE, 'admin-tidy.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-seo.js'), encoding='utf-8').read() + '\n// <<< social')
 _ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
 _at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
 if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
