@@ -10,7 +10,7 @@ import json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'studio'))
 
-PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html', 'invoice.html']
+PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html', 'invoice.html', 'unsubscribe.html']
 ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
@@ -48,6 +48,7 @@ new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} 
 ] + [{'source': p, 'destination': f'/api/sales-page?kind=brand&slug={k}'} for p, k in BRAND_PAGES.items()] + [
     {'source': '/projects/:slug', 'destination': '/api/sales-page?kind=project&slug=:slug'},
     {'source': '/invoice/:token', 'destination': '/invoice.html'},  # proforma invoices for containers for sale (private links)
+    {'source': '/unsubscribe', 'destination': '/unsubscribe.html'},  # link in every email
 ]
 drop = {'/', '/collection', '/collection/:slug', '/works', '/works/:slug'} | {r['source'] for r in new_rw}
 v['rewrites'] = new_rw + [r for r in v['rewrites'] if r['source'] not in drop]
@@ -89,13 +90,15 @@ LEAD_CHANNELS = ("const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 
 SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(HERE, 'admin-social.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-prices.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-quickwork.js'), encoding='utf-8').read()
-             + '\n' + open(os.path.join(HERE, 'admin-stock.js'), encoding='utf-8').read() + '\n// <<< social')
+             + '\n' + open(os.path.join(HERE, 'admin-stock.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-emails.js'), encoding='utf-8').read() + '\n// <<< social')
 _ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
 _at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
 if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
 patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', 'leads_new'], ['social', 'Social'], "),
                      ("['collection', 'Collection'], ", "['collection', 'Collection'], ['prices', 'Starting prices'], "),
                      ("['prices', 'Starting prices'], ", "['prices', 'Starting prices'], ['stock', 'Container stock'], "),
+                     ("['social', 'Social'], ", "['social', 'Social'], ['emails', 'Emails'], "),
                      ("['works', 'Works'], ", "['quickwork', 'New project'], ['works', 'Works'], "),
                      ("newLabel: 'Add a project', canDelete: true,", "newLabel: 'Add a project', canDelete: true, extraTools: '<a class=\"btn line\" href=\"#quickwork\">Quick add with photos</a>',"),
                      ("\n})();\n</script>", "\n" + SOCIAL_JS + "\n})();\n</script>"),

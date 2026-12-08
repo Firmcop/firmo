@@ -58,6 +58,10 @@
       "destination": "/invoice.html"
     },
     {
+      "source": "/unsubscribe",
+      "destination": "/unsubscribe.html"
+    },
+    {
       "source": "/atelier",
       "destination": "/atelier.html"
     },
