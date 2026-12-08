@@ -420,3 +420,10 @@ dialog.udlg::backdrop{background:rgba(24,26,29,.75)}
 .fc-foot .nf .nmsg{flex-basis:100%;min-height:1.2em;font-size:13.5px;color:#E2E4E7}
 @media (max-width:760px){.fc-foot .news{grid-template-columns:1fr;padding:28px 16px}}
 .bquote .brochure-l{flex-basis:100%;margin:14px 0 0}.bquote .brochure-l a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* server-rendered first view of design and project pages (replaced by the full page once its script runs) */
+.ssr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start;margin:24px 0}
+.ssr .ssr-ph{margin:0;position:relative}.ssr .ssr-ph img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block}
+.ssr .ssr-ph figcaption{position:absolute;left:10px;top:10px;background:rgba(17,17,17,.72);color:#fff;font-size:12px;padding:3px 8px;border-radius:3px}
+.ssr h1{margin:6px 0 12px}.ssr .ssr-lede{font-size:17px;line-height:1.6;color:var(--muted)}.ssr-price{font:700 20px Montserrat,sans-serif}
+.ssr-body{max-width:760px;margin:12px 0 40px;font-size:16px;line-height:1.7}
+@media (max-width:820px){.ssr{grid-template-columns:1fr}}

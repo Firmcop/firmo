@@ -45,13 +45,13 @@ refreshCounts = async function () { const r = await _refreshCounts.apply(this, a
 VIEWS.dashboard = async (m) => {
   await refreshCounts();
   const c = COUNTS || {}, n = (p) => api(p).then((r) => r.length).catch(() => 0), since = new Date(Date.now() - 7 * 864e5).toISOString();
-  const [stockOpen, emailsBad, socialDrafts, leads, units] = await Promise.all([
+  const [stockOpen, emailsBad, socialDrafts, leads, units, seoRun] = await Promise.all([
     n('stock_orders?select=id&status=in.(awaiting_payment,held)'), n('email_outbox?select=id&status=eq.failed&created_at=gte.' + since), n('social_posts?select=id&status=eq.draft'),
-    api('leads?select=code,kind,name,status,created_at&order=created_at.desc&limit=6').catch(() => []), api('container_stock?select=qty&show=eq.true').catch(() => [])]);
+    api('leads?select=code,kind,name,status,created_at&order=created_at.desc&limit=6').catch(() => []), api('container_stock?select=qty&show=eq.true').catch(() => []), api('seo_audit_runs?select=high&finished_at=not.is.null&error=is.null&order=started_at.desc&limit=1').then((r) => (r[0] || {}).high || 0).catch(() => 0)]);
   const todo = [['leads', c.leads_new, 'new lead', 'new leads'], ['stock', stockOpen, 'reservation or invoice to follow up', 'reservations and invoices to follow up'], ['quotes', c.quotes_review, 'quote to review', 'quotes to review'],
     ['orders', c.orders_pending, 'materials order pending', 'materials orders pending'], ['builds', c.variations_pending, 'variation waiting for the client', 'variations waiting for the client'],
     ['builds', c.messages_7d, 'client message this week', 'client messages this week'], ['social', socialDrafts, 'social post to approve', 'social posts to approve'], ['emails', emailsBad, 'email that failed this week', 'emails that failed this week'],
-    ['designs', c.designs_review, '3D design to review', '3D designs to review'], ['catalogue', c.review, 'product to check', 'products to check'], ['catalogue', c.low_stock, 'item low on stock', 'items low on stock']].filter((t) => t[1] > 0);
+    ['seo', seoRun, 'important SEO problem on the site', 'important SEO problems on the site'], ['designs', c.designs_review, '3D design to review', '3D designs to review'], ['catalogue', c.review, 'product to check', 'products to check'], ['catalogue', c.low_stock, 'item low on stock', 'items low on stock']].filter((t) => t[1] > 0);
   const h = new Date().getHours(), hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   const inYard = units.reduce((a, u) => a + (u.qty || 0), 0);
   m.innerHTML = `<div class="dash-h"><div><p class="eb">${esc(new Date().toLocaleDateString('en-KE', { weekday: 'long', day: 'numeric', month: 'long' }))}</p><h1>${hello}</h1></div>

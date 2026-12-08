@@ -2452,13 +2452,13 @@ refreshCounts = async function () { const r = await _refreshCounts.apply(this, a
 VIEWS.dashboard = async (m) => {
   await refreshCounts();
   const c = COUNTS || {}, n = (p) => api(p).then((r) => r.length).catch(() => 0), since = new Date(Date.now() - 7 * 864e5).toISOString();
-  const [stockOpen, emailsBad, socialDrafts, leads, units] = await Promise.all([
+  const [stockOpen, emailsBad, socialDrafts, leads, units, seoRun] = await Promise.all([
     n('stock_orders?select=id&status=in.(awaiting_payment,held)'), n('email_outbox?select=id&status=eq.failed&created_at=gte.' + since), n('social_posts?select=id&status=eq.draft'),
-    api('leads?select=code,kind,name,status,created_at&order=created_at.desc&limit=6').catch(() => []), api('container_stock?select=qty&show=eq.true').catch(() => [])]);
+    api('leads?select=code,kind,name,status,created_at&order=created_at.desc&limit=6').catch(() => []), api('container_stock?select=qty&show=eq.true').catch(() => []), api('seo_audit_runs?select=high&finished_at=not.is.null&error=is.null&order=started_at.desc&limit=1').then((r) => (r[0] || {}).high || 0).catch(() => 0)]);
   const todo = [['leads', c.leads_new, 'new lead', 'new leads'], ['stock', stockOpen, 'reservation or invoice to follow up', 'reservations and invoices to follow up'], ['quotes', c.quotes_review, 'quote to review', 'quotes to review'],
     ['orders', c.orders_pending, 'materials order pending', 'materials orders pending'], ['builds', c.variations_pending, 'variation waiting for the client', 'variations waiting for the client'],
     ['builds', c.messages_7d, 'client message this week', 'client messages this week'], ['social', socialDrafts, 'social post to approve', 'social posts to approve'], ['emails', emailsBad, 'email that failed this week', 'emails that failed this week'],
-    ['designs', c.designs_review, '3D design to review', '3D designs to review'], ['catalogue', c.review, 'product to check', 'products to check'], ['catalogue', c.low_stock, 'item low on stock', 'items low on stock']].filter((t) => t[1] > 0);
+    ['seo', seoRun, 'important SEO problem on the site', 'important SEO problems on the site'], ['designs', c.designs_review, '3D design to review', '3D designs to review'], ['catalogue', c.review, 'product to check', 'products to check'], ['catalogue', c.low_stock, 'item low on stock', 'items low on stock']].filter((t) => t[1] > 0);
   const h = new Date().getHours(), hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   const inYard = units.reduce((a, u) => a + (u.qty || 0), 0);
   m.innerHTML = `<div class="dash-h"><div><p class="eb">${esc(new Date().toLocaleDateString('en-KE', { weekday: 'long', day: 'numeric', month: 'long' }))}</p><h1>${hello}</h1></div>
@@ -2473,6 +2473,41 @@ VIEWS.dashboard = async (m) => {
         <button type="button" class="btn line" data-go="social">Write a social post</button><button type="button" class="btn line" data-go="blog">Write a blog post</button></div></section></div>
     <p class="dash-foot">${inYard} unit${inYard === 1 ? '' : 's'} in stock · ${c.works || 0} projects published · ${c.subscribers || 0} newsletter subscribers</p>`;
   m.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
+};
+
+// ---------- SEO agent: the weekly site audit on top of SEO › Checks (added by site-sales/overlay.py) ----------
+const _seoChecks = seoChecks;
+seoChecks = async function (box) {
+  box.innerHTML = '<div id="saud"><p class="muted">Loading the site audit…</p></div><div id="schk"></div>';
+  const aud = $('#saud', box);
+  const draw = async () => {
+    const run = (await api('seo_audit_runs?select=*&order=started_at.desc&limit=1').catch(() => []))[0];
+    const sevL = { high: 'Important', med: 'Worth fixing', low: 'Small' }, sevC = { high: '#8A1C1C', med: '#6B4A00', low: '#55585E' };
+    const busy = run && !run.finished_at && Date.now() - new Date(run.started_at) < 5 * 60000;
+    const groups = {}; (run && run.issues || []).forEach((i) => { const k = i.sev + '|' + i.what.replace(/\(\d+[^)]*\)|\d+/g, '#'); (groups[k] = groups[k] || []).push(i); });
+    aud.innerHTML = `<div class="card" style="margin-bottom:16px"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline">
+        <div><h2 style="margin:0">Site audit</h2><p class="small muted" style="margin:4px 0 0">Every Monday morning the SEO agent opens every page in the sitemap and checks what search engines see.</p></div>
+        <button class="btn${busy ? ' line' : ''}" id="srun"${busy ? ' disabled' : ''}>${busy ? 'Audit running…' : 'Run audit now'}</button></div>
+      ${!run ? '<p class="muted" style="margin:12px 0 0">No audit yet. Press Run audit now.</p>'
+        : run.error ? `<p style="margin:12px 0 0;color:#8A1C1C">The last audit failed ${when(run.started_at)}: ${esc(run.error)}</p>`
+        : busy ? `<p class="muted" style="margin:12px 0 0">Started ${when(run.started_at)}. This takes a minute or two.</p>`
+        : `<p style="margin:12px 0 8px"><b>${run.pages}</b> pages checked ${when(run.finished_at || run.started_at)} · <span style="color:${sevC.high}">${run.high} important</span> · ${run.med} worth fixing · ${run.low} small</p>
+          ${(run.notes || []).map((n) => `<p class="small" style="margin:0 0 8px;padding:8px 10px;background:#F1F2F3;border-radius:4px">${esc(n)}</p>`).join('')}
+          ${Object.keys(groups).length ? `<div class="tablewrap"><table><thead><tr><th>Priority</th><th>What</th><th>Pages</th><th>How to fix</th></tr></thead><tbody>
+            ${Object.entries(groups).map(([k, l]) => { const s = k.split('|')[0]; return `<tr><td style="color:${sevC[s]};font-weight:600;white-space:nowrap">${sevL[s]}</td><td>${esc(l[0].what)}${l.length > 1 ? ` <span class="small muted">× ${l.length}</span>` : ''}</td>
+              <td class="small">${l.slice(0, 6).map((i) => `<a href="${esc(i.url.split(',')[0].trim())}" target="_blank" rel="noopener">${esc(i.url)}</a>`).join('<br>')}${l.length > 6 ? `<br><span class="muted">and ${l.length - 6} more</span>` : ''}</td><td class="small">${esc(l[0].fix)}</td></tr>`; }).join('')}</tbody></table></div>`
+          : '<p style="margin:0;color:var(--ok)">No problems found.</p>'}`}</div>
+      <h2 style="font-size:17px;margin:4px 0 10px">Content checks</h2>`;
+    $('#srun', aud).onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Starting…';
+      try { const cfg = window.FC_SUPA, t = await FC.auth.token();
+        const r = await fetch(cfg.url + '/functions/v1/seo-audit', { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: '{}' });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not start (' + r.status + ')');
+        toast('Audit started'); setTimeout(draw, 1500); const poll = setInterval(async () => { if (!document.body.contains(aud)) return clearInterval(poll);
+          const x = (await api('seo_audit_runs?select=finished_at&id=eq.' + j.id).catch(() => []))[0]; if (x && x.finished_at) { clearInterval(poll); draw(); } }, 8000);
+      } catch (ex) { toast(ex.message, true); b.disabled = false; b.textContent = 'Run audit now'; } };
+  };
+  await draw();
+  return _seoChecks($('#schk', box));
 };
 
 // <<< social
