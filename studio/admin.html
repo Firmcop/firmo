@@ -2232,7 +2232,7 @@ VIEWS.stock = async (m) => {
     <h2 style="font-size:18px;margin:24px 0 8px">Units for sale <span class="small muted">· tap a unit to edit it or add photos</span></h2>
     <div class="tablewrap"><table><thead><tr><th>Photos</th><th>Unit</th><th class="n">In yard</th><th class="n">Free now</th><th class="n">Price (excl. VAT)</th><th>On website</th><th>Checked</th></tr></thead><tbody id="stb">
       ${units.map((u) => `<tr data-u="${esc(u.id)}" style="cursor:pointer"><td>${u.photos.length ? `<img src="${esc(stkThumb(u.photos[0]))}" alt="" style="width:64px;height:48px;object-fit:cover;border-radius:3px;vertical-align:middle"> <span class="small muted">${u.photos.length}</span>` : '<span class="small muted">none</span>'}</td>
-        <td><b>${esc(u.size)}${u.type ? ' · ' + esc(u.type) : ''}</b><br><span class="small muted">${u.category === 'unit' ? 'Ready-made · ' : ''}${esc(u.condition || '')}</span></td><td class="n">${u.qty}</td><td class="n">${Math.max(0, u.qty - held(u))}</td>
+        <td><b>${esc(u.size)}${u.type ? ' · ' + esc(u.type) : ''}</b><br><span class="small muted">${u.category === 'unit' ? 'Ready-made' + (u.also_on ? ' · also on ' + esc({ cabins: 'Pods & Cabins', aframes: 'A-Frames', steel: 'Steel' }[u.also_on] || '') : '') + ' · ' : ''}${esc(u.condition || '')}</span></td><td class="n">${u.qty}</td><td class="n">${Math.max(0, u.qty - held(u))}</td>
         <td class="n">${u.price_kes ? kes(u.price_kes) : '<span class="small muted">Ask for price</span>'}</td><td>${u.show && u.qty > 0 ? 'Yes' : '<span class="muted">No</span>'}</td><td class="small">${esc(u.checked_on || '')}</td></tr>`).join('')}</tbody></table></div>`;
   m.querySelectorAll('tr[data-o] [data-a]').forEach((b) => b.onclick = async (e) => {
     e.stopPropagation(); const a = b.dataset.a, o = orders.find((x) => x.id === b.closest('tr').dataset.o);
@@ -2254,6 +2254,7 @@ VIEWS.stock = async (m) => {
       <label class="fl">Price, excl. VAT (KES)<input name="price" inputmode="numeric" value="${u.price_kes ? Math.round(u.price_kes) : ''}" placeholder="blank = Ask for price"></label>
       <label class="fl">Checked on<input name="checked_on" type="date" value="${esc(u.checked_on || '')}"></label>
       <label class="fl wide">Notes for buyers <span class="small muted">optional</span><input name="notes" value="${esc(u.notes || '')}" maxlength="300" placeholder="${U ? 'e.g. Ready to deliver this week' : 'e.g. Repainted blue, new door seals'}"></label>
+      ${U ? `<label class="fl wide">Also show on <span class="small muted">it always shows on Containers</span><select name="also_on"><option value="">Containers page only</option>${[['cabins', 'Pods & Cabins'], ['aframes', 'A-Frames'], ['steel', 'Steel Structures']].map(([k, l]) => `<option value="${k}"${u.also_on === k ? ' selected' : ''}>${l} page too</option>`).join('')}</select></label>` : ''}
       <label class="fl wide">What it comes with <span class="small muted">optional; buyers open this on the card</span><textarea name="details" rows="4" maxlength="1200" placeholder="e.g. Insulated walls and roof, 1 window, lockable door, sockets and lights, floor finish">${esc(u.details || '')}</textarea></label>
       <label class="fl"><span><input type="checkbox" name="show" ${u.show ? 'checked' : ''}> Show on the website</span></label><label class="fl">Order in the list<input name="sort" type="number" value="${u.sort || 0}"></label>
       <div class="wide"><p class="small" style="margin:6px 0"><b>Photo folder</b> <span class="muted">· the first photo is the cover; the website adds the Firmcop watermark</span></p>
@@ -2272,7 +2273,7 @@ VIEWS.stock = async (m) => {
       for (const file of files) { try { photos.push(stkPath(await uploadFile(await qwShrink(file), folder))); } catch (ex) { toast(ex.message, true); } busyUp--; draw(); } };
     f.onsubmit = async (e) => { e.preventDefault(); if (busyUp) return toast('Wait for the photos to finish uploading', true);
       const price = Number(String(f.price.value).replace(/[^\d.]/g, ''));
-      const row = { category: f.category.value, details: f.details.value.trim() || null, size: f.size.value.trim(), type: f.type.value.trim() || null, condition: f.condition.value.trim() || null, qty: Math.max(0, parseInt(f.qty.value, 10) || 0),
+      const row = { category: f.category.value, also_on: f.category.value === 'unit' && f.also_on ? (f.also_on.value || null) : null, details: f.details.value.trim() || null, size: f.size.value.trim(), type: f.type.value.trim() || null, condition: f.condition.value.trim() || null, qty: Math.max(0, parseInt(f.qty.value, 10) || 0),
         price_kes: price > 0 ? price : null, notes: f.notes.value.trim() || null, show: f.show.checked, sort: parseInt(f.sort.value, 10) || 0, checked_on: f.checked_on.value || null, photos, updated_at: new Date().toISOString() };
       if (!row.size) return toast('Give the size, e.g. 20 ft', true);
       try { if (u.id) await api('container_stock?id=eq.' + u.id, { method: 'PATCH', body: row }); else await api('container_stock', { method: 'POST', body: row });

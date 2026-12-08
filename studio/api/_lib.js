@@ -26,7 +26,7 @@ function img(u, w) {
   if (!u) return '';
   const pre = CFG.url + '/storage/v1/object/public/';
   if (u.indexOf(pre) === 0) { const rest = u.slice(pre.length).split('?')[0]; // our photos: the watermarked copy
-    if (/^media\//.test(rest)) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w + '&v=4';
+    if (/^media\//.test(rest)) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w + '&v=5';
     return CFG.url + '/storage/v1/render/image/public/' + rest + '?width=' + w + '&quality=75'; }
   if (/^https:\/\/images\.unsplash\.com\//.test(u)) { try { const x = new URL(u); x.searchParams.set('w', String(w)); x.searchParams.set('q', '72'); x.searchParams.set('auto', 'format'); x.searchParams.set('fit', 'crop'); return x.toString(); } catch (e) { return u; } }
   return u;

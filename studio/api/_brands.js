@@ -113,8 +113,10 @@ function pageHtml(L, b) {
         ${it.note ? `<p class="note"${it.stock ? ' id="bstock-note"' : ''}>${e(it.note)}</p>` : ''}
         ${it.link ? `<a class="go" href="${e(it.link[1])}">${e(it.link[0])} <span aria-hidden="true">→</span></a>` : ''}</div>`).join('')}</div></div></section>`;
   };
-  const shop = b.key !== 'containers' ? '' : `<section class="sx shop" id="stock" aria-labelledby="h-stock"><div class="wrap">
-      <div class="headrow"><div><p class="eyebrow">In stock at the yard</p><h2 id="h-stock" class="big">Containers for sale</h2></div>
+  // every brand page has the shop; on brands other than Containers it lists only the ready-made units staff chose to show there, and stays hidden when there are none
+  const C = b.key === 'containers';
+  const shop = `<section class="sx shop" id="stock" aria-labelledby="h-stock"${C ? '' : ' hidden'}><div class="wrap">
+      <div class="headrow"><div><p class="eyebrow">${C ? 'In stock at the yard' : 'Ready to go'}</p><h2 id="h-stock" class="big">${C ? 'Containers for sale' : 'Ready-made units for sale'}</h2></div>
         <div class="sfilter" id="sfilter" role="group" aria-label="Filter stock"></div></div>
       <p class="shopnote">Prices exclude VAT. Reserve with a deposit to hold a unit for 24 hours, or buy now. You get a proforma invoice straight away.</p>
       <div class="sgrid" id="sgrid"><div class="skel" style="height:340px"></div><div class="skel" style="height:340px"></div><div class="skel" style="height:340px"></div></div></div></section>`;

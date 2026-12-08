@@ -33,8 +33,11 @@ module.exports = async (req, res) => {
     const marks = [];
     if (W >= 300) { // bottom-right corner: white on dark corners, Matte Black on bright ones
       const km = await sharp(layer('wm-corner-light.png')).metadata(); // logo cube 130 px tall in the layer, with 24 px soft edge
-      const k = Math.max(W * 0.055, H * 0.045) / 130, cw = Math.round(km.width * k), chh = Math.round(km.height * k), m = Math.max(4, Math.round(W * 0.025 - 24 * k));
-      const left = Math.max(0, W - cw - m), top = Math.max(0, H - chh - Math.max(m, Math.round(H * 0.045 - 24 * k))); // a little above the very bottom edge
+      // the site shows photos in 4:3 and 3:2 frames that crop to fill (object-fit: cover), so a tall photo loses its top and bottom and a very wide one its sides.
+      // Place the mark at the bottom right of the centred area every frame keeps, so it is never cropped off.
+      const sW = Math.min(W, Math.round(H * 4 / 3)), sH = Math.min(H, Math.round(W / 1.5)), x0 = Math.round((W - sW) / 2), y0 = Math.round((H - sH) / 2);
+      const k = Math.max(sW * 0.055, sH * 0.045) / 130, cw = Math.round(km.width * k), chh = Math.round(km.height * k), m = Math.max(4, Math.round(sW * 0.025 - 24 * k));
+      const left = Math.max(0, x0 + sW - cw - m), top = Math.max(0, y0 + sH - chh - Math.max(m, Math.round(sH * 0.045 - 24 * k))); // a little above the bottom edge of that area
       const st = await sharp(base).extract({ left, top, width: Math.min(cw, W - left), height: Math.min(chh, H - top) }).stats();
       const lum = 0.2126 * st.channels[0].mean + 0.7152 * st.channels[1].mean + 0.0722 * st.channels[2].mean;
       marks.push({ input: await sharp(layer(lum > 140 || plan ? 'wm-corner-dark.png' : 'wm-corner-light.png')).resize({ width: cw }).toBuffer(), left, top });
