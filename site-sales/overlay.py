@@ -10,12 +10,12 @@ import json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'studio'))
 
-PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html']
+PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html', 'invoice.html']
 ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
 os.makedirs(os.path.join(OUT, 'api'), exist_ok=True)
-for _f in ['sales-page.js', '_brands.js', 'stock.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
+for _f in ['sales-page.js', '_brands.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
 os.makedirs(os.path.join(OUT, 'brand'), exist_ok=True)  # Firmcop Spaces logo and icons
 for _f in os.listdir(os.path.join(HERE, 'brand')): shutil.copy(os.path.join(HERE, 'brand', _f), os.path.join(OUT, 'brand', _f))
 
@@ -47,6 +47,7 @@ new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} 
     {'source': '/designs/:slug', 'destination': '/api/sales-page?kind=design&slug=:slug'},
 ] + [{'source': p, 'destination': f'/api/sales-page?kind=brand&slug={k}'} for p, k in BRAND_PAGES.items()] + [
     {'source': '/projects/:slug', 'destination': '/api/sales-page?kind=project&slug=:slug'},
+    {'source': '/invoice/:token', 'destination': '/invoice.html'},  # proforma invoices for containers for sale (private links)
 ]
 drop = {'/', '/collection', '/collection/:slug', '/works', '/works/:slug'} | {r['source'] for r in new_rw}
 v['rewrites'] = new_rw + [r for r in v['rewrites'] if r['source'] not in drop]
@@ -212,4 +213,5 @@ WM_V = '4'  # bump when the watermark changes: the CDN keeps each image for a ye
 for _fn in ['fc-site.js', 'api/_lib.js']:
     rewrite(_fn, lambda s: re.sub(r"\+ '&w=' \+ w( \+ '&v=\d+')?;", "+ '&w=' + w + '&v=" + WM_V + "';", s))
 
+if os.path.exists(os.path.join(OUT, 'api', 'stock.js')): os.remove(os.path.join(OUT, 'api', 'stock.js'))  # stock now lives in admin (container_stock)
 print('sales overlay applied to', OUT)
