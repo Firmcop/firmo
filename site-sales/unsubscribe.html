@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Unsubscribe · Firmcop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
+<link rel="stylesheet" href="/fc-pages.css">
+<link rel="stylesheet" href="/fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.unsub{max-width:620px;margin:56px auto 80px;padding:0 16px}
+.unsub .card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:clamp(22px,4vw,40px)}
+.unsub h1{margin:0 0 12px;font-size:clamp(24px,4vw,32px)}
+.unsub p{font-size:16px;line-height:1.6;margin:0 0 14px}
+.unsub .btn{min-height:46px}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main id="main" tabindex="-1" class="unsub"><div class="card" id="box" aria-live="polite">
+  <h1>Unsubscribe</h1><p>One moment…</p></div></main>
+<script src="/ds-config.js"></script>
+<script src="/fc-site.js"></script>
+<script src="/fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s), esc = FC.esc;
+  FC.header($('#fc-head'), '');
+  const t = new URLSearchParams(location.search).get('t') || '';
+  const box = $('#box');
+  const done = (h) => { box.innerHTML = h; };
+  if (!/^[0-9a-f]{20,64}$/.test(t)) { done('<h1>This link is not complete</h1><p>Open the unsubscribe link straight from the email, or WhatsApp us and we will take you off the list.</p><a class="btn" href="#" data-fc-wa>WhatsApp us</a>'); return; }
+  FC.rpc('site_email_unsubscribe', { _token: t }).then((r) => done(`<h1>You are unsubscribed</h1><p>We will not send newsletters or offers to ${esc((r && r.email) || 'your address')} again.</p>
+      <p>You will still get emails about anything you ask us for yourself, such as an invoice or a reply to your quote request.</p><a class="btn line" href="/">Back to the website</a>`))
+    .catch((e) => done(`<h1>That did not work</h1><p>${esc(String(e.message || e).replace(/^\w+: /, ''))}</p><p>WhatsApp us and we will take you off the list.</p><a class="btn" href="#" data-fc-wa>WhatsApp us</a>`));
+})();
+</script>
+</body>
+</html>

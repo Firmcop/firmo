@@ -1,0 +1,196 @@
+// email-send: sends what the site queues in public.email_outbox, through Resend.
+// Woken by the database (email_kick, and every 2 minutes by cron) with the shared vault secret, or by staff
+// from Admin › Emails ("status", "test", "preview"). Each template is rendered here from its saved data.
+// Secret: RESEND_API_KEY (Supabase › Edge Functions › Secrets). Sender, reply-to and link address are site settings.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const svc = { apikey: SRK, Authorization: "Bearer " + SRK, "content-type": "application/json" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-media-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "content-type": "application/json" } });
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+const kes = (n: unknown) => "KES " + Math.round(Number(n) || 0).toLocaleString("en-KE");
+const when = (d: unknown) => d ? new Date(String(d)).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+
+async function rest(path: string, init: RequestInit = {}) {
+  const r = await fetch(`${URL_}/rest/v1/${path}`, { ...init, headers: { ...svc, ...(init.headers || {}) } });
+  const t = await r.text(); if (!r.ok) throw new Error(`${path.split("?")[0]} ${r.status} ${t.slice(0, 200)}`);
+  return t ? JSON.parse(t) : null;
+}
+const rpcBool = (fn: string, body: unknown, auth?: string) => fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: "POST", headers: auth ? { apikey: SRK, Authorization: auth, "content-type": "application/json" } : svc, body: JSON.stringify(body) })
+  .then((r) => r.ok ? r.json() : false).catch(() => false);
+
+type S = Record<string, string>;
+async function settings(): Promise<S> {
+  const rows = await rest("site_settings?select=key,value&or=(key.like.shop_*,key.like.email_*,key.like.contact_*,key.eq.whatsapp_number)").catch(() => []);
+  return Object.fromEntries(rows.map((r: { key: string; value: string }) => [r.key, r.value || ""]));
+}
+
+// ---------- layout ----------
+function layout(s: S, o: { preview: string; title: string; body: string; unsub?: string; marketing?: boolean }) {
+  const site = (s.email_site_url || "https://firmcop.com").replace(/\/+$/, "");
+  const wa = s.whatsapp_number ? `https://wa.me/${s.whatsapp_number.replace(/\D/g, "")}` : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.title)}</title></head>
+<body style="margin:0;padding:0;background:#F1F2F3;font-family:Arial,Helvetica,sans-serif;color:#181A1D">
+<span style="display:none;max-height:0;overflow:hidden">${esc(o.preview)}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F2F3"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:4px;overflow:hidden">
+<tr><td style="background:#181A1D;padding:18px 28px"><a href="${site}" style="text-decoration:none"><img src="${site}/brand/firmcop-icon.png" width="28" height="28" alt="" style="vertical-align:middle;border:0">
+  <span style="color:#ffffff;font:700 18px Montserrat,Arial,sans-serif;letter-spacing:.04em;vertical-align:middle;margin-left:8px">FIRMCOP</span>
+  <span style="color:#F26419;font:700 10px Arial,sans-serif;letter-spacing:.2em;vertical-align:middle;margin-left:6px">SPACES</span></a></td></tr>
+<tr><td style="height:4px;background:#F26419;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="padding:28px 28px 8px">
+<h1 style="margin:0 0 16px;font:700 22px/1.25 Montserrat,Arial,sans-serif;color:#181A1D">${esc(o.title)}</h1>
+${o.body}
+</td></tr>
+<tr><td style="padding:20px 28px 26px;border-top:1px solid #E3E4E6;font-size:12.5px;line-height:1.6;color:#6A6E75">
+Firmcop Spaces · ${esc(s.contact_address || "Utawala, Eastern Bypass, Nairobi, Kenya")}<br>
+${s.contact_phone ? esc(s.contact_phone) + " · " : ""}<a href="mailto:${esc(s.contact_email || "info@firmcop.com")}" style="color:#6A6E75">${esc(s.contact_email || "info@firmcop.com")}</a>${wa ? ` · <a href="${wa}" style="color:#6A6E75">WhatsApp</a>` : ""} · <a href="${site}" style="color:#6A6E75">${esc(site.replace(/^https?:\/\//, ""))}</a>
+${o.unsub ? `<br><a href="${o.unsub}" style="color:#9A9EA5">${o.marketing ? "Unsubscribe" : "Stop emails like this"}</a>` : ""}
+</td></tr></table></td></tr></table></body></html>`;
+}
+const p = (t: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6">${t}</p>`;
+const btn = (href: string, label: string, dark = false) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 18px"><tr><td style="background:${dark ? "#181A1D" : "#F26419"};border-radius:3px">
+  <a href="${href}" style="display:inline-block;padding:13px 22px;font:700 14px Arial,sans-serif;color:${dark ? "#ffffff" : "#000000"};text-decoration:none">${esc(label)}</a></td></tr></table>`;
+const box = (rows: [string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;background:#F7F7F8;border-left:3px solid #F26419">
+  ${rows.filter(([, v]) => v).map(([k, v]) => `<tr><td style="padding:8px 14px;font-size:13.5px;color:#6A6E75;width:42%">${esc(k)}</td><td style="padding:8px 14px;font-size:14.5px;font-weight:700">${v}</td></tr>`).join("")}</table>`;
+function payBlock(s: S, code: string) {
+  return `<h2 style="margin:18px 0 8px;font:700 16px Montserrat,Arial,sans-serif">How to pay</h2>
+  ${box([["M-Pesa Paybill", esc(s.shop_paybill || "")], ["Account number", esc(s.shop_paybill_account || "")], ["Reference", esc(code)]])}
+  ${s.shop_bank ? `<p style="margin:0 0 14px;font-size:14px;line-height:1.6"><b>Bank transfer</b><br>${esc(s.shop_bank).replace(/\n/g, "<br>")}</p>` : ""}
+  ${p("Once you have paid, send the M-Pesa message or bank slip to us on WhatsApp with your invoice number, and we will confirm.")}`;
+}
+
+// ---------- templates ----------
+type D = Record<string, any>;
+type T = { subject: (d: D, s: S) => string; preview: (d: D) => string; title: (d: D) => string; body: (d: D, s: S, site: string) => string; staff?: boolean };
+const KIND: Record<string, string> = { quote: "quote request", visit: "yard visit request", reservation: "reservation", callback: "call-back request", survey: "site survey request", contact: "message" };
+const T: Record<string, T> = {
+  proforma: {
+    subject: (d) => `Proforma invoice ${d.code}: ${d.item}`,
+    preview: (d) => `${d.kind === "reserve" ? "Deposit" : "Amount"} to pay: ${kes(d.due_now)}`,
+    title: (d) => `Your proforma invoice ${d.code}`,
+    body: (d, s, site) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) +
+      p(d.kind === "reserve" ? `Thank you for reserving with Firmcop. Pay the deposit below and we will hold your unit for 24 hours from when we confirm it.` : `Thank you for buying with Firmcop. Your proforma invoice is below.`) +
+      box([["Item", esc((d.qty > 1 ? d.qty + " × " : "") + d.item)], ["Total" + (d.vat ? " (incl. VAT)" : ""), kes(d.total)], [d.kind === "reserve" ? "Deposit to pay now" : "To pay now", `<span style="color:#C2410C">${kes(d.due_now)}</span>`], ["Pay by", when(d.expires_at)]]) +
+      btn(`${site}/invoice/${encodeURIComponent(d.token)}`, "View or print your invoice") + payBlock(s, d.code) +
+      p(`<span style="font-size:13px;color:#6A6E75">An unpaid proforma lapses after 24 hours. Delivery is quoted separately. A KRA eTIMS tax invoice is issued once payment is received.</span>`),
+  },
+  deposit_received: {
+    subject: (d) => `Deposit received: ${d.item} is held for you (${d.code})`,
+    preview: (d) => `Held until ${when(d.hold_until)}`,
+    title: () => "Your unit is held for you",
+    body: (d, _s, site) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(`We have received your deposit. Your unit is held for you until <b>${esc(when(d.hold_until))}</b>.`) +
+      box([["Item", esc(d.item)], ["Invoice", esc(d.code)], ["Total", kes(d.total)]]) + btn(`${site}/invoice/${encodeURIComponent(d.token)}`, "View your invoice") +
+      p("Pay the balance before the hold ends, or talk to us on WhatsApp if you need more time."),
+  },
+  payment_received: {
+    subject: (d) => `Payment received, thank you (${d.code})`,
+    preview: () => "Your unit is paid for",
+    title: () => "Payment received, thank you",
+    body: (d, _s, site) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(`We have received your payment for <b>${esc(d.item)}</b>. Our team will call you to arrange collection or delivery.`) +
+      box([["Invoice", esc(d.code)], ["Total", kes(d.total)]]) + btn(`${site}/invoice/${encodeURIComponent(d.token)}`, "View your invoice") +
+      p("Your KRA eTIMS tax invoice follows separately."),
+  },
+  request_received: {
+    subject: (d) => `We have your ${KIND[d.kind] || "request"} (${d.code})`,
+    preview: () => "We will be in touch within one working day",
+    title: (d) => `We have your ${KIND[d.kind] || "request"}`,
+    body: (d, s) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(`Thank you for getting in touch with Firmcop. Our team will call or WhatsApp you within one working day.`) +
+      box([["Reference", esc(d.code)], ["About", esc(d.ref_name || "")]]) +
+      (d.message ? `<p style="margin:0 0 6px;font-size:13px;color:#6A6E75">What you told us</p><p style="margin:0 0 16px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(d.message)}</p>` : "") +
+      (s.whatsapp_number ? btn(`https://wa.me/${s.whatsapp_number.replace(/\D/g, "")}?text=${encodeURIComponent("Hello Firmcop, my reference is " + d.code + ".")}`, "WhatsApp us now", true) : ""),
+  },
+  newsletter_welcome: {
+    subject: () => "You are on the Firmcop list",
+    preview: () => "New builds, stock and offers, about once a month",
+    title: () => "Thanks for subscribing",
+    body: (d, _s, site) => p(`Hello${d.name ? " " + esc(String(d.name).split(" ")[0]) : ""},`) + p("You will hear from us about once a month: new builds, containers and ready-made units in stock, and offers. No spam.") +
+      btn(`${site}/containers#stock`, "See what is in stock now"),
+  },
+  test: {
+    subject: () => "Test email from your Firmcop website",
+    preview: () => "Email is working",
+    title: () => "Email is working",
+    body: () => p("This is a test from Admin › Emails. Customers will now get their invoices and confirmations by email."),
+  },
+};
+
+async function render(row: { template: string; data: D; to_email: string; marketing: boolean }, s: S) {
+  const t = T[row.template]; if (!t) throw new Error("No such email template: " + row.template);
+  const site = (s.email_site_url || "https://firmcop.com").replace(/\/+$/, "");
+  const tok = (await rest(`email_tokens?select=token&email=eq.${encodeURIComponent(row.to_email)}`).catch(() => []))[0];
+  const unsub = tok ? `${site}/unsubscribe?t=${tok.token}` : "";
+  const html = layout(s, { preview: t.preview(row.data), title: t.title(row.data), body: t.body(row.data, s, site), unsub, marketing: row.marketing });
+  const text = html.replace(/<head>[\s\S]*?<\/head>|<style[\s\S]*?<\/style>|<span style="display:none[\s\S]*?<\/span>/g, "").replace(/<br\s*\/?>/g, "\n").replace(/<\/(p|tr|h1|h2)>/g, "\n").replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g, "$2 ($1)")
+    .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").trim();
+  return { subject: t.subject(row.data, s), html, text, unsub };
+}
+
+async function sendOne(key: string, s: S, row: any) {
+  const m = await render(row, s);
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "content-type": "application/json", "Idempotency-Key": row.id },
+    body: JSON.stringify({ from: s.email_from || "Firmcop <hello@firmcop.com>", to: [row.to_email], reply_to: s.email_reply_to || s.contact_email || undefined,
+      subject: m.subject, html: m.html, text: m.text, ...(m.unsub ? { headers: { "List-Unsubscribe": `<${m.unsub}>` } } : {}) }),
+  });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Resend ${r.status}: ${body.message || body.name || "error"}`);
+  return body.id as string;
+}
+
+async function dispatch() {
+  const s = await settings(), key = (Deno.env.get("RESEND_API_KEY") || "").trim(), log: unknown[] = [];
+  const due = await rest(`email_outbox?select=*&status=eq.queued&next_try=lte.${new Date().toISOString()}&order=created_at.asc&limit=25`);
+  for (const row of due) {
+    const claim = await rest(`email_outbox?id=eq.${row.id}&status=eq.queued`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "sending", attempts: row.attempts + 1 }) });
+    if (!claim.length) continue;
+    const set = (b: D) => rest(`email_outbox?id=eq.${row.id}`, { method: "PATCH", body: JSON.stringify(b) });
+    try {
+      if (row.marketing && (await rest(`email_suppressed?select=email&email=eq.${encodeURIComponent(row.to_email)}`)).length) { await set({ status: "skipped", error: "This address unsubscribed" }); continue; }
+      if (!key) { await set({ status: "skipped", error: "Email is not set up yet: add RESEND_API_KEY in Supabase" }); log.push({ id: row.id, skipped: true }); continue; }
+      const pid = await sendOne(key, s, row);
+      await set({ status: "sent", provider_id: pid, error: null, sent_at: new Date().toISOString() });
+      if (row.lead_id) await rest("lead_events", { method: "POST", body: JSON.stringify({ lead_id: row.lead_id, kind: "emailed", note: `${row.template} emailed to ${row.to_email}` }) }).catch(() => {});
+      log.push({ id: row.id, sent: true });
+    } catch (e) {
+      const msg = String((e as Error).message || e).slice(0, 500), n = row.attempts + 1;
+      const final = n >= 5 || /Resend 4(0[0-3]|22)/.test(msg);   // a rejected address or bad setup will not fix itself
+      await set(final ? { status: "failed", error: msg } : { status: "queued", error: msg, next_try: new Date(Date.now() + 2 ** n * 60000).toISOString() });
+      log.push({ id: row.id, error: msg });
+    }
+  }
+  return { ran: log.length, log };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  const secret = req.headers.get("x-media-secret") || "", auth = req.headers.get("authorization");
+  const system = secret.length >= 20 && (await rpcBool("media_secret_ok", { _s: secret })) === true;
+  const staff = !system && auth ? (await rpcBool("ds_is_staff", {}, auth)) === true : false;
+  if (!system && !staff) return json({ error: "Only Firmcop staff can use this" }, 403);
+  const body = await req.json().catch(() => ({}));
+  try {
+    if (body.action === "status") {
+      const s = await settings();
+      return json({ key: !!(Deno.env.get("RESEND_API_KEY") || "").trim(), from: s.email_from, reply_to: s.email_reply_to, site: s.email_site_url, templates: Object.keys(T) });
+    }
+    if (body.action === "preview") {
+      const s = await settings(); const t = String(body.template || "proforma");
+      const sample: D = { code: "FC-2026-0001", token: "sample", name: "Jane Wanjiku", item: "20 ft · Studio house · New build", qty: 1, kind: "reserve", total: 950000, due_now: 95000, vat: false,
+        expires_at: new Date(Date.now() + 864e5).toISOString(), hold_until: new Date(Date.now() + 864e5).toISOString(), ref_name: "20 ft Studio house", message: "I would like it delivered to Kitengela.", ...(body.data || {}) };
+      const m = await render({ template: t, data: sample, to_email: "sample@example.com", marketing: false }, s);
+      return json({ subject: m.subject, html: m.html });
+    }
+    if (body.action === "test") {
+      if (!staff) return json({ error: "Staff only" }, 403);
+      const to = String(body.to || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return json({ error: "Give an email address to send the test to" }, 400);
+      await rest("email_tokens?on_conflict=email", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ email: to }) });
+      await rest("email_outbox", { method: "POST", body: JSON.stringify({ template: "test", to_email: to, data: {}, ref: "test" }) });
+      return json(await dispatch());
+    }
+    return json(await dispatch());
+  } catch (e) { return json({ error: String((e as Error).message || e) }, 500); }
+});
