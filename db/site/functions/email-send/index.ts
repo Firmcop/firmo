@@ -125,6 +125,55 @@ const T: Record<string, T> = {
       String(d.body || "").split(/\n\s*\n/).map((para) => p(esc(para.trim()).replace(/\n/g, "<br>"))).join("") +
       (d.link_url && /^https?:\/\//.test(d.link_url) ? btn(d.link_url, d.link_label || "Read more") : ""),
   },
+  career_received: {
+    subject: (d) => `Application received: ${d.title}`,
+    preview: (d) => `Your reference is ${d.code}`,
+    title: () => "We have your application",
+    body: (d) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(`Thank you for applying for <b>${esc(d.title)}</b> at Firmcop. Our team reads every application and will get back to you.`) +
+      box([["Role", esc(d.title)], ["Your reference", esc(d.code)]]) + p("If you are shortlisted we will email you to arrange an interview."),
+  },
+  career_alert: {
+    subject: (d) => `New application: ${d.name} for ${d.title}`,
+    preview: (d) => `${d.code}${d.cv ? " · CV attached in the admin" : ""}`,
+    title: (d) => `New application for ${d.title}`,
+    body: (d) => box([["Name", esc(d.name)], ["Email", esc(d.email)], ["Phone", esc(d.phone || "")], ["Reference", esc(d.code)], ["CV", d.cv ? "Uploaded" : "None"]]) +
+      (d.note ? `<p style="margin:0 0 6px;font-size:13px;color:#6A6E75">About them</p><p style="margin:0 0 16px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(d.note)}</p>` : "") +
+      (/^https?:\/\//.test(d.admin || "") ? btn(d.admin, "Open in the admin", true) : ""),
+  },
+  career_status: {
+    subject: (d) => `${d.title}: an update on your application`,
+    preview: (d) => ({ reviewing: "Your application is being reviewed", shortlisted: "You are on the shortlist", offer: "We would like to make you an offer", hired: "Welcome to Firmcop", rejected: "An update on your application" } as Record<string, string>)[d.status] || "An update on your application",
+    title: (d) => ({ reviewing: "Your application is being reviewed", shortlisted: "You are on the shortlist", offer: "We would like to make you an offer", hired: "Welcome to Firmcop", rejected: "An update on your application" } as Record<string, string>)[d.status] || "An update on your application",
+    body: (d) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(({
+        reviewing: `Our team is now reviewing your application for <b>${esc(d.title)}</b>. We will be in touch about next steps.`,
+        shortlisted: `Good news: you are on the shortlist for <b>${esc(d.title)}</b>. We will contact you shortly to arrange an interview.`,
+        offer: `We would like to offer you the role of <b>${esc(d.title)}</b>. We will send the details and next steps separately.`,
+        hired: `Welcome to Firmcop. We look forward to working with you as <b>${esc(d.title)}</b>.`,
+        rejected: `Thank you for applying for <b>${esc(d.title)}</b> and for your interest in Firmcop. After careful thought we will not be taking your application further this time. We wish you well, and you are welcome to apply for future roles.`,
+      } as Record<string, string>)[d.status] || `Your application for <b>${esc(d.title)}</b> has been updated.`) +
+      (d.message ? `<p style="margin:0 0 16px;padding:12px 14px;background:#F7F7F8;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(d.message)}</p>` : ""),
+  },
+  career_interview: {
+    subject: (d) => `Interview for ${d.title}: ${when(d.starts)}`,
+    preview: (d) => `${when(d.starts)}, ${d.mode === "video" ? "video call" : d.mode === "phone" ? "phone call" : "at " + (d.place || "our yard")}`,
+    title: () => "Your interview",
+    body: (d) => { const st = new Date(String(d.starts)), en = new Date(st.getTime() + (Number(d.minutes) || 45) * 60000), f = (x: Date) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+      const cal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Firmcop interview: " + d.title)}&dates=${f(st)}/${f(en)}&details=${encodeURIComponent(d.agenda || "")}&location=${encodeURIComponent(d.place || "")}`;
+      return p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(`We would like to meet you for the <b>${esc(d.title)}</b> role.`) +
+        box([["When", esc(when(d.starts)) + ` (${Number(d.minutes) || 45} minutes)`], ["How", d.mode === "video" ? "Video call" : d.mode === "phone" ? "Phone call" : "In person"],
+          [d.mode === "video" ? "Link" : d.mode === "phone" ? "Number" : "Where", esc(d.place || (d.mode === "in_person" ? "Firmcop yard, Utawala, Eastern Bypass, Nairobi" : ""))], ["With", esc(d.interviewer || "")]]) +
+        (d.agenda ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(d.agenda)}</p>` : "") +
+        btn(cal, "Add to Google Calendar", true) + p("If this time does not work for you, reply to this email and we will find another.");
+    },
+  },
+  career_reminder: {
+    subject: (d) => `Reminder: your Firmcop interview tomorrow (${d.title})`,
+    preview: (d) => when(d.starts),
+    title: () => "See you tomorrow",
+    body: (d) => p(`Hello ${esc(String(d.name || "").split(" ")[0])},`) + p(`A reminder of your interview for <b>${esc(d.title)}</b>.`) +
+      box([["When", esc(when(d.starts))], ["How", d.mode === "video" ? "Video call" : d.mode === "phone" ? "Phone call" : "In person"], ["Where", esc(d.place || (d.mode === "in_person" ? "Firmcop yard, Utawala, Eastern Bypass, Nairobi" : ""))]]) +
+      p("If something has come up, reply to this email."),
+  },
   test: {
     subject: () => "Test email from your Firmcop website",
     preview: () => "Email is working",

@@ -111,7 +111,8 @@ function pageHtml(L, b) {
         ${it.stock ? '<div class="stock" id="bstock" hidden></div>' : ''}
         ${it.chips ? `<ul class="chips">${it.chips.map((t) => `<li>${e(t)}</li>`).join('')}</ul>` : ''}
         ${it.note ? `<p class="note"${it.stock ? ' id="bstock-note"' : ''}>${e(it.note)}</p>` : ''}
-        ${it.link ? `<a class="go" href="${e(it.link[1])}">${e(it.link[0])} <span aria-hidden="true">→</span></a>` : ''}</div>`).join('')}</div></div></section>`;
+        ${it.link ? `<a class="go" href="${e(it.link[1])}">${e(it.link[0])} <span aria-hidden="true">→</span></a>` : ''}
+        ${it.stock ? '<p class="leasel">Only need it for a few months? <a href="#" data-fc-lease>Lease a container</a></p>' : ''}</div>`).join('')}</div></div></section>`;
   };
   // every brand page has the shop; on brands other than Containers it lists only the ready-made units staff chose to show there, and stays hidden when there are none
   const C = b.key === 'containers';

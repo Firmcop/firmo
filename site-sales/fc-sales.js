@@ -241,7 +241,7 @@
         <p style="margin:0" data-f="addr">${esc(st.contact_address || '')}</p><p style="margin:6px 0 0"><a href="tel:${esc(String(st.contact_phone || '').replace(/\s/g, ''))}" data-f="tel">${esc(st.contact_phone || '')}</a><a href="mailto:${esc(st.contact_email || '')}" data-f="mail">${esc(st.contact_email || '')}</a></p></div>
       <div><h2>Brands</h2>${S.BRANDS.map((b) => `<a href="${b.path}">${esc(b.name)}</a>`).join('')}</div>
       <div><h2>Designs</h2><a href="/designs">All designs</a>${S.USES.map((u) => `<a href="${S.designsUrl({ use: u.key })}">${esc(u.label)}</a>`).join('')}<a href="/3d-studio">3D Studio</a></div>
-      <div><h2>Company</h2><a href="/projects">Projects</a><a href="/how-we-build">How We Build</a><a href="/solutions">Solutions</a><a href="/blog">Blog</a><a href="/invest">Invest</a><a href="/atelier">Materials</a></div>
+      <div><h2>Company</h2><a href="/projects">Projects</a><a href="/how-we-build">How We Build</a><a href="/solutions">Solutions</a><a href="/blog">Blog</a><a href="/invest">Invest</a><a href="/atelier">Materials</a><a href="/careers">Careers</a></div>
       <div><h2>Talk to us</h2><a href="/quote">Get a Quote</a><a href="#" data-fc-wa>WhatsApp us</a><a href="#" data-fc-lead="visit">Book a yard visit</a><a href="/my-builds">My Builds</a></div></div>
       <div class="base"><span>© ${new Date().getFullYear()} Firmcop${st.founded_year ? ' · Established ' + esc(st.founded_year) : ''}</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span data-f="soc" style="display:contents"></span>${FC.staffLink('#B3B5B8')}</span></div>`;
     document.body.appendChild(f);

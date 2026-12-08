@@ -62,6 +62,14 @@
       "destination": "/unsubscribe.html"
     },
     {
+      "source": "/careers",
+      "destination": "/careers.html"
+    },
+    {
+      "source": "/careers/:slug",
+      "destination": "/careers.html"
+    },
+    {
       "source": "/atelier",
       "destination": "/atelier.html"
     },

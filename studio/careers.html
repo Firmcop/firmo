@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Careers · Work at Firmcop in Nairobi</title>
+<meta name="description" content="Open roles at Firmcop: fabrication, construction, design and sales jobs at our yard in Utawala, Nairobi. Apply online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
+<link rel="stylesheet" href="/fc-pages.css">
+<link rel="stylesheet" href="/fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.car{max-width:1100px;margin:0 auto;padding:40px 16px 80px}
+.car .eyebrow{margin:0 0 6px}
+.car h1{font-size:clamp(30px,5vw,46px);margin:0 0 12px}
+.car .lede{font-size:18px;line-height:1.6;max-width:720px;color:var(--muted);margin:0 0 28px}
+.roles{display:grid;gap:12px}
+.role{display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:4px;padding:18px 20px;text-decoration:none;color:inherit}
+.role:hover{border-color:var(--ink)}
+.role h2{margin:0;font-size:20px}.role p{margin:4px 0 0;color:var(--muted)}.role .meta{font-size:13.5px;color:var(--muted)}
+.role .go{font-weight:700;white-space:nowrap}
+.jd{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:start}
+.jd h2{font-size:20px;margin:26px 0 8px}.jd ul{padding-left:20px;line-height:1.7}.jd p{line-height:1.7}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}.facts li{background:var(--mist,#F1F2F3);padding:6px 10px;border-radius:3px;font-size:14px}
+.apply{background:#fff;border:1px solid var(--line);border-radius:4px;padding:22px;position:sticky;top:90px}
+.apply h2{margin:0 0 12px;font-size:20px}
+.apply .fld{display:grid;gap:6px;margin:0 0 12px;font-weight:600;font-size:14px}
+.apply input,.apply textarea{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid #C9CBCE;border-radius:3px;font:inherit;font-weight:400}
+.apply textarea{min-height:120px}
+.apply .opt{font-weight:400;color:var(--muted)}
+.apply .err{color:#8A1C1C;margin:0 0 10px}
+.apply .btn{width:100%;justify-content:center;min-height:48px}
+.apply .small{font-size:13px;color:var(--muted)}
+.empty{background:#fff;border:1px solid var(--line);border-radius:4px;padding:24px}
+@media (max-width:860px){.jd{grid-template-columns:1fr}.apply{position:static}}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main id="main" tabindex="-1" class="car"><div id="page"><p class="muted">Loading…</p></div></main>
+<script src="/ds-config.js"></script>
+<script src="/fc-site.js"></script>
+<script src="/fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s), esc = FC.esc;
+  FC.header($('#fc-head'), 'careers');
+  const page = $('#page'), slug = (location.pathname.match(/^\/careers\/([a-z0-9-]+)/) || [])[1] || new URLSearchParams(location.search).get('r');
+  const TYPE = { full_time: 'Full time', part_time: 'Part time', contract: 'Contract', casual: 'Casual', internship: 'Internship' };
+  const kes = (n) => 'KES ' + FC.fmt(Math.round(n));
+  const pay = (j) => j.salary_visible && (j.salary_min || j.salary_max) ? (j.salary_min && j.salary_max ? kes(j.salary_min) + ' to ' + kes(j.salary_max) : kes(j.salary_min || j.salary_max)) + ' a month' : '';
+  const closes = (j) => j.closes_on ? 'Apply by ' + new Date(j.closes_on + 'T12:00:00').toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const list = (a) => (a || []).filter(Boolean).length ? `<ul>${a.filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const paras = (t) => String(t || '').split(/\n\s*\n/).filter((x) => x.trim()).map((x) => `<p>${esc(x.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+  FC.rest('job_postings?select=*&status=eq.open&order=published_at.desc.nullslast,created_at.desc').then((rows) => {
+    const open = rows.filter((j) => !j.closes_on || new Date(j.closes_on + 'T23:59:59') >= new Date());
+    if (!slug) {
+      page.innerHTML = `<p class="eyebrow">Careers at Firmcop</p><h1>Build with us</h1>
+        <p class="lede">We design and fabricate modular buildings and steel structures at our yard in Utawala, Nairobi, and install them across Kenya. When we are hiring, the roles are listed here.</p>
+        ${open.length ? `<div class="roles">${open.map((j) => `<a class="role" href="/careers/${esc(j.slug)}"><div><h2>${esc(j.title)}</h2>${j.summary ? `<p>${esc(j.summary)}</p>` : ''}
+            <p class="meta">${[TYPE[j.employment_type], j.location, j.department, closes(j)].filter(Boolean).map(esc).join(' · ')}</p></div><span class="go">View and apply →</span></a>`).join('')}</div>`
+          : `<div class="empty"><p style="margin:0 0 10px;font-size:17px;color:var(--ink)">There are no open roles right now.</p><p style="margin:0">You are welcome to send your CV to <a href="mailto:${esc((FC.settings || {}).contact_email || 'info@firmcop.com')}">${esc((FC.settings || {}).contact_email || 'info@firmcop.com')}</a>; we keep it on file for when a role opens. Or <a href="#" data-fc-wa>WhatsApp us</a>.</p></div>`}`;
+      return;
+    }
+    const j = open.find((x) => x.slug === slug);
+    if (!j) { page.innerHTML = `<h1>This role is closed</h1><p class="lede">It may have been filled. <a href="/careers">See the open roles</a>.</p>`; return; }
+    document.title = j.title + ' · Careers · Firmcop';
+    page.innerHTML = `<p class="eyebrow"><a href="/careers" style="color:inherit">Careers</a></p><h1>${esc(j.title)}</h1>
+      <ul class="facts">${[TYPE[j.employment_type], j.location, j.department, pay(j), closes(j)].filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <div class="jd"><div>${j.summary ? `<p class="lede" style="margin-bottom:8px">${esc(j.summary)}</p>` : ''}${paras(j.description)}
+        ${(j.responsibilities || []).length ? '<h2>What you will do</h2>' + list(j.responsibilities) : ''}${(j.requirements || []).length ? '<h2>What we are looking for</h2>' + list(j.requirements) : ''}
+        ${(j.benefits || []).length ? '<h2>What we offer</h2>' + list(j.benefits) : ''}</div>
+      <form class="apply" id="af" novalidate><h2>Apply for this role</h2>
+        <label class="fld">Your name<input name="name" autocomplete="name" required></label>
+        <label class="fld">Email<input name="email" type="email" autocomplete="email" required></label>
+        <label class="fld">Phone <span class="opt">optional</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="07XX XXX XXX"></label>
+        <label class="fld">Where you live <span class="opt">optional</span><input name="location" placeholder="e.g. Ruai"></label>
+        <label class="fld">CV <span class="opt">PDF or Word, up to 5 MB</span><input name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+        <label class="fld">About you <span class="opt">your experience and why this role</span><textarea name="note" maxlength="5000"></textarea></label>
+        <label class="fld">Links <span class="opt">optional: portfolio, LinkedIn</span><input name="links" maxlength="500"></label>
+        <input name="website" tabindex="-1" autocomplete="off" class="vh" aria-hidden="true">
+        <p class="err" role="alert" hidden></p>
+        <button class="btn" type="submit">Send my application</button>
+        <p class="small">We use your details only to consider you for this role. You will get an email confirming we have it.</p></form></div>`;
+    const f = $('#af'), err = f.querySelector('.err');
+    f.onsubmit = async (e) => {
+      e.preventDefault(); err.hidden = true; if (f.website.value) return;
+      const say = (m, el) => { err.textContent = m; err.hidden = false; if (el) el.focus(); };
+      if (!f.name.value.trim()) return say('Please give your name', f.name);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim())) return say('Please check the email address', f.email);
+      const file = f.cv.files[0];
+      if (file && file.size > 5 * 1024 * 1024) return say('The CV is larger than 5 MB. Please send a smaller file.', f.cv);
+      if (file && !/\.(pdf|docx?)$/i.test(file.name)) return say('Please send the CV as a PDF or Word file', f.cv);
+      if (!file && !f.note.value.trim()) return say('Add your CV or tell us about yourself', f.note);
+      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Sending…';
+      try {
+        let cv = null;
+        if (file) {
+          const cfg = window.FC_SUPA, name = 'cv/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) + '-' + file.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').replace(/^-+/, '').slice(-60);
+          const up = await fetch(cfg.url + '/storage/v1/object/careers/' + name, { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'content-type': file.type || 'application/octet-stream' }, body: file });
+          if (!up.ok) throw new Error('The CV could not be uploaded. Try again, or send it as a PDF.');
+          cv = name;
+        }
+        const r = await FC.rpc('site_job_apply', { _slug: j.slug, _name: f.name.value, _email: f.email.value, _phone: f.phone.value || null, _location: f.location.value || null, _note: f.note.value || null, _links: f.links.value || null, _cv_path: cv });
+        f.innerHTML = `<h2>Thank you, ${esc(f.name.value.split(' ')[0])}</h2><p>We have your application for <b>${esc(j.title)}</b>. Your reference is <b>${esc(r.code)}</b>; we have emailed you a copy.</p><p class="small">If you are shortlisted we will email you to arrange an interview.</p><a class="btn line" href="/careers">See other roles</a>`;
+      } catch (ex) { say(String(ex.message || ex).replace(/^\w+: /, '')); b.disabled = false; b.textContent = 'Send my application'; }
+    };
+  }).catch(() => { page.innerHTML = '<h1>Careers</h1><p class="lede">The roles could not load just now. Please refresh, or <a href="#" data-fc-wa>WhatsApp us</a>.</p>'; });
+})();
+</script>
+</body>
+</html>

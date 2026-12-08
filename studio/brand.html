@@ -205,6 +205,41 @@
       dlg.showModal(); f.name.focus();
     }
   }
+  // leasing enquiry: leases themselves are set up in Portal; this only takes the request
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-fc-lease]'); if (!a) return; e.preventDefault();
+    let dlg = document.getElementById('ldlg');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'ldlg'; dlg.className = 'sdlg'; dlg.setAttribute('aria-labelledby', 'ldlg-t'); document.body.appendChild(dlg); dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); }); }
+    const today = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    dlg.innerHTML = `<form method="dialog" class="sdf" novalidate><div class="hd"><p class="eyebrow">Lease a container</p><h2 id="ldlg-t">Tell us what you need</h2><p class="cond">We reply with availability and a lease quote, usually the same working day.</p><button type="button" class="x" aria-label="Close">✕</button></div>
+      <label class="fld">Size<select name="size"><option>20 ft</option><option>40 ft</option><option>40 ft high cube</option><option>10 ft</option><option>Not sure yet</option></select></label>
+      <label class="fld">How many<input name="qty" type="number" min="1" max="50" value="1" inputmode="numeric"></label>
+      <label class="fld">For how many months<input name="months" type="number" min="1" max="120" value="6" inputmode="numeric"></label>
+      <label class="fld">From<input name="start" type="date" min="${today}"></label>
+      <label class="fld">Delivery town or site<input name="site" placeholder="e.g. Athi River"></label>
+      <label class="fld">Your name<input name="name" autocomplete="name" required></label>
+      <label class="fld">Phone or WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="07XX XXX XXX" required></label>
+      <label class="fld">Email <span class="opt">optional</span><input name="email" type="email" autocomplete="email"></label>
+      <label class="fld">Anything else <span class="opt">optional</span><input name="note" maxlength="1000" placeholder="e.g. for site storage, need it lockable"></label>
+      <p class="err" role="alert" hidden></p>
+      <div class="foot"><button type="submit" class="btn">Send my enquiry</button><p class="small">Lease terms, deposit and delivery are confirmed in the quote.</p></div></form>`;
+    const f = dlg.querySelector('form'), err = f.querySelector('.err');
+    f.querySelector('.x').onclick = () => dlg.close();
+    f.onsubmit = async (ev) => {
+      ev.preventDefault(); err.hidden = true;
+      if (!f.name.value.trim()) { err.textContent = 'Please give your name'; err.hidden = false; f.name.focus(); return; }
+      if (f.phone.value.replace(/\D/g, '').length < 9) { err.textContent = 'Please give a phone or WhatsApp number we can call'; err.hidden = false; f.phone.focus(); return; }
+      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Sending…';
+      try {
+        const r = await FC.rpc('site_lease_request', { _size: f.size.value, _qty: Number(f.qty.value) || 1, _months: Number(f.months.value) || 1, _start: f.start.value || null, _site: f.site.value || null,
+          _name: f.name.value, _phone: f.phone.value, _email: f.email.value || null, _note: f.note.value || null, _page: (location.pathname + location.search).slice(0, 200) });
+        f.innerHTML = `<div class="hd"><p class="eyebrow">Lease a container</p><h2 id="ldlg-t">Thank you</h2><button type="button" class="x" aria-label="Close">✕</button></div>
+          <p>We have your enquiry${r && r.code ? ' (reference <b>' + esc(r.code) + '</b>)' : ''}. We will call or WhatsApp you with availability and a lease quote.</p>`;
+        f.querySelector('.x').onclick = () => dlg.close();
+      } catch (ex) { err.textContent = String(ex.message || ex).replace(/^\w+: /, ''); err.hidden = false; b.disabled = false; b.textContent = 'Send my enquiry'; }
+    };
+    dlg.showModal(); f.size.focus();
+  });
   // brochure download: a short form, saved as a lead; the PDF is built from the published designs
   document.addEventListener('click', (e) => {
     const a = e.target.closest('[data-fc-brochure]'); if (!a) return; e.preventDefault();
