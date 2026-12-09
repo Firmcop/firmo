@@ -10,12 +10,12 @@ import json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'studio'))
 
-PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html', 'invoice.html', 'unsubscribe.html', 'careers.html']
+PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html', 'invoice.html', 'unsubscribe.html', 'careers.html', 'catalogues.html']
 ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
 os.makedirs(os.path.join(OUT, 'api'), exist_ok=True)
-for _f in ['sales-page.js', '_brands.js', 'brochure.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
+for _f in ['sales-page.js', '_brands.js', 'brochure.js', 'catalogue.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
 os.makedirs(os.path.join(OUT, 'brand'), exist_ok=True)  # Firmcop Spaces logo and icons
 for _f in os.listdir(os.path.join(HERE, 'brand')): shutil.copy(os.path.join(HERE, 'brand', _f), os.path.join(OUT, 'brand', _f))
 
@@ -51,6 +51,8 @@ new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} 
     {'source': '/unsubscribe', 'destination': '/unsubscribe.html'},  # link in every email
     {'source': '/careers', 'destination': '/careers.html'},
     {'source': '/careers/:slug', 'destination': '/careers.html'},
+    {'source': '/catalogues', 'destination': '/catalogues.html'},
+    {'source': '/catalogues/:file', 'destination': 'https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/catalogues/:file'},  # PDFs built by /api/catalogue
 ]
 drop = {'/', '/collection', '/collection/:slug', '/works', '/works/:slug'} | {r['source'] for r in new_rw}
 v['rewrites'] = new_rw + [r for r in v['rewrites'] if r['source'] not in drop]
@@ -96,7 +98,8 @@ SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(
              + '\n' + open(os.path.join(HERE, 'admin-emails.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-tidy.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-seo.js'), encoding='utf-8').read()
-             + '\n' + open(os.path.join(HERE, 'admin-careers.js'), encoding='utf-8').read() + '\n// <<< social')
+             + '\n' + open(os.path.join(HERE, 'admin-careers.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-catalogues.js'), encoding='utf-8').read() + '\n// <<< social')
 _ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
 _at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
 if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
@@ -105,6 +108,7 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("['prices', 'Starting prices'], ", "['prices', 'Starting prices'], ['stock', 'Container stock'], "),
                      ("['social', 'Social'], ", "['social', 'Social'], ['emails', 'Emails'], "),
                      ("['emails', 'Emails'], ", "['emails', 'Emails'], ['careers', 'Careers'], "),
+                     ("['careers', 'Careers'], ", "['careers', 'Careers'], ['catalogues', 'Catalogues'], "),
                      ('<nav class="side" aria-label="Admin sections">${NAV.map(([k, l, c]) => `<button type="button" data-v="${k}"><span>${l}</span>${c ? `<span class="badge" data-c="${c}" hidden></span>` : \'\'}</button>`).join(\'\')}</nav>',
                       '<nav class="side" aria-label="Admin sections">${navHtml()}</nav>'),  # grouped menu, see admin-tidy.js
                      ("['works', 'Works'], ", "['quickwork', 'New project'], ['works', 'Works'], "),
@@ -197,12 +201,14 @@ _pk = os.path.join(OUT, 'package.json')
 _pj = json.load(open(_pk)) if os.path.exists(_pk) else {'name': 'firmcop-site', 'private': True}
 _pj.setdefault('dependencies', {})['sharp'] = '0.34.5'
 _pj['dependencies']['pdf-lib'] = '1.17.1'   # /api/brochure
+_pj['dependencies']['@pdf-lib/fontkit'] = '1.1.1'   # /api/catalogue embeds Montserrat
 # own hosting (Truehost): server.js does Vercel's routing and caching; 'npm start' runs it
 shutil.copy(os.path.join(HERE, 'server.js'), os.path.join(OUT, 'server.js'))
 _pj['main'] = 'server.js'; _pj['scripts'] = {'start': 'node server.js'}; _pj['engines'] = {'node': '>=18'}
 open(_pk, 'w').write(json.dumps(_pj, indent=2) + '\n')
 v = json.load(open(vp)); v.setdefault('functions', {})['api/wm.js'] = {'includeFiles': 'brand/wm-*.png', 'memory': 1024, 'maxDuration': 20}
 v['functions']['api/brochure.js'] = {'includeFiles': 'brand/firmcop-icon.png', 'memory': 1024, 'maxDuration': 60}
+v['functions']['api/catalogue.js'] = {'includeFiles': 'brand/{firmcop-icon.png,montserrat-*.ttf}', 'memory': 1024, 'maxDuration': 60}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 for _fn in ['fc-site.js', 'api/_lib.js']:  # take the version off first, so the patches below match on every run
     rewrite(_fn, lambda s: re.sub(r"\+ '&w=' \+ w \+ '&v=\d+';", "+ '&w=' + w;", s))

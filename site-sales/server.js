@@ -110,6 +110,14 @@ function send(res, req, status, headers, body, extra, cache) {
   if (!h['content-length'] && body) h['content-length'] = body.length;
   res.writeHead(status, h); res.end(req.method === 'HEAD' ? undefined : body);
 }
+// pass a request through to another site (files kept in Supabase storage), streaming the answer
+async function proxy(req, res, target, extra) {
+  try { const r = await fetch(target, { method: req.method === 'HEAD' ? 'HEAD' : 'GET' });
+    const h = { ...extra }; for (const k of ['content-type', 'content-length', 'cache-control', 'etag', 'last-modified']) { const v = r.headers.get(k); if (v) h[k] = v; }
+    res.writeHead(r.status, h); if (req.method === 'HEAD' || !r.body) return res.end();
+    const { Readable } = require('stream'); Readable.fromWeb(r.body).pipe(res);
+  } catch (e) { res.writeHead(502); res.end('Not available just now'); }
+}
 function staticFile(p) {
   if (HIDDEN.test(p)) return null;
   const f = path.join(ROOT, path.normalize(decodeURIComponent(p)).replace(/^(\.\.[/\\])+/, ''));
@@ -144,6 +152,7 @@ const server = http.createServer(async (req, res) => {
     const file = p !== '/' && staticFile(p); if (file) return serveFile(req, res, file, extra);
     for (const r of REWRITES) {
       const m = r.m(p); if (!m) continue;
+      if (/^https?:\/\//.test(r.destination)) return proxy(req, res, fill(r.destination, m) + url.search, extra);  // e.g. /catalogues/<file>.pdf from storage
       const d = new URL(fill(r.destination, m), 'http://x'); url.searchParams.forEach((v, k) => { if (!d.searchParams.has(k)) d.searchParams.set(k, v); });
       if (d.pathname.startsWith('/api/')) return api(d.pathname.slice(5), req, res, d, extra);
       const f = staticFile(d.pathname); if (f) return serveFile(req, res, f, extra);

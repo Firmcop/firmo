@@ -3,7 +3,8 @@
   "private": true,
   "dependencies": {
     "sharp": "0.34.5",
-    "pdf-lib": "1.17.1"
+    "pdf-lib": "1.17.1",
+    "@pdf-lib/fontkit": "1.1.1"
   },
   "main": "server.js",
   "scripts": {
