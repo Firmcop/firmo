@@ -197,6 +197,9 @@ _pk = os.path.join(OUT, 'package.json')
 _pj = json.load(open(_pk)) if os.path.exists(_pk) else {'name': 'firmcop-site', 'private': True}
 _pj.setdefault('dependencies', {})['sharp'] = '0.34.5'
 _pj['dependencies']['pdf-lib'] = '1.17.1'   # /api/brochure
+# own hosting (Truehost): server.js does Vercel's routing and caching; 'npm start' runs it
+shutil.copy(os.path.join(HERE, 'server.js'), os.path.join(OUT, 'server.js'))
+_pj['main'] = 'server.js'; _pj['scripts'] = {'start': 'node server.js'}; _pj['engines'] = {'node': '>=18'}
 open(_pk, 'w').write(json.dumps(_pj, indent=2) + '\n')
 v = json.load(open(vp)); v.setdefault('functions', {})['api/wm.js'] = {'includeFiles': 'brand/wm-*.png', 'memory': 1024, 'maxDuration': 20}
 v['functions']['api/brochure.js'] = {'includeFiles': 'brand/firmcop-icon.png', 'memory': 1024, 'maxDuration': 60}

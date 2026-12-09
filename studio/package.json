@@ -4,5 +4,12 @@
   "dependencies": {
     "sharp": "0.34.5",
     "pdf-lib": "1.17.1"
+  },
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
