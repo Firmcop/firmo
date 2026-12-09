@@ -70,6 +70,14 @@
       "destination": "/careers.html"
     },
     {
+      "source": "/catalogues",
+      "destination": "/catalogues.html"
+    },
+    {
+      "source": "/catalogues/:file",
+      "destination": "https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/catalogues/:file"
+    },
+    {
       "source": "/atelier",
       "destination": "/atelier.html"
     },
@@ -131,6 +139,11 @@
     },
     "api/brochure.js": {
       "includeFiles": "brand/firmcop-icon.png",
+      "memory": 1024,
+      "maxDuration": 60
+    },
+    "api/catalogue.js": {
+      "includeFiles": "brand/{firmcop-icon.png,montserrat-*.ttf}",
       "memory": 1024,
       "maxDuration": 60
     }

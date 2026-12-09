@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogues · Download Firmcop catalogues by category</title>
+<meta name="description" content="Download Firmcop catalogues as PDFs: kitchens, cafés and bars, offices, homes, shops and clinics, lodges and steel structures. Designs, sizes, packages, specifications and how we build.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
+<link rel="stylesheet" href="/fc-pages.css">
+<link rel="stylesheet" href="/fc-sales.css">
+<meta name="fc-footer" content="auto">
+<meta name="fc-cart" content="none">
+<style>
+.cats{max-width:1180px;margin:0 auto;padding:40px 16px 80px}
+.cats .eyebrow{margin:0 0 6px}
+.cats h1{font-size:clamp(30px,5vw,46px);margin:0 0 12px}
+.cats .lede{font-size:18px;line-height:1.6;max-width:760px;color:var(--muted);margin:0 0 28px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.ccard{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.ccard .ph{position:relative;aspect-ratio:4/3;background:#181A1D;overflow:hidden}
+.ccard .ph img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92}
+.ccard .ph .cv{position:absolute;left:0;bottom:0;right:28%;background:rgba(14,15,17,.88);color:#fff;padding:14px 16px 12px 22px;border-left:3px solid #F26419}
+.ccard .ph .cv b{display:block;font:800 17px/1.15 Montserrat,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ccard .ph .cv small{display:block;margin-top:6px;font:500 10px Inter,Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#B9BCC1}
+.ccard .ph .pdf{position:absolute;top:10px;right:10px;background:#F26419;color:#000;font:700 11px Inter,Arial,sans-serif;padding:4px 8px;border-radius:3px}
+.ccard .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.ccard h2{margin:0;font-size:20px}
+.ccard .meta{margin:0;color:var(--muted);font-size:14px}
+.ccard .btn{margin-top:auto;justify-content:center;min-height:46px}
+.empty{background:#fff;border:1px solid var(--line);border-radius:4px;padding:24px}
+.cnote{margin-top:28px;color:var(--muted);font-size:14px;max-width:760px}
+</style>
+</head>
+<body>
+<header id="fc-head" class="fc-head"></header>
+<main id="main" tabindex="-1" class="cats">
+  <p class="eyebrow">Catalogues</p><h1>Download a catalogue</h1>
+  <p class="lede">One catalogue for each kind of building we make: our designs, the sizes, what is included, the specifications and how we build. Each is a PDF you can save, print or share.</p>
+  <div class="cgrid" id="cgrid"><div class="skel" style="height:380px"></div><div class="skel" style="height:380px"></div><div class="skel" style="height:380px"></div></div>
+  <p class="cnote">Looking for something else? <a href="/designs">Browse all designs</a>, <a href="/quote">ask for a quote</a> or <a href="#" data-fc-wa>WhatsApp us</a>.</p>
+</main>
+<script src="/ds-config.js"></script>
+<script src="/fc-site.js"></script>
+<script src="/fc-sales.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s), esc = FC.esc;
+  FC.header($('#fc-head'), 'designs');
+  const grid = $('#cgrid');
+  const pic = (p, w) => '/api/wm?p=' + encodeURIComponent(p).replace(/%2F/g, '/') + '&w=' + w + '&v=5';
+  FC.rest('catalogues?select=slug,title,cover_title,tagline,cover_path,pdf_pages,pdf_bytes,built_at&published=eq.true&pdf_path=not.is.null&order=sort.asc,title.asc').then((rows) => {
+    if (!rows.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><p style="margin:0 0 8px;font-size:17px;color:var(--ink)">Our catalogues are being updated.</p><p style="margin:0">In the meantime, <a href="/designs">browse the designs</a> or <a href="#" data-fc-wa>WhatsApp us</a> and we will send you what you need.</p></div>'; return; }
+    grid.innerHTML = rows.map((c) => `<article class="ccard"><div class="ph">${c.cover_path ? `<img src="${esc(pic(c.cover_path, 640))}" alt="" loading="lazy">` : ''}<span class="pdf">PDF</span>
+        <div class="cv"><b>${esc(c.cover_title || c.title)}</b>${c.tagline ? `<small>${esc(c.tagline)}</small>` : ''}</div></div>
+      <div class="bd"><h2>${esc(c.title)} catalogue</h2><p class="meta">${[c.pdf_pages ? c.pdf_pages + ' pages' : '', c.pdf_bytes ? (c.pdf_bytes / 1048576).toFixed(1) + ' MB' : '', c.built_at ? 'Updated ' + new Date(c.built_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : ''].filter(Boolean).join(' · ')}</p>
+        <button type="button" class="btn" data-get="${esc(c.slug)}" data-title="${esc(c.title)}">Download the catalogue</button></div></article>`).join('');
+    const want = new URLSearchParams(location.search).get('c'); if (want && rows.some((r) => r.slug === want)) { const b = grid.querySelector(`[data-get="${CSS.escape(want)}"]`); if (b) b.click(); }
+  }).catch(() => { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">The catalogues could not load just now. Please refresh, or <a href="#" data-fc-wa>WhatsApp us</a>.</div>'; });
+
+  // download: a short form, saved as a lead; then the PDF opens (and is emailed if an address is given)
+  grid.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-get]'); if (!a) return;
+    const slug = a.dataset.get, title = a.dataset.title;
+    let dlg = document.getElementById('cdlg');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'cdlg'; dlg.className = 'sdlg'; dlg.setAttribute('aria-labelledby', 'cdlg-t'); document.body.appendChild(dlg); dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); }); }
+    dlg.innerHTML = `<form method="dialog" class="sdf" novalidate><div class="hd"><p class="eyebrow">Catalogue · PDF</p><h2 id="cdlg-t">The ${esc(title)} catalogue</h2><p class="cond">Designs, sizes, packages, specifications and how we build.</p><button type="button" class="x" aria-label="Close">✕</button></div>
+      <label class="fld">Your name<input name="name" autocomplete="name" required></label>
+      <label class="fld">Phone or WhatsApp<input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="07XX XXX XXX"></label>
+      <label class="fld">Email <span class="opt">we also email you the link</span><input name="email" type="email" autocomplete="email"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="vh" aria-hidden="true">
+      <p class="err" role="alert" hidden></p>
+      <div class="foot"><button type="submit" class="btn">Get the catalogue</button><p class="small">Give a phone number or an email. We may follow up once to help with your plans.</p></div></form>`;
+    const f = dlg.querySelector('form'), err = f.querySelector('.err');
+    f.querySelector('.x').onclick = () => dlg.close();
+    f.onsubmit = async (ev) => {
+      ev.preventDefault(); err.hidden = true; if (f.website.value) return;
+      if (!f.name.value.trim()) { err.textContent = 'Please give your name'; err.hidden = false; f.name.focus(); return; }
+      if (f.phone.value.replace(/\D/g, '').length < 9 && !f.email.value.trim()) { err.textContent = 'Give a phone number or an email address'; err.hidden = false; f.phone.focus(); return; }
+      const b = f.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Preparing…';
+      try {
+        const r = await FC.rpc('site_catalogue_request', { _slug: slug, _name: f.name.value, _phone: f.phone.value || null, _email: f.email.value || null, _page: (location.pathname + location.search).slice(0, 200) });
+        const href = String(r.url || '').replace(/^https?:\/\/[^/]+/, '');
+        f.innerHTML = `<div class="hd"><p class="eyebrow">Catalogue · PDF</p><h2 id="cdlg-t">Your catalogue is ready</h2><button type="button" class="x" aria-label="Close">✕</button></div>
+          <p>${f.email && f.email.value ? 'We have also emailed you the link.' : 'Thank you.'}</p><div class="foot"><a class="btn" href="${esc(href)}" target="_blank" rel="noopener">Open the catalogue (PDF)</a></div>`;
+        f.querySelector('.x').onclick = () => dlg.close();
+      } catch (ex) { err.textContent = String(ex.message || ex).replace(/^\w+: /, ''); err.hidden = false; b.disabled = false; b.textContent = 'Get the catalogue'; }
+    };
+    dlg.showModal(); f.name.focus();
+  });
+})();
+</script>
+</body>
+</html>
