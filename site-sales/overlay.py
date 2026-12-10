@@ -103,7 +103,8 @@ SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(
              + '\n' + open(os.path.join(HERE, 'admin-seo.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-careers.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-catalogues.js'), encoding='utf-8').read()
-             + '\n' + open(os.path.join(HERE, 'admin-aiphotos.js'), encoding='utf-8').read() + '\n// <<< social')
+             + '\n' + open(os.path.join(HERE, 'admin-aiphotos.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-clients.js'), encoding='utf-8').read() + '\n// <<< social')
 _ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
 _at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
 if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
@@ -113,6 +114,7 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("['social', 'Social'], ", "['social', 'Social'], ['emails', 'Emails'], "),
                      ("['emails', 'Emails'], ", "['emails', 'Emails'], ['careers', 'Careers'], "),
                      ("['careers', 'Careers'], ", "['careers', 'Careers'], ['catalogues', 'Catalogues'], "),
+                     ("['catalogues', 'Catalogues'], ", "['catalogues', 'Catalogues'], ['clients', 'Clients'], "),
                      ('<nav class="side" aria-label="Admin sections">${NAV.map(([k, l, c]) => `<button type="button" data-v="${k}"><span>${l}</span>${c ? `<span class="badge" data-c="${c}" hidden></span>` : \'\'}</button>`).join(\'\')}</nav>',
                       '<nav class="side" aria-label="Admin sections">${navHtml()}</nav>'),  # grouped menu, see admin-tidy.js
                      ("['works', 'Works'], ", "['quickwork', 'New project'], ['works', 'Works'], "),

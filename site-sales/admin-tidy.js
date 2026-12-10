@@ -3,7 +3,7 @@
 const NAV_GROUPS = [
   ['', ['dashboard']],
   ['Sales', ['leads', 'quotes', 'stock', 'orders', 'builds']],
-  ['Website', ['collection', 'works', 'quickwork', 'prices', 'blog', 'library']],
+  ['Website', ['collection', 'works', 'quickwork', 'clients', 'prices', 'blog', 'library']],
   ['Marketing', ['social', 'emails', 'catalogues', 'subscribers', 'seo']],
   ['People', ['careers']],
   ['More', ['catalogue', 'opps', 'designs', 'projects', 'aframe', 'media', 'ai', 'settings', 'team']],
