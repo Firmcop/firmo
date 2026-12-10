@@ -42,6 +42,31 @@
   // ---------- images: say what they are ----------
   S.imgKind = (u) => /-plan\.(jpe?g|png|webp)/i.test(u) ? 'plan' : /-inside\.(jpe?g|png|webp)/i.test(u) ? 'interior' : 'exterior';
   S.isAI = (u) => /\/library\/ai-photos\//.test(u || '');
+  // full-screen photo viewer: items [{ u, alt, label }], opens at start; arrows, swipe, Esc, thumbnails
+  S.lightbox = (items, start) => {
+    items = (items || []).filter((x) => x && x.u); if (!items.length) return;
+    let dlg = document.getElementById('lbx');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'lbx'; dlg.className = 'lbx'; dlg.setAttribute('aria-label', 'Photo viewer'); document.body.appendChild(dlg); }
+    const one = items.length === 1;
+    dlg.innerHTML = `<div class="lbx-stage"><img alt=""><span class="lbx-lab"></span></div>
+      <button type="button" class="lbx-x" aria-label="Close">✕</button>${one ? '' : '<button type="button" class="lbx-pv" aria-label="Previous photo">‹</button><button type="button" class="lbx-nx" aria-label="Next photo">›</button>'}
+      <div class="lbx-bar"><span class="lbx-cap"></span>${one ? '' : '<span class="lbx-cnt"></span>'}</div>
+      ${one ? '' : `<div class="lbx-th" role="group" aria-label="Photos">${items.map((x, i) => `<button type="button" data-t="${i}" aria-label="Photo ${i + 1}" style="background-image:url('${FC.esc(FC.img(x.u, 160))}')"></button>`).join('')}</div>`}`;
+    const img = dlg.querySelector('.lbx-stage img'), th = [...dlg.querySelectorAll('.lbx-th button')]; let i = 0;
+    const show = (n) => { i = (n + items.length) % items.length; const x = items[i];
+      img.src = FC.img(x.u, 1800); img.alt = x.alt || ''; dlg.querySelector('.lbx-lab').textContent = x.label || ''; dlg.querySelector('.lbx-lab').hidden = !x.label;
+      dlg.querySelector('.lbx-cap').textContent = x.alt || ''; const c = dlg.querySelector('.lbx-cnt'); if (c) c.textContent = (i + 1) + ' / ' + items.length;
+      th.forEach((b, k) => b.setAttribute('aria-current', k === i));
+      if (items.length > 1) { const p = new Image(); p.src = FC.img(items[(i + 1) % items.length].u, 1800); } };
+    dlg.onclick = (e) => { if (e.target.closest('.lbx-x') || e.target === dlg || e.target.classList.contains('lbx-stage')) return dlg.close();
+      if (e.target.closest('.lbx-nx')) return show(i + 1); if (e.target.closest('.lbx-pv')) return show(i - 1);
+      const t = e.target.closest('[data-t]'); if (t) show(+t.dataset.t); };
+    dlg.onkeydown = (e) => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); };
+    let sx = null; const st = dlg.querySelector('.lbx-stage');
+    st.ontouchstart = (e) => { sx = e.touches[0].clientX; }; st.ontouchend = (e) => { if (sx === null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 40) show(i + (d < 0 ? 1 : -1)); sx = null; };
+    dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; }, { once: true });
+    show(start || 0); document.documentElement.style.overflow = 'hidden'; dlg.showModal(); dlg.querySelector('.lbx-x').focus();
+  };
   S.imgLabel = (u, realPhotos) => realPhotos ? 'Photo' : /unsplash\.com/.test(u) ? 'Stock photo' : S.isAI(u) ? 'AI illustration' : S.imgKind(u) === 'plan' ? 'Floor plan' : '3D render';
   S.pic = (u, w, alt, opts) => {
     opts = opts || {};

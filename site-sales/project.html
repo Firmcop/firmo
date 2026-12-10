@@ -70,7 +70,7 @@
     $('#page').innerHTML = `
       <nav class="crumbs" aria-label="Breadcrumb" style="margin-top:22px"><a href="/">Home</a><span aria-hidden="true">›</span><a href="/projects">Projects</a><span aria-hidden="true">›</span><span aria-current="page">${esc(w.name)}</span></nav>
       <div class="ptop">
-        <div class="pg"><div class="main" id="pmain">${imgs.length ? S.pic(imgs[0], 1100, w.name + ', image 1 of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true }) : '<span class="noimg"></span>'}<span class="badge${w.concept ? '' : ' real'}" id="plabel">${esc(label(imgs[0] || ''))}</span></div>
+        <div class="pg"><div class="main zoomable" id="pmain" role="button" tabindex="0" aria-label="View the images full screen">${imgs.length ? S.pic(imgs[0], 1100, w.name + ', image 1 of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true }) : '<span class="noimg"></span>'}<span class="badge${w.concept ? '' : ' real'}" id="plabel">${esc(label(imgs[0] || ''))}</span></div>
           ${imgs.length > 1 ? `<div class="thumbs" role="group" aria-label="Project images">${imgs.map((u, i) => `<button type="button" aria-pressed="${i === 0}" data-i="${i}" aria-label="Show image ${i + 1} of ${imgs.length}" style="background-image:url('${esc(FC.img(u, 200))}')"></button>`).join('')}</div>` : ''}
         </div>
         <div class="pinfo">
@@ -86,8 +86,11 @@
       </div>
       ${w.story || w.outcome ? `<section class="sx tight story" style="border-top:1px solid var(--line)" aria-labelledby="st-h"><h2 id="st-h" class="big" style="font-size:clamp(28px,3vw,40px);margin:0 0 14px">${w.concept ? 'About this concept' : 'The project'}</h2>${paras(w.story)}${w.outcome ? `<h3 style="font-family:var(--display);font-size:26px;margin:22px 0 8px">Outcome</h3>${paras(w.outcome)}` : ''}</section>` : ''}
       <div id="rel"></div>`;
+    let pcur = 0;
+    const zoom = () => imgs.length && S.lightbox(imgs.map((u, k) => ({ u, alt: w.name + ', image ' + (k + 1) + ' of ' + imgs.length, label: label(u) })), pcur);
+    if ($('#pmain') && imgs.length) { $('#pmain').insertAdjacentHTML('beforeend', '<span class="zoomhint" aria-hidden="true">⤢ Tap to enlarge</span>'); $('#pmain').onclick = zoom; $('#pmain').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } }; }
     $('#page').querySelectorAll('.thumbs button').forEach((b, _, all) => b.onclick = () => {
-      const i = +b.dataset.i;
+      const i = pcur = +b.dataset.i;
       $('#pmain img').outerHTML = S.pic(imgs[i], 1100, w.name + ', image ' + (i + 1) + ' of ' + imgs.length, { sizes: '(max-width:960px) 100vw, 740px', eager: true });
       $('#plabel').textContent = label(imgs[i]);
       all.forEach((x) => x.setAttribute('aria-pressed', x === b));
