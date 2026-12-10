@@ -15,7 +15,10 @@ async function aipRun(btn, out, urls, ctx) {
   if (!urls.length) { toast('Add some photos first', true); return null; }
   const label = btn.textContent; btn.disabled = true; btn.textContent = 'Looking at ' + Math.min(urls.length, AIP_MAX) + ' photo' + (urls.length === 1 ? '' : 's') + '…';
   out.innerHTML = '';
-  try { return await aiCall(Object.assign({ task: 'photo_read', images: urls.slice(0, AIP_MAX) }, ctx)); }
+  try { const r = await aiCall(Object.assign({ task: 'photo_read', images: urls.slice(0, AIP_MAX) }, ctx));
+    // pictures our own AI made live in library/ai-photos: they are illustrations, whatever the AI reading them thinks
+    (r.photos || []).forEach((x) => { if (/\/library\/ai-photos\//.test(urls[x.i] || '')) x.kind = 'illustration'; });
+    return r; }
   catch (ex) { toast(ex.message, true); return null; }
   finally { btn.disabled = false; btn.textContent = label; }
 }
