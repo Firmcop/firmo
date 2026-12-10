@@ -1,6 +1,6 @@
 // Watermarked photos: /api/wm?p=<path in the media bucket>&w=<width>[&f=jpg]   (or ?g=<Google Drive file id> for stock photos)
 // Every photo the public site shows goes through here. The clean original stays in storage; visitors, link
-// previews and social posts get a copy with the Firmcop Spaces logo and www.firmcop.com in the bottom-right corner
+// previews and social posts get a copy with the Firmcop Spaces logo, www.firmcop.com and the phone number (+254 714 521 170) in the bottom-right corner
 // (white on dark corners, Matte Black on bright ones; Dec 2026). Nothing is placed over the middle of the picture.
 // Thumbnails under 300 px are left unmarked. Ownership is also written into the file (EXIF copyright).
 // Results are cached by the CDN for a year: bump WM_V in site-sales/overlay.py when the mark changes.
