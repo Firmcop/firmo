@@ -142,7 +142,12 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("target=\"_blank\" rel=\"noopener\">Open the project page</a></div>\n    <div class=\"tabs\" role=\"tablist\">",
                       "target=\"_blank\" rel=\"noopener\">Open the project page</a>${r.published ? '' : '<span class=\"pill due\">Waiting for approval: hidden from the website</span><button type=\"button\" class=\"btn sm\" data-approve>Approve and publish</button>'}</div>\n    <div class=\"tabs\" role=\"tablist\">"),
                      ("  d.el.querySelectorAll('[data-wt]').forEach((b) => b.onclick = () => workDetail(r, d, reload, b.dataset.wt));\n",
-                      "  d.el.querySelectorAll('[data-wt]').forEach((b) => b.onclick = () => workDetail(r, d, reload, b.dataset.wt));\n  const apv = $('[data-approve]', d.el); if (apv) apv.onclick = async () => { apv.disabled = true; await guard(api('works?id=eq.' + r.id, { method: 'PATCH', body: { published: true } }), 'Approved: it is now on the website'); reload(); workDetail(r, d, reload, tab); };\n")])
+                      "  d.el.querySelectorAll('[data-wt]').forEach((b) => b.onclick = () => workDetail(r, d, reload, b.dataset.wt));\n  const apv = $('[data-approve]', d.el); if (apv) apv.onclick = async () => { apv.disabled = true; await guard(api('works?id=eq.' + r.id, { method: 'PATCH', body: { published: true } }), 'Approved: it is now on the website'); reload(); workDetail(r, d, reload, tab); };\n"),
+                     # web addresses: always lower-case words and dashes, even when someone types a title into the address box
+                     ("        if (spec.slugFrom && 'slug' in v && !v.slug) v.slug = slugify(v[spec.slugFrom]);",
+                      "        if (spec.slugFrom && 'slug' in v) v.slug = slugify(v.slug || v[spec.slugFrom]);"),
+                     ("readForm(e.target, WORK_FIELDS); } catch (ex) { return toast(ex.message, true); } v.slug = v.slug || slugify(v.title);",
+                      "readForm(e.target, WORK_FIELDS); } catch (ex) { return toast(ex.message, true); } v.slug = slugify(v.slug || v.title);")])
 
 # ---------- Firmcop Spaces brand on the older pages ----------
 # The upstream pages (Materials, Blog, Invest, product pages, My Builds, 3D Studio and the shared dialogs and cart in
