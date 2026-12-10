@@ -131,7 +131,16 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("      const f = $('form', box);\n      if (isNew) f.name.addEventListener",
                       "      const f = $('form', box);\n      if (!isNew && ['building', 'design'].includes(p.kind)) aiPhotosProductDetails(f, p);\n      if (isNew) f.name.addEventListener"),
                      ("        const r = await api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } }); p = r[0]; reload(); render('media'); });\n      return;\n",
-                      "        const r = await api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } }); p = r[0]; reload(); render('media'); });\n      aiPhotosProductMedia(box, p, media, () => render('media'));\n      return;\n")])
+                      "        const r = await api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } }); p = r[0]; reload(); render('media'); });\n      aiPhotosProductMedia(box, p, media, () => render('media'));\n      return;\n"),
+                     # projects saved from "New project from photos" wait for approval: show it, and approve in one tap
+                     ("{ k: 'published', label: 'On website', fmt: yes }],\n  fields: WORK_FIELDS,",
+                      "{ k: 'published', label: 'On website', fmt: (v) => v ? yes(v) : '<span class=\"pill due\">waiting for approval</span>' }],\n  fields: WORK_FIELDS,"),
+                     ("extraTools: '<a class=\"btn line\" href=\"#quickwork\">Quick add with photos</a>'",
+                      "extraTools: '<a class=\"btn line\" href=\"#quickwork\">New project from photos (AI)</a>'"),
+                     ("target=\"_blank\" rel=\"noopener\">Open the project page</a></div>\n    <div class=\"tabs\" role=\"tablist\">",
+                      "target=\"_blank\" rel=\"noopener\">Open the project page</a>${r.published ? '' : '<span class=\"pill due\">Waiting for approval: hidden from the website</span><button type=\"button\" class=\"btn sm\" data-approve>Approve and publish</button>'}</div>\n    <div class=\"tabs\" role=\"tablist\">"),
+                     ("  d.el.querySelectorAll('[data-wt]').forEach((b) => b.onclick = () => workDetail(r, d, reload, b.dataset.wt));\n",
+                      "  d.el.querySelectorAll('[data-wt]').forEach((b) => b.onclick = () => workDetail(r, d, reload, b.dataset.wt));\n  const apv = $('[data-approve]', d.el); if (apv) apv.onclick = async () => { apv.disabled = true; await guard(api('works?id=eq.' + r.id, { method: 'PATCH', body: { published: true } }), 'Approved: it is now on the website'); reload(); workDetail(r, d, reload, tab); };\n")])
 
 # ---------- Firmcop Spaces brand on the older pages ----------
 # The upstream pages (Materials, Blog, Invest, product pages, My Builds, 3D Studio and the shared dialogs and cart in
