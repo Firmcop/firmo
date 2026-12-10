@@ -1,6 +1,6 @@
 // ---------- New project: one screen, made for a phone on site (added by site-sales/overlay.py) ----------
 // Photos are shrunk on the phone before upload (saves mobile data), notes become a write-up with the AI helper
-// (from the notes only), and the project is saved as a draft or published. Publishing also creates a social draft.
+// (from the notes, or from the photos with "Read the photos"; see admin-aiphotos.js), and the project is saved as a draft or published. Publishing also creates a social draft.
 async function qwShrink(file, max = 2000) {
   if (!/^image\/(jpe?g|png|webp|heic|heif)$/i.test(file.type || '') || typeof createImageBitmap !== 'function') return file;
   try {
@@ -35,8 +35,8 @@ VIEWS.quickwork = async (m) => {
         <div class="qw-row"><label class="fl">Build time in weeks <span class="small muted">(optional)</span><input name="weeks" inputmode="numeric"></label>
           <label class="fl">Floor area in m² <span class="small muted">(optional)</span><input name="area_m2" inputmode="decimal"></label></div>
         <label class="fl wide">Based on a design <span class="small muted">(optional)</span><select name="design"><option value="">None</option>${designs.map((d) => `<option value="${esc(d.slug)}">${esc(d.name)}</option>`).join('')}</select></label>
-        <label class="fl wide">Notes<textarea name="notes" rows="4" placeholder="e.g. One 20 ft container made into 2 offices and a washroom for a client in Nyahururu. Built in 2 weeks. Insulated, tiled floor, AC."></textarea><span class="small muted">Plain notes are fine. Only what you write here is used.</span></label>
-        <div class="wide tools"><button class="btn line" type="button" id="qwai">Write it up with AI</button><span class="small muted" id="qwaist"></span></div></section>
+        <label class="fl wide">Notes<textarea name="notes" rows="4" placeholder="e.g. One 20 ft container made into 2 offices and a washroom for a client in Nyahururu. Built in 2 weeks. Insulated, tiled floor, AC."></textarea><span class="small muted">Plain notes are fine. "Write it up" uses only these notes; "Read the photos" also looks at the photos.</span></label>
+        <div class="wide tools"><button class="btn line" type="button" id="qwai">Write it up with AI</button><button class="btn line" type="button" id="qwph">Read the photos (AI)</button><span class="small muted" id="qwaist"></span></div><div class="wide" id="qwphout"></div></section>
       <section class="card wide"><h3 style="margin-top:0">3. Check the words</h3>
         <label class="fl wide">Title<input name="title" required placeholder="e.g. 20 ft Container Office, Nyahururu"></label>
         <label class="fl wide">The brief <span class="small muted">(what the client needed)</span><textarea name="brief" rows="2"></textarea></label>
@@ -74,6 +74,17 @@ VIEWS.quickwork = async (m) => {
     } catch (ex) { $('#qwaist', m).textContent = ''; toast(ex.message, true); }
     b.disabled = false;
   };
+  $('#qwph', m).onclick = async (e) => {
+    const b = e.target, out = $('#qwphout', m); if (uploading) return toast('Wait for the photos to finish uploading', true);
+    const ok = photos.filter((p) => p.url), concept = f.kind.value === 'concept', d = designs.find((x) => x.slug === f.design.value);
+    const res = await aipRun(b, out, ok.map((p) => p.url), { for: 'project', concept, type: f.type.value, location: f.location.value.trim(), name: d ? 'based on the design ' + d.name : '', notes: f.notes.value.trim() }); if (!res) return;
+    (res.photos || []).forEach((x) => { if (ok[x.i] && x.caption) ok[x.i].caption = x.caption; });
+    if (res.title && !f.title.value.trim()) f.title.value = res.title; if (res.brief && !f.brief.value.trim()) f.brief.value = res.brief; if (res.description && !f.story.value.trim()) f.story.value = res.description;
+    out.innerHTML = `<div class="aip"><h4>What the AI sees</h4>${aipPhotosHtml(res, ok.map((p) => p.url), { built: !concept, concept })}
+      <p class="small" style="margin:0">Each photo gets the caption shown when you save. Empty boxes in step 3 have been filled in; words you had already typed were kept.</p>
+      ${res.cover > 0 && ok[res.cover] ? `<div class="tools"><button class="btn sm" type="button" data-cv>Make photo ${res.cover + 1} the cover</button></div>` : ''}${aipDone(res)}</div>`;
+    const cv = $('[data-cv]', out); if (cv) cv.onclick = () => { const it = ok[res.cover], i = photos.indexOf(it); if (i > 0) { photos.splice(i, 1); photos.unshift(it); draw(); } cv.remove(); };
+  };
   f.onsubmit = async (e) => {
     e.preventDefault(); const pub = e.submitter && e.submitter.dataset.pub === '1', btns = f.querySelectorAll('.qw-acts .btn');
     const ok = photos.filter((p) => p.url);
@@ -91,7 +102,7 @@ VIEWS.quickwork = async (m) => {
       const d = designs.find((x) => x.slug === f.design.value);
       const num = (v) => { const n = Number(String(v).replace(',', '.')); return v && isFinite(n) && n > 0 ? n : null; };
       const row = { title, slug, type: f.type.value, location: f.location.value.trim(), brief: f.brief.value.trim() || null, story: f.story.value.trim() || null,
-        weeks: num(f.weeks.value), area_m2: num(f.area_m2.value), images: ok.map((p) => p.url), gallery: ok.map((p) => ({ url: p.url })),
+        weeks: num(f.weeks.value), area_m2: num(f.area_m2.value), images: ok.map((p) => p.url), gallery: ok.map((p) => (p.caption ? { url: p.url, caption: p.caption } : { url: p.url })),
         product_slugs: d ? [d.slug] : [], design_slug: d && d.design_slug ? d.design_slug : null, published: pub, featured: false, sort: 100 };
       await api('works', { method: 'POST', body: row });
       toast(pub ? 'Published. A social post draft is waiting in Social.' : 'Saved as a draft in Projects (Works).');
