@@ -72,12 +72,15 @@ open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 
 # the sitemap lists the new addresses
 patch('api/sitemap.js', [
+    ("[['/', '1.0'], ['/containers', '0.9'], ['/a-frames', '0.9'], ['/pods-cabins', '0.9'], ['/steel', '0.9'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']]",
+     "[['/', '1.0'], ['/containers', '0.9'], ['/a-frames', '0.9'], ['/pods-cabins', '0.9'], ['/steel', '0.9'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/catalogues', '0.7'], ['/careers', '0.5'], ['/invest', '0.6']]"),  # catalogues + careers added later
     ("[['/', '1.0'], ['/collection', '0.9'], ['/atelier', '0.8'], ['/works', '0.8'], ['/3d-studio', '0.8'], ['/blog', '0.8'], ['/invest', '0.8']]",
-     "[['/', '1.0'], ['/containers', '0.9'], ['/a-frames', '0.9'], ['/pods-cabins', '0.9'], ['/steel', '0.9'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/invest', '0.6']]"),
+     "[['/', '1.0'], ['/containers', '0.9'], ['/a-frames', '0.9'], ['/pods-cabins', '0.9'], ['/steel', '0.9'], ['/designs', '0.9'], ['/projects', '0.9'], ['/solutions', '0.8'], ['/how-we-build', '0.8'], ['/quote', '0.8'], ['/atelier', '0.7'], ['/3d-studio', '0.7'], ['/blog', '0.7'], ['/catalogues', '0.7'], ['/careers', '0.5'], ['/invest', '0.6']]"),
     ("if ((c.scopes || []).includes('collection')) add('/collection?c=' + encodeURIComponent(c.slug), null, '0.7'); else if",
      "if ((c.scopes || []).includes('collection')) return; if"),
     ("prods.forEach((p) => add((BUILDING[p.kind] ? '/collection/' : '/atelier/')", "['homes', 'offices', 'retail', 'steel'].forEach((u) => add('/designs?use=' + u, null, '0.8'));\n  prods.forEach((p) => add((BUILDING[p.kind] ? '/designs/' : '/atelier/')"),
     ("add('/works/' + encodeURIComponent(w.slug)", "add('/projects/' + encodeURIComponent(w.slug)"),
+    ("<image:image><image:loc>${x(i)}</image:loc>", "<image:image><image:loc>${x(/^https?:/.test(i) ? i : s.base + i)}</image:loc>"),  # Google wants full image addresses
 ])
 # old-site redirects go straight to the new addresses (no double hop)
 patch('api/go.js', [("[/^\\/products\\/.+/, '/collection'], [/^\\/gallery\\/.+/, '/works'], [/^\\/leasing\\/.+/, '/collection?c=container-dry'], [/^\\/industries\\/.+/, '/collection']",
