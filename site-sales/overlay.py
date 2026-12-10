@@ -234,7 +234,7 @@ patch('api/_lib.js', [
      "  m = Object.assign({}, m, { image: absImg(m.image), jsonld: (m.jsonld || []).map((j) => j && JSON.parse(JSON.stringify(j).replace(/\"\\/api\\/wm\\?([^\"]*)\"/g, (x, qs) => JSON.stringify(origin + '/api/wm?' + qs + '&f=jpg')))) });"),
 ])
 
-WM_V = '5'  # bump when the watermark changes: the CDN keeps each image for a year
+WM_V = '6'  # bump when the watermark changes: the CDN keeps each image for a year
 for _fn in ['fc-site.js', 'api/_lib.js']:
     rewrite(_fn, lambda s: re.sub(r"\+ '&w=' \+ w( \+ '&v=\d+')?;", "+ '&w=' + w + '&v=" + WM_V + "';", s))
 

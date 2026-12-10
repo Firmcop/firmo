@@ -294,7 +294,7 @@
     const pre = (CFG.url || '') + '/storage/v1/object/public/';
     if (CFG.url && u.indexOf(pre) === 0) { const rest = u.slice(pre.length).split('?')[0];
       // public pages show the watermarked copy; staff screens (admin) see the clean original
-      if (/^media\//.test(rest) && !document.documentElement.hasAttribute('data-fc-admin')) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w + '&v=5';
+      if (/^media\//.test(rest) && !document.documentElement.hasAttribute('data-fc-admin')) return '/api/wm?p=' + encodeURIComponent(rest.slice(6)).replace(/%2F/g, '/') + '&w=' + w + '&v=6';
       return CFG.url + '/storage/v1/render/image/public/' + rest + '?width=' + w + '&quality=' + q; }
     if (/^https:\/\/images\.unsplash\.com\//.test(u)) { try { const x = new URL(u); x.searchParams.set('w', String(w)); x.searchParams.set('q', String(q)); x.searchParams.set('auto', 'format'); if (!x.searchParams.get('fit')) x.searchParams.set('fit', 'crop'); return x.toString(); } catch (e) { return u; } }
     return u;
