@@ -15,7 +15,7 @@ ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
 os.makedirs(os.path.join(OUT, 'api'), exist_ok=True)
-for _f in ['sales-page.js', '_brands.js', 'brochure.js', 'catalogue.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
+for _f in ['sales-page.js', '_brands.js', 'brochure.js', 'catalogue.js', 'logo.js']: shutil.copy(os.path.join(HERE, 'api', _f), os.path.join(OUT, 'api', _f))
 os.makedirs(os.path.join(OUT, 'brand'), exist_ok=True)  # Firmcop Spaces logo and icons
 for _f in os.listdir(os.path.join(HERE, 'brand')): shutil.copy(os.path.join(HERE, 'brand', _f), os.path.join(OUT, 'brand', _f))
 
@@ -232,6 +232,7 @@ _pj['main'] = 'server.js'; _pj['scripts'] = {'start': 'node server.js'}; _pj['en
 open(_pk, 'w').write(json.dumps(_pj, indent=2) + '\n')
 v = json.load(open(vp)); v.setdefault('functions', {})['api/wm.js'] = {'includeFiles': 'brand/wm-*.png', 'memory': 1024, 'maxDuration': 20}
 v['functions']['api/brochure.js'] = {'includeFiles': 'brand/firmcop-icon.png', 'memory': 1024, 'maxDuration': 60}
+v['functions']['api/logo.js'] = {'memory': 1024, 'maxDuration': 30}
 v['functions']['api/catalogue.js'] = {'includeFiles': 'brand/{firmcop-icon.png,montserrat-*.ttf}', 'memory': 1024, 'maxDuration': 60}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 for _fn in ['fc-site.js', 'api/_lib.js']:  # take the version off first, so the patches below match on every run

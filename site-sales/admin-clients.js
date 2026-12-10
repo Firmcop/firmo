@@ -21,7 +21,7 @@ VIEWS.clients = async (m) => {
   async function edit(id) {
     const c = id ? (await api('site_clients?select=*&id=eq.' + id))[0] : { name: '', tags: [], sort: (rows.length + 1) * 10, published: false };
     const works = await api('works?select=slug,title&published=eq.true&order=title.asc&limit=300').catch(() => []);
-    let logo = c.logo_url || '';
+    let logo = c.logo_url || '', logoSource = c.logo_source || '';
     const linkIsProject = c.link && !/^https:/.test(c.link);
     const d = drawer(id ? c.name : 'New client', 'Clients', `<form class="f" id="clf" novalidate>
       <label class="fl wide">Client name<input name="name" required maxlength="120" value="${esc(c.name)}" placeholder="e.g. Kenya Power, or Private home"></label>
@@ -30,7 +30,8 @@ VIEWS.clients = async (m) => {
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div id="cllogo" style="width:180px;height:72px;border:1px solid #D5D7DA;border-radius:4px;display:grid;place-items:center;background:#fff"></div>
           <label class="btn line" style="position:relative;overflow:hidden">Upload<input type="file" id="clfile" accept="image/png,image/svg+xml,image/webp,image/jpeg" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>
           <button class="btn line" type="button" id="cllib">From the Library</button><button class="btn line" type="button" id="clnone">No logo</button></div>
-        <p class="small muted" style="margin:6px 0 0">Best: the logo file the client sends you, see-through background, at least 300 px wide.</p></div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px"><label class="fl" style="flex:1 1 260px;margin:0">Or get it from a link <span class="small muted">(the logo's image address, or the client's website)</span><input id="cllink" type="url" placeholder="https://" value="${esc(c.logo_source || '')}"></label><button class="btn line" type="button" id="clget">Get the logo</button></div>
+        <p class="small muted" id="clsrc" style="margin:6px 0 0">${c.logo_source ? 'Logo from: <a href="' + esc(c.logo_source) + '" target="_blank" rel="noopener">' + esc(c.logo_source) + '</a>' : 'Best: the logo file the client sends you, see-through background, at least 300 px wide. From a link, we keep our own copy.'}</p></div>
       <label class="fl wide">Link <span class="small muted">(optional: the project you built for them, or their website)</span>
         <select name="linkp"><option value="">No link</option><option value="__url" ${c.link && !linkIsProject ? 'selected' : ''}>A website (type it below)</option>${works.map((w) => `<option value="${esc(w.slug)}" ${c.link === w.slug ? 'selected' : ''}>Project: ${esc(w.title)}</option>`).join('')}</select></label>
       <label class="fl wide" id="clurlw" ${c.link && !linkIsProject ? '' : 'hidden'}>Website<input name="url" type="url" placeholder="https://" value="${esc(c.link && !linkIsProject ? c.link : '')}"></label>
@@ -51,9 +52,22 @@ VIEWS.clients = async (m) => {
     $('#clfile', d.el).onchange = async (e) => { const file = e.target.files[0]; e.target.value = ''; if (!file) return;
       if (file.size > 3e6) return toast('That file is over 3 MB: ask the client for a smaller logo file', true);
       box.innerHTML = '<span class="small muted">Uploading…</span>';
-      try { logo = await uploadFile(file, 'clients'); } catch (ex) { toast(ex.message, true); } show(); };
-    $('#cllib', d.el).onclick = async () => { const [x] = await pickFromLibrary({ single: true, kind: ['photo'], accept: 'image/*' }); if (x) { logo = x.url; show(); } };
-    $('#clnone', d.el).onclick = () => { logo = ''; show(); };
+      try { logo = await uploadFile(file, 'clients'); logoSource = 'Uploaded file: ' + (file.name || 'logo'); $('#clsrc', d.el).textContent = 'Logo from: ' + logoSource; } catch (ex) { toast(ex.message, true); } show(); };
+    $('#cllib', d.el).onclick = async () => { const [x] = await pickFromLibrary({ single: true, kind: ['photo'], accept: 'image/*' }); if (x) { logo = x.url; logoSource = 'Image library'; $('#clsrc', d.el).textContent = 'Logo from: the Image library'; show(); } };
+    $('#clnone', d.el).onclick = () => { logo = ''; logoSource = ''; show(); $('#clsrc', d.el).textContent = 'No logo: the name is shown as text.'; };
+    // a link: /api/logo downloads it (or finds it on the page), makes a see-through PNG and keeps our own copy
+    $('#clget', d.el).onclick = async () => {
+      const b = $('#clget', d.el), src = $('#cllink', d.el).value.trim(), note = $('#clsrc', d.el);
+      if (!/^https:\/\/\S+$/.test(src)) { $('#cllink', d.el).focus(); return toast('Paste a link that starts with https://', true); }
+      b.disabled = true; b.textContent = 'Getting it…'; box.innerHTML = '<span class="small muted">Getting the logo…</span>';
+      try {
+        const r = await fetch('/api/logo', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + (await FC.auth.token()) }, body: JSON.stringify({ url: src }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not get the logo (' + r.status + ')');
+        logo = j.url; logoSource = src; show();
+        note.innerHTML = 'Logo from: <a href="' + esc(src) + '" target="_blank" rel="noopener">' + esc(src) + '</a>' + (j.from && j.from !== src ? ' <span class="muted">(found at ' + esc(j.from) + ')</span>' : '') + (j.small ? ' <b>It is small (' + j.width + ' px wide): ask the client for a bigger file if it looks blurry.</b>' : '') + ' Check it is the right logo.';
+      } catch (ex) { show(); toast(ex.message, true); }
+      b.disabled = false; b.textContent = 'Get the logo';
+    };
     // ticking "On the website" needs permission first
     f.published.onchange = () => { if (f.published.checked && !f.perm.checked) { f.published.checked = false; toast('First tick that the client agreed to be shown', true); f.perm.focus(); } };
     f.perm.onchange = () => { if (!f.perm.checked) f.published.checked = false; };
@@ -64,7 +78,7 @@ VIEWS.clients = async (m) => {
       if (f.linkp.value === '__url') { link = f.url.value.trim(); if (!/^https:\/\/[^\s"'<>]+$/.test(link)) { f.url.focus(); return toast('The website must start with https://', true); } }
       else if (f.linkp.value) link = f.linkp.value;
       const perm = f.perm.checked;
-      const body = { name, place: f.place.value.trim() || null, logo_url: logo || null, link, tags: [...f.querySelectorAll('[name=tag]:checked')].map((x) => x.value),
+      const body = { name, place: f.place.value.trim() || null, logo_url: logo || null, logo_source: logo ? (logoSource || null) : null, link, tags: [...f.querySelectorAll('[name=tag]:checked')].map((x) => x.value),
         sort: Number(f.sort.value) || 100, permission_note: f.permission_note.value.trim() || null, published: perm && f.published.checked, updated_at: new Date().toISOString() };
       if (perm && !c.permission_at) { body.permission_at = new Date().toISOString(); body.permission_by = ME.email || null; }
       if (!perm) { body.permission_at = null; body.permission_by = null; }
