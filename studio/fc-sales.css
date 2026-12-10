@@ -447,7 +447,11 @@ dialog.lbx::backdrop{background:#0E0F11}
 .lbx-th button[aria-current=true]{border-color:#F26419;opacity:1}
 @media (max-width:600px){.lbx-stage{padding:8px}.lbx-pv,.lbx-nx{top:auto;bottom:130px;width:42px;height:42px}}
 /* clients: "Trusted by" logo strip; slides slowly when there are 5 or more, pauses on hover or focus, still for reduced motion */
-.trust{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0}
+.trust{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
+/* keep the strip tight against its neighbours: less space under the brand cards and above the next section */
+.ebrands:has(+ .trust:not([hidden])){padding-bottom:20px}
+.trust:not([hidden]) + .sx{padding-top:44px}
+@media (max-width:700px){.ebrands:has(+ .trust:not([hidden])){padding-bottom:14px}.trust:not([hidden]) + .sx{padding-top:32px}}
 .trust[hidden]{display:none}
 .trust .wrap{display:flex;align-items:center;gap:12px 28px}
 .trust-h{margin:0;flex:none;font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
@@ -457,13 +461,13 @@ dialog.lbx::backdrop{background:#0E0F11}
 .trust-vp.run .trust-row{flex-wrap:nowrap;width:max-content;animation:trust-move var(--dur,30s) linear infinite}
 .trust-vp.run:hover .trust-row,.trust-vp.run:focus-within .trust-row{animation-play-state:paused}
 @keyframes trust-move{to{transform:translateX(-50%)}}
-.trust-row li{flex:none;padding:0 22px;display:flex;align-items:center;min-height:52px}
+.trust-row li{flex:none;padding:0 22px;display:flex;align-items:center;min-height:44px}
 .trust-row a{display:flex;align-items:center;min-height:44px;color:var(--ink);text-decoration:none}
-.trust-row img{height:40px;width:auto;max-width:150px;object-fit:contain;filter:grayscale(1);opacity:.72;transition:filter .2s,opacity .2s}
+.trust-row img{height:34px;width:auto;max-width:140px;object-fit:contain;filter:grayscale(1);opacity:.72;transition:filter .2s,opacity .2s}
 .trust-row a:hover img,.trust-row a:focus-visible img,.trust-row li:hover img{filter:none;opacity:1}
 .trust-row .tname{display:flex;flex-direction:column;line-height:1.2;white-space:nowrap}
 .trust-row .tname b{font:700 15px var(--display);color:#3D4046}.trust-row .tname small{font-size:12px;color:var(--muted)}
-@media (max-width:700px){.trust .wrap{flex-direction:column;align-items:flex-start}.trust-vp{width:100%}.trust-row li{padding:0 16px}.trust-row img{height:32px;max-width:120px}}
+@media (max-width:700px){.trust .wrap{gap:4px 14px}.trust-h{font-size:10px;letter-spacing:.12em}.trust-row li{padding:0 12px}.trust-row img{height:28px;max-width:110px}}
 @media (prefers-reduced-motion:reduce){.trust-vp.run .trust-row{animation:none}}
 /* on the quote page: a small grid in the side panel */
 .trust.side{background:none;border:0;border-top:1px solid var(--line);padding:16px 0 0;margin-top:18px}
