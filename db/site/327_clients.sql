@@ -31,3 +31,6 @@ end $$;
 grant select on public.site_clients to anon, authenticated;
 grant insert, update, delete on public.site_clients to authenticated;
 create index if not exists site_clients_sort on public.site_clients (sort, name);
+
+-- 327b: where each logo came from (the link staff pasted in Admin › Clients; /api/logo keeps our own PNG copy)
+alter table public.site_clients add column if not exists logo_source text;

@@ -146,6 +146,10 @@
       "includeFiles": "brand/{firmcop-icon.png,montserrat-*.ttf}",
       "memory": 1024,
       "maxDuration": 60
+    },
+    "api/logo.js": {
+      "memory": 1024,
+      "maxDuration": 30
     }
   },
   "redirects": [
