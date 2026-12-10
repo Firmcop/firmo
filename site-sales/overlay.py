@@ -102,7 +102,8 @@ SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(
              + '\n' + open(os.path.join(HERE, 'admin-tidy.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-seo.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-careers.js'), encoding='utf-8').read()
-             + '\n' + open(os.path.join(HERE, 'admin-catalogues.js'), encoding='utf-8').read() + '\n// <<< social')
+             + '\n' + open(os.path.join(HERE, 'admin-catalogues.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-aiphotos.js'), encoding='utf-8').read() + '\n// <<< social')
 _ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
 _at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
 if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
@@ -121,7 +122,16 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("const LEAD_KINDS = ['quote', 'visit', ", LEAD_CHANNELS),
                      ("fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, ", "fields: [{ k: 'kind', label: 'Type', type: 'select', options: LEAD_KINDS }, { k: 'channel', label: 'Where from', type: 'select', options: LEAD_CHANNELS }, "),
                      ("{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) },", "{ k: 'kind', label: 'Type', fmt: (v) => esc(v.replace('_', ' ')) }, { k: 'channel', label: 'From', fmt: (v) => esc(String(v || '').replace('_', ' ')) },"),
-                     ("<dt>Message</dt><dd>${esc(r.message || '')}</dd></dl>", LEAD_CTX)])
+                     ("<dt>Message</dt><dd>${esc(r.message || '')}</dd></dl>", LEAD_CTX),
+                     # "Read the photos" buttons (admin-aiphotos.js) on projects and designs
+                     ("    const del = $('[data-del]', box); del.onclick = async () => { if (!confirmInline(del, 'Delete for good?')) return; await guard(api('works?id=eq.' + r.id",
+                      "    aiPhotosWorkDetails(box, r);\n    const del = $('[data-del]', box); del.onclick = async () => { if (!confirmInline(del, 'Delete for good?')) return; await guard(api('works?id=eq.' + r.id"),
+                     ("  const cap = $('#wcap', box); if (cap) cap.onclick = () => save(caps(), 'Captions saved');\n",
+                      "  const cap = $('#wcap', box); if (cap) cap.onclick = () => save(caps(), 'Captions saved');\n  aiPhotosWorkGallery(box, gal, r);\n"),
+                     ("      const f = $('form', box);\n      if (isNew) f.name.addEventListener",
+                      "      const f = $('form', box);\n      if (!isNew && ['building', 'design'].includes(p.kind)) aiPhotosProductDetails(f, p);\n      if (isNew) f.name.addEventListener"),
+                     ("        const r = await api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } }); p = r[0]; reload(); render('media'); });\n      return;\n",
+                      "        const r = await api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } }); p = r[0]; reload(); render('media'); });\n      aiPhotosProductMedia(box, p, media, () => render('media'));\n      return;\n")])
 
 # ---------- Firmcop Spaces brand on the older pages ----------
 # The upstream pages (Materials, Blog, Invest, product pages, My Builds, 3D Studio and the shared dialogs and cart in

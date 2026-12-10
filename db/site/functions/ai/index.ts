@@ -2,7 +2,8 @@
 // model, monthly limit and usage log live in one place.
 // Provider: whichever key is set in Supabase (Edge Functions > Secrets), or the one named in site setting ai_provider:
 //   GEMINI_API_KEY (Google AI Studio)  ·  ANTHROPIC_API_KEY (Claude)  ·  OPENAI_API_KEY  ·  AI_API_KEY (OpenRouter)
-// Tasks: status, test, blog_draft, invest_description, product_description, social_caption, work_writeup, job_posting, job_grade.
+// Tasks: status, test, blog_draft, invest_description, product_description, social_caption, work_writeup, job_posting, job_grade,
+//   photo_read (looks at up to 8 photos of a design or project: what each shows, which is the best cover, a draft write-up).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
@@ -88,27 +89,31 @@ function bestModel(p: string, ids: string[]) {
   return pick(/gemini.*flash/) || ids[0] || "";
 }
 // one call to the chosen provider; if the model has been retired, pick the newest suitable one, remember it, retry once
-async function ask(cfg: { provider: string; model: string }, system: string, user: string, maxTokens = 6000): Promise<{ text: string; inT?: number; outT?: number; model?: string }> {
-  try { const r = await ask1(cfg, system, user, maxTokens); return { ...r, model: cfg.model }; }
+type Img = { mime: string; data: string };
+async function ask(cfg: { provider: string; model: string }, system: string, user: string, maxTokens = 6000, images: Img[] = []): Promise<{ text: string; inT?: number; outT?: number; model?: string }> {
+  try { const r = await ask1(cfg, system, user, maxTokens, images); return { ...r, model: cfg.model }; }
   catch (e) {
     if (!/model was not found/.test(String((e as Error).message))) throw e;
     const m = bestModel(cfg.provider, await listModels(cfg.provider)); if (!m || m === cfg.model) throw e;
     await rest("site_settings?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ key: "ai_model", value: m, updated_at: new Date().toISOString() }) }).catch(() => {});
-    const r = await ask1({ ...cfg, model: m }, system, user, maxTokens); return { ...r, model: m };
+    const r = await ask1({ ...cfg, model: m }, system, user, maxTokens, images); return { ...r, model: m };
   }
 }
-async function ask1(cfg: { provider: string; model: string }, system: string, user: string, maxTokens = 6000) {
+async function ask1(cfg: { provider: string; model: string }, system: string, user: string, maxTokens = 6000, images: Img[] = []) {
   const p = cfg.provider, key = KEYS[p];
+  // photos go with the question: each provider has its own way of attaching them
+  const userA = images.length ? [...images.map((im) => ({ type: "image", source: { type: "base64", media_type: im.mime, data: im.data } })), { type: "text", text: user }] : user;
+  const userO = images.length ? [...images.map((im) => ({ type: "image_url", image_url: { url: `data:${im.mime};base64,${im.data}` } })), { type: "text", text: user }] : user;
   if (p === "anthropic") {
     const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }) });
+      body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens, system, messages: [{ role: "user", content: userA }] }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(friendly(r.status, j.error && j.error.message));
     return { text: (j.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join(""), inT: j.usage?.input_tokens, outT: j.usage?.output_tokens };
   }
   const headers: Record<string, string> = { Authorization: "Bearer " + key, "content-type": "application/json" };
   if (p === "openrouter") { headers["HTTP-Referer"] = "https://firmcop.com"; headers["X-Title"] = "Firmcop admin"; }
-  const r = await fetch(CHAT_URL[p], { method: "POST", headers, body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens + (p === "gemini" ? 4000 : 0), ...(p === "gemini" ? { reasoning_effort: "low" } : {}), response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: user }] }) });
+  const r = await fetch(CHAT_URL[p], { method: "POST", headers, body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens + (p === "gemini" ? 4000 : 0), ...(p === "gemini" ? { reasoning_effort: "low" } : {}), response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: userO }] }) });
   const j = await r.json().catch(() => ({}));
   const err = Array.isArray(j) ? j[0]?.error?.message : j.error?.message;
   if (!r.ok) throw new Error(friendly(r.status, err));
@@ -130,9 +135,22 @@ async function catalogue() {
   const projects = works.map((w: Record<string, any>) => `- ${w.title} [${w.slug}]${w.type ? " (" + w.type + ")" : ""}${w.location ? ", " + w.location : ""}${w.brief ? ": " + String(w.brief).slice(0, 140) : ""}`).join("\n");
   return { prods, list, projects };
 }
+// a photo for the AI to look at: only our own storage (shrunk to 768 px) or the stock-photo hosts the site uses; at most 4 MB
+async function aiPhoto(u: string): Promise<Img | null> {
+  let url: URL; try { url = new URL(u); } catch (_) { return null; }
+  const own = url.origin === new URL(URL_).origin, m = url.pathname.match(/^\/storage\/v1\/(?:object|render\/image)\/public\/(.+)$/);
+  let src = "";
+  if (own && m) src = `${URL_}/storage/v1/render/image/public/${m[1]}?width=768&quality=70`;
+  else if (url.protocol === "https:" && /^(images\.unsplash\.com|drive\.google\.com|lh3\.googleusercontent\.com)$/.test(url.hostname)) src = url.href;
+  else return null;
+  const r = await fetch(src, { redirect: "follow" }); if (!r.ok) return null;
+  const mime = (r.headers.get("content-type") || "").split(";")[0].trim(); if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) return null;
+  const buf = await r.arrayBuffer(); if (buf.byteLength > 4e6) return null;
+  return { mime, data: b64(buf) };
+}
 const VOICE = "Write for Kenyan buyers and investors: plain, warm, practical British English. Short paragraphs. No hype, no filler, no emojis. Never invent a Firmcop price, client, project, statistic, law, fee, return or date. Where a fact is needed that you are not given, write a sensible placeholder and mark it [CHECK: what to verify].";
 
-const TASKS: Record<string, (body: Record<string, any>) => Promise<{ system: string; user: string; max?: number; finish: (o: any) => Promise<unknown> | unknown }>> = {
+const TASKS: Record<string, (body: Record<string, any>) => Promise<{ system: string; user: string; max?: number; images?: Img[]; finish: (o: any) => Promise<unknown> | unknown }>> = {
   test: async () => ({ system: "Reply with JSON only.", user: 'Reply with {"ok": true, "hello": "a one-line greeting for the Firmcop team in Nairobi"}', max: 600, finish: (o) => o }),
   blog_draft: async (b) => {
     const id = String(b.post_id || b.id || ""); if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error("Which post?");
@@ -242,6 +260,39 @@ ${VOICE}
       user: `Product facts (JSON):\n${JSON.stringify(p)}\n\nReply with one JSON object: {"summary": "one sentence under 160 characters", "description": "2 to 4 short paragraphs of plain text separated by blank lines", "features": ["3 to 8 short features"]}`, max: 1500,
       finish: (r) => ({ summary: String(r.summary || "").slice(0, 200), description: String(r.description || "").slice(0, 4000), features: (r.features || []).slice(0, 10) }) };
   },
+  photo_read: async (b) => {
+    const urls = (Array.isArray(b.images) ? b.images : []).map(String).filter(Boolean).slice(0, 8);
+    if (!urls.length) throw new Error("Add some photos first");
+    const images: Img[] = []; const skipped: number[] = [];
+    for (let i = 0; i < urls.length; i++) { const im = await aiPhoto(urls[i]).catch(() => null); if (im) images.push(im); else skipped.push(i + 1); }
+    if (!images.length) throw new Error("Could not open any of the photos");
+    const design = b.for === "design";
+    const facts = { what: design ? "a design in the Firmcop catalogue" : b.concept ? "a concept project (renders or illustrations, not built yet)" : "a finished Firmcop build",
+      name: String(b.name || "").slice(0, 120) || null, category: String(b.category || "").slice(0, 120) || null, built_as: String(b.type || "").slice(0, 60) || null,
+      town_or_county: String(b.location || "").slice(0, 80) || null, staff_notes: String(b.notes || "").slice(0, 3000) || null, photo_count: images.length };
+    return {
+      images,
+      system: `You look at photos for the Firmcop website (modular buildings: shipping containers, A-frames, timber cabins and steel structures, Nairobi, Kenya) and draft words for staff to check before publishing.
+${VOICE}
+- Describe only what you can see in the photos, plus the staff notes. Never guess sizes, floor areas, prices, materials you cannot see, the client, the build time or the place.
+- For each photo say what kind of picture it is: "site photo" (a real camera photo of a built thing), "3D render", "illustration", "floor plan", "drawing" or "other". Be strict: clean, perfect lighting with no real-world wear usually means a 3D render.
+- If the photos are renders or illustrations, never write as if the building exists or has been built.
+- caption: alt text for that photo, under 120 characters, plain description, e.g. "40 ft container café with a fold-down serving hatch and a timber deck". No "image of" or "photo of".
+- cover: the number of the photo that best shows the whole building from outside, sharp and well lit.
+- features: 3 to 8 short things that are clearly visible (e.g. "Covered veranda", "Full-height sliding glass doors"). Nothing you cannot see.
+${design ? '- summary: one sentence under 160 characters. description: two or three short paragraphs separated by a blank line.' : '- title: under 60 characters, what it is and where if the notes say where. brief: one or two sentences on what was needed, only if the notes say; otherwise empty. description: two or three short paragraphs separated by a blank line on what was built and its main features.'}`,
+      user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nThe ${images.length} photos are attached in order, numbered 1 to ${images.length}.\n\nReply with one JSON object and nothing else: {"photos": [{"n": 1, "kind": "...", "view": "exterior|interior|plan|detail|other", "caption": "..."}], "cover": 1, "mix": "one short sentence: are these real photos, renders, or a mix", ${design ? '"summary": "...", ' : '"title": "...", "brief": "...", '}"description": "...", "features": ["..."]}`,
+      max: 2500,
+      finish: (o) => {
+        const kept = urls.map((u, i) => i + 1).filter((n) => !skipped.includes(n)); // photo number the AI saw -> number in the list sent
+        const photos = (Array.isArray(o.photos) ? o.photos : []).map((x: Record<string, unknown>) => { const k = Number(x.n); const i = kept[k - 1]; return i ? { i: i - 1, kind: String(x.kind || "").slice(0, 30), view: String(x.view || "").slice(0, 20), caption: String(x.caption || "").replace(/^(an? )?(image|photo|picture) of /i, "").slice(0, 160) } : null; }).filter(Boolean);
+        const c = kept[Number(o.cover) - 1];
+        return { photos, cover: c ? c - 1 : null, skipped: skipped.map((n) => n - 1), mix: String(o.mix || "").slice(0, 200),
+          title: String(o.title || "").replace(/\s*·?\s*concept\s*$/i, "").slice(0, 90), brief: String(o.brief || "").slice(0, 400), summary: String(o.summary || "").slice(0, 200),
+          description: String(o.description || "").slice(0, 3000), features: (Array.isArray(o.features) ? o.features : []).map((f: unknown) => String(f).slice(0, 80)).slice(0, 8) };
+      },
+    };
+  },
   job_posting: async (b) => {
     const facts = { title: String(b.title || "").slice(0, 120), department: String(b.department || "").slice(0, 80), type: String(b.employment_type || ""), location: String(b.location || "Utawala, Nairobi").slice(0, 120), notes: String(b.notes || "").slice(0, 3000) };
     if (facts.title.length < 2) throw new Error("Give the job title first");
@@ -347,7 +398,7 @@ Deno.serve(async (req: Request) => {
   const t0 = Date.now(); let log: Record<string, unknown> = { user_id: /^[0-9a-f-]{36}$/.test(uid) ? uid : null, task, provider: cfg.provider, model: cfg.model };
   try {
     const job = await make(body);
-    const r = await ask(body.model && uid === "system" ? { ...cfg, model: String(body.model) } : cfg, job.system, job.user, job.max);
+    const r = await ask(body.model && uid === "system" ? { ...cfg, model: String(body.model) } : cfg, job.system, job.user, job.max, job.images || []);
     log = { ...log, model: r.model || cfg.model, input_tokens: r.inT ?? null, output_tokens: r.outT ?? null, ms: Date.now() - t0, ok: true };
     const out = await job.finish(parseJSON(r.text));
     await rest("ai_usage", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(log) }).catch(() => {});
