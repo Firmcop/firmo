@@ -67,6 +67,31 @@
     dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; }, { once: true });
     show(start || 0); document.documentElement.style.overflow = 'hidden'; dlg.showModal(); dlg.querySelector('.lbx-x').focus();
   };
+  // ---------- clients: "Trusted by" logo strip ----------
+  // Fills every [data-fc-clients] element: "" shows every client on the website, a brand key ("steel") only those tagged with it.
+  // Only clients staff switched on after confirming permission are readable (database rule). Logos are never watermarked.
+  const clientLogo = (u) => { const pre = ((window.FC_SUPA || {}).url || '') + '/storage/v1/object/public/';
+    return u && u.indexOf(pre) === 0 && !/\.svg(\?|$)/i.test(u) ? u.replace('/object/public/', '/render/image/public/') + '?width=320&resize=contain&quality=80' : u; };
+  const clientHref = (c) => !c.link ? '' : /^https:\/\//.test(c.link) ? c.link : S.projectUrl(c.link);
+  let clientsP = null;
+  S.clientsFill = function () {
+    const els = [...document.querySelectorAll('[data-fc-clients]')]; if (!els.length) return;
+    clientsP = clientsP || FC.rest('site_clients?select=name,place,logo_url,link,tags&order=sort.asc,name.asc').catch(() => []);
+    clientsP.then((all) => els.forEach((el) => {
+      const tag = el.getAttribute('data-fc-clients'), list = (all || []).filter((c) => !tag || (c.tags || []).includes(tag));
+      if (!list.length) { el.hidden = true; return; }
+      const side = el.getAttribute('data-variant') === 'side';
+      const item = (c, dup) => { const href = clientHref(c), ext = /^https:/.test(href);
+        const inner = c.logo_url ? `<img src="${esc(clientLogo(c.logo_url))}" alt="${dup ? '' : esc(c.name)}" loading="lazy" decoding="async">` : `<span class="tname"><b>${esc(c.name)}</b>${c.place ? `<small>${esc(c.place)}</small>` : ''}</span>`;
+        return `<li${dup ? ' aria-hidden="true"' : ''}>${href ? `<a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}${dup ? ' tabindex="-1"' : ''} title="${esc(c.name)}">${inner}</a>` : inner}</li>`; };
+      const still = side || list.length < 5 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      el.classList.add('trust'); if (side) el.classList.add('side');
+      el.innerHTML = `<div class="${side ? '' : 'wrap'}"><p class="trust-h">${side ? 'Some of our clients' : 'Trusted by'}</p><div class="trust-vp${still ? '' : ' run'}"${still ? '' : ` style="--dur:${Math.max(20, list.length * 4)}s"`}>
+        <ul class="trust-row" aria-label="Our clients">${list.map((c) => item(c)).join('')}${still ? '' : list.map((c) => item(c, true)).join('')}</ul></div></div>`;
+      el.hidden = false;
+    }));
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => S.clientsFill()); else S.clientsFill();
   S.imgLabel = (u, realPhotos) => realPhotos ? 'Photo' : /unsplash\.com/.test(u) ? 'Stock photo' : S.isAI(u) ? 'AI illustration' : S.imgKind(u) === 'plan' ? 'Floor plan' : '3D render';
   S.pic = (u, w, alt, opts) => {
     opts = opts || {};
