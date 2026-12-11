@@ -129,7 +129,7 @@ async function atelier(req, res, q, s) {
   const noindex = !s.index || !!ov.noindex || (!!want && !c);   // an unknown category is not a page of its own
   const items = c ? prods.filter((p) => under(c.id).includes(p.category_id)) : prods;
   const f = c && fam(c), top = cats.filter((x) => !x.parent_id);
-  const eg = items.slice(0, 3).map((p) => p.name.toLowerCase()).join(', ');
+  const eg = [...new Set(items.map((p) => p.name.toLowerCase()))].slice(0, 3).join(', ');
   const title = c ? `${c.name}${f && f.id !== c.id ? ' · ' + f.name : ''} · Materials · Firmcop` : 'Materials, fittings and furniture · Firmcop Kenya';
   const description = L.clip(c ? (c.description || `${c.name} from Firmcop, Nairobi: ${items.length} item${items.length === 1 ? '' : 's'}${eg ? ' including ' + eg : ''}. Made or supplied from our Utawala yard, with prices in KES.`)
     : `Doors, windows, cladding, roofing, finishes and furniture from Firmcop's yard in Utawala, Nairobi. Set the size and finish on each item and see the price in KES.`, 158);
