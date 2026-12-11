@@ -20,7 +20,7 @@
   <p class="lead" id="lead">Container products, A-frames, cabins and steel structures. Every price is in KES and every design can be changed in the 3D Studio.</p>
 </div></section>
 <main class="wrap" id="main" tabindex="-1">
-  <div class="sec" id="body"><div class="grid">
+  <div class="sec" id="body"><!--SSR--><div class="grid">
     <div class="skel" style="height:320px"></div><div class="skel" style="height:320px"></div><div class="skel" style="height:320px"></div>
   </div></div>
 </main>
@@ -32,7 +32,7 @@
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s), esc = FC.esc;
   const ATL = /atelier/i.test(location.pathname);
-  const M = ATL ? { scope: 'atelier', page: 'atelier.html', kinds: 'material,fitting,furniture', home: 'Materials', noun: 'items',
+  const M = ATL ? { scope: 'atelier', page: '/atelier', kinds: 'material,fitting,furniture', home: 'Materials', noun: 'items',
       title: 'Materials and furniture, <em style="color:#F26419;font-style:normal">made to your sizes.</em>', lead: 'Doors, windows, cladding, finishes and furniture from our yard. Set the size and finish on each item, see the price, and add it to your cart.',
       eyebrow: 'Firmcop Materials', search: 'e.g. door, cladding, sofa',
       bands: [['', 'Any price'], ['0-5000', 'Under KES 5,000'], ['5000-20000', 'KES 5,000 to 20,000'], ['20000-60000', 'KES 20,000 to 60,000'], ['60000-', 'Over KES 60,000']],
@@ -41,7 +41,7 @@
       bands: [['', 'Any price'], ['0-1000000', 'Under KES 1M'], ['1000000-3000000', 'KES 1M to 3M'], ['3000000-6000000', 'KES 3M to 6M'], ['6000000-', 'Over KES 6M']],
       bannerEye: 'Not quite right?', bannerTitle: 'Design your own in the 3D Studio', bannerBtn: 'Open the 3D Studio' };
   FC.header($('#fc-head'), M.page);
-  if (ATL) { document.title = 'Materials · Firmcop'; $('#eyebrow').textContent = M.eyebrow; $('#title').innerHTML = M.title; $('#lead').textContent = M.lead; $('#crumbs').innerHTML = '<a href="Main.dc.html">Home</a><span aria-hidden="true">›</span><span>Materials</span>'; }
+  if (ATL) { if (!window.FC_ROUTE || window.FC_ROUTE.kind !== 'atelier') document.title = 'Materials, fittings and furniture · Firmcop Kenya'; $('#eyebrow').textContent = M.eyebrow; $('#title').innerHTML = M.title; $('#lead').textContent = M.lead; $('#crumbs').innerHTML = '<a href="Main.dc.html">Home</a><span aria-hidden="true">›</span><span>Materials</span>'; }
   const q = new URLSearchParams(location.search);
   const want = q.get('c') || '';
   const st = { q: q.get('q') || '', sort: q.get('sort') || 'featured', band: q.get('band') || '' };
@@ -99,7 +99,7 @@
 
   function renderCat(c) {
     const fam = famOf(c), isFam = fam === c, ids = FC.subtree(CATS, c.id);
-    document.title = c.name + ' · Firmcop';
+    document.title = c.name + (ATL ? ' · Materials' : '') + ' · Firmcop';
     $('#crumbs').innerHTML = `<a href="Main.dc.html">Home</a><span aria-hidden="true">›</span><a href="${M.page}">${M.home}</a>${isFam ? '' : `<span aria-hidden="true">›</span><a href="${M.page}?c=${encodeURIComponent(fam.slug)}">${esc(fam.name)}</a>`}<span aria-hidden="true">›</span><span aria-current="page">${esc(c.name)}</span>`;
     $('#eyebrow').textContent = isFam ? M.home : fam.name;
     $('#title').textContent = c.name;

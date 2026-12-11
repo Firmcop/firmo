@@ -183,7 +183,7 @@
 
   // ---------- header ----------
   const chev = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-  const ACTIVE = { 'collection.html': 'designs', 'designs': 'designs', 'product.html': 'designs', '3d-studio.html': 'designs', 'Projects.dc.html': 'projects', 'projects': 'projects', 'work.html': 'projects', 'solutions': 'solutions', 'how': 'how', 'quote': 'quote', 'atelier.html': 'materials', '/blog': 'blog', '/invest': 'invest', 'home': 'home' };
+  const ACTIVE = { 'collection.html': 'designs', 'designs': 'designs', 'product.html': 'designs', '3d-studio.html': 'designs', 'Projects.dc.html': 'projects', 'projects': 'projects', 'work.html': 'projects', 'solutions': 'solutions', 'how': 'how', 'quote': 'quote', 'atelier.html': 'materials', '/atelier': 'materials', '/blog': 'blog', '/invest': 'invest', 'home': 'home' };
   FC.header = function (el, active) {
     if (!el) return;
     const a = ACTIVE[active] || active || '';

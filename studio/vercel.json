@@ -34,6 +34,10 @@
       "destination": "/api/sales-page?kind=design&slug=:slug"
     },
     {
+      "source": "/atelier",
+      "destination": "/api/sales-page?kind=atelier"
+    },
+    {
       "source": "/containers",
       "destination": "/api/sales-page?kind=brand&slug=containers"
     },
@@ -76,10 +80,6 @@
     {
       "source": "/catalogues/:file",
       "destination": "https://llzifrmwczpejiagqltx.supabase.co/storage/v1/object/public/media/catalogues/:file"
-    },
-    {
-      "source": "/atelier",
-      "destination": "/atelier.html"
     },
     {
       "source": "/3d-studio",
@@ -312,6 +312,11 @@
       "source": "/materials",
       "destination": "/atelier",
       "permanent": false
+    },
+    {
+      "source": "/atelier.html",
+      "destination": "/atelier",
+      "permanent": true
     },
     {
       "source": "/configure",

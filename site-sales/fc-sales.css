@@ -476,3 +476,7 @@ dialog.lbx::backdrop{background:#0E0F11}
 .trust.side .trust-row li{padding:0;min-height:40px;justify-content:center}
 .trust.side .trust-row img{height:30px;max-width:100%}
 .trust.side .tname b{font-size:13px;white-space:normal}
+/* Materials pages: the plain list written by the server, shown until the page script draws the cards */
+.ssr-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px 24px}
+.ssr-list li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
+.ssr-list a{display:block;font-weight:600;font-size:16px;color:var(--ink);text-decoration:none}

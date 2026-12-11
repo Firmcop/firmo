@@ -34,6 +34,11 @@ def patch(fn, pairs):
 
 
 # existing pages that use the shared header get the sales header, palette and footer
+patch('atelier.html', [('<div class="sec" id="body"><div class="grid">', '<div class="sec" id="body"><!--SSR--><div class="grid">'),
+                       ("scope: 'atelier', page: 'atelier.html',", "scope: 'atelier', page: '/atelier',"),
+                       # the browser keeps the titles the server wrote (api/sales-page.js atelier())
+                       ("if (ATL) { document.title = 'Materials · Firmcop';", "if (ATL) { if (!window.FC_ROUTE || window.FC_ROUTE.kind !== 'atelier') document.title = 'Materials, fittings and furniture · Firmcop Kenya';"),
+                       ("    document.title = c.name + ' · Firmcop';", "    document.title = c.name + (ATL ? ' · Materials' : '') + ' · Firmcop';")])
 for fn in ['atelier.html', 'blog.html', 'invest.html', 'product.html', 'work.html', '404.html', 'collection.html']:
     patch(fn, [('<link rel="stylesheet" href="fc-pages.css">', '<link rel="stylesheet" href="fc-pages.css">\n<link rel="stylesheet" href="fc-sales.css">'),
                ('<script src="fc-site.js"></script>', '<script src="fc-site.js"></script>\n<script src="fc-sales.js"></script>')])
@@ -45,6 +50,7 @@ BRAND_PAGES = {'/containers': 'containers', '/a-frames': 'aframes', '/pods-cabin
 STATIC = {'/': 'home', '/designs': 'designs', '/projects': 'projects', '/quote': 'quote', '/how-we-build': 'how-we-build', '/solutions': 'solutions', '/links': 'links'}
 new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} for p, s in STATIC.items()] + [
     {'source': '/designs/:slug', 'destination': '/api/sales-page?kind=design&slug=:slug'},
+    {'source': '/atelier', 'destination': '/api/sales-page?kind=atelier'},  # Materials: server-written title, heading and item list per ?c= category
 ] + [{'source': p, 'destination': f'/api/sales-page?kind=brand&slug={k}'} for p, k in BRAND_PAGES.items()] + [
     {'source': '/projects/:slug', 'destination': '/api/sales-page?kind=project&slug=:slug'},
     {'source': '/invoice/:token', 'destination': '/invoice.html'},  # proforma invoices for containers for sale (private links)
@@ -63,7 +69,7 @@ new_rd = [
     ('/works', '/projects', True), ('/works/:slug', '/projects/:slug', True), ('/Projects.dc.html', '/projects', True), ('/work.html', '/projects', True),
     ('/projects.html', '/projects', True), ('/project.html', '/projects', True), ('/designs.html', '/designs', True),
     ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/solutions.html', '/solutions', True), ('/links.html', '/links', True),
-    ('/how', '/how-we-build', True), ('/Store.dc.html', '/atelier', False), ('/Team.dc.html', '/how-we-build', False), ('/brand.html', '/', True), ('/aframes', '/a-frames', True), ('/a-frame', '/a-frames', True), ('/cabins', '/pods-cabins', True), ('/pods', '/pods-cabins', True), ('/steel-structures', '/steel', True), ('/container', '/containers', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False),
+    ('/how', '/how-we-build', True), ('/Store.dc.html', '/atelier', False), ('/Team.dc.html', '/how-we-build', False), ('/brand.html', '/', True), ('/aframes', '/a-frames', True), ('/a-frame', '/a-frames', True), ('/cabins', '/pods-cabins', True), ('/pods', '/pods-cabins', True), ('/steel-structures', '/steel', True), ('/container', '/containers', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False), ('/atelier.html', '/atelier', True),
 ]
 src = {r[0] for r in new_rd}
 v['redirects'] = [{'source': a, 'destination': b, 'permanent': p} for a, b, p in new_rd] + [r for r in v.get('redirects', []) if r['source'] not in src]
