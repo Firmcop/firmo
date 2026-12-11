@@ -12,6 +12,13 @@ const STATIC = {
   quote: { tpl: 'quote.html', path: '/quote' }, 'how-we-build': { tpl: 'how-we-build.html', path: '/how-we-build' }, solutions: { tpl: 'solutions.html', path: '/solutions' },
   links: { tpl: 'links.html', path: '/links', noindex: true },
 };
+// /designs?use=… gets its own title, description, heading and address (the same words as the menus in fc-sales.js S.USES)
+const USES = {
+  homes: { label: 'Homes & Cabins', h1: 'Home, cabin and A-frame designs', blurb: 'Container homes, A-frame houses, timber cabins and short-stay retreats' },
+  offices: { label: 'Offices & Site Facilities', h1: 'Office and site facility designs', blurb: 'Container site offices, ablution blocks, clinics, staff housing and storage' },
+  retail: { label: 'Cafés & Retail', h1: 'Café, kiosk and shop designs', blurb: 'Container cafés, kitchens, kiosks, shops and showrooms' },
+  steel: { label: 'Steel Buildings', h1: 'Steel building designs', blurb: 'Steel warehouses, roof trusses, mezzanines, canopies, stairs and tanks' },
+};
 const realExt = (imgs) => (imgs || []).filter((u) => u && !/-(plan|inside)\.(jpe?g|png|webp)/i.test(u)).sort((a, b) => (/ai-photos|unsplash/.test(a) ? 1 : 0) - (/ai-photos|unsplash/.test(b) ? 1 : 0));
 
 module.exports = async (req, res) => {
@@ -26,6 +33,16 @@ module.exports = async (req, res) => {
       const d = (tpl.match(/<meta name="description" content="([^"]*)"/i) || [])[1] || '';
       const un = (x) => x.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
       const noindex = !s.index || !!ov.noindex || !!pg.noindex;
+      const use = slug === 'designs' && USES[q.get('use')] ? q.get('use') : '';
+      if (use) { // a filtered designs page: its own title, heading and address so it is not a copy of /designs
+        const x = USES[use], fpath = '/designs?use=' + use;
+        const fov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(fpath)).catch(() => []))[0] || {};
+        const html = tpl.replace(/(<h1 id="ttl">)[\s\S]*?(<\/h1>)/, `$1${L.esc(x.label)}$2`);
+        return L.send(res, 200, L.render(html, { canonical: fov.canonical_url || s.base + fpath, noindex: noindex || !!fov.noindex,
+          title: fov.title || `${x.h1} · Built in Kenya · Firmcop`, ogTitle: fov.title || `${x.label} · Firmcop designs`,
+          description: fov.description || L.clip(`${x.blurb}, designed and built by Firmcop in our Utawala yard, Nairobi, and installed across Kenya. Browse the designs and ask for an estimate.`, 158),
+          image: L.img(HERO, 1200), jsonld: [L.crumbs(s, [['Home', '/'], ['Designs', '/designs'], [x.label, fpath]])] }), { noindex: noindex || !!fov.noindex });
+      }
       return L.send(res, 200, L.render(tpl, { canonical: ov.canonical_url || s.base + pg.path, noindex, title: ov.title || un(t), description: ov.description || un(d),
         image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(HERO, 1200), jsonld: pg.path === '/' ? [L.ORG(s)] : [L.crumbs(s, [['Home', '/'], [un(t).split(' · ')[0], pg.path]])],
         body: pg.path === '/' ? B.cardsHtml(L) : undefined }), { noindex });
@@ -41,6 +58,7 @@ module.exports = async (req, res) => {
         jsonld: [{ '@context': 'https://schema.org', '@type': 'Brand', name: 'Firmcop ' + b.name, description: b.description, url: canonical, image },
           L.crumbs(s, [['Home', '/'], ['Firmcop ' + b.name, b.path]])] }), { noindex });
     }
+    if (kind === 'atelier') return atelier(req, res, q, s);
     const path = kind === 'design' ? '/designs/' + slug : kind === 'project' ? '/projects/' + slug : null;
     if (!path || !slug) return L.notFound(res, s);
     const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(path)).catch(() => []))[0] || {};
@@ -95,3 +113,41 @@ module.exports = async (req, res) => {
     return L.send(res, 500, L.read('404.html'), { noindex: true, cache: 'no-store' });
   }
 };
+
+// /atelier and /atelier?c=<category>: the Materials pages. Each category gets its own title, description, heading,
+// address and a plain list of its items in the HTML, so search engines see real words before the page script runs
+// (the script then draws the full cards, filters and prices). Prices are left to the script: many items are priced by size.
+async function atelier(req, res, q, s) {
+  const [cats, prods] = await Promise.all([
+    L.rest('catalog_categories?select=id,slug,name,parent_id,description,sort&published=eq.true&scopes=cs.%7Batelier%7D&order=sort.asc,name.asc'),
+    L.rest('catalog_products?select=slug,name,summary,category_id,sort&published=eq.true&kind=in.(material,fitting,furniture)&order=sort.asc,name.asc&limit=1000')]);
+  const want = (q.get('c') || '').trim(), c = want ? cats.find((x) => x.slug === want) : null;
+  const under = (id) => { const out = [id]; for (let i = 0; i < out.length; i++) cats.forEach((x) => { if (x.parent_id === out[i]) out.push(x.id); }); return out; };
+  const fam = (x) => { let n = 0; while (x && x.parent_id && n++ < 6) x = cats.find((y) => y.id === x.parent_id); return x; };
+  const path = c ? '/atelier?c=' + enc(c.slug) : '/atelier';
+  const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(path)).catch(() => []))[0] || {};
+  const noindex = !s.index || !!ov.noindex || (!!want && !c);   // an unknown category is not a page of its own
+  const items = c ? prods.filter((p) => under(c.id).includes(p.category_id)) : prods;
+  const f = c && fam(c), top = cats.filter((x) => !x.parent_id);
+  const eg = items.slice(0, 3).map((p) => p.name.toLowerCase()).join(', ');
+  const title = c ? `${c.name}${f && f.id !== c.id ? ' · ' + f.name : ''} · Materials · Firmcop` : 'Materials, fittings and furniture · Firmcop Kenya';
+  const description = L.clip(c ? (c.description || `${c.name} from Firmcop, Nairobi: ${items.length} item${items.length === 1 ? '' : 's'}${eg ? ' including ' + eg : ''}. Made or supplied from our Utawala yard, with prices in KES.`)
+    : `Doors, windows, cladding, roofing, finishes and furniture from Firmcop's yard in Utawala, Nairobi. Set the size and finish on each item and see the price in KES.`, 158);
+  const lead = c ? (c.description || `${items.length} item${items.length === 1 ? '' : 's'} in ${c.name.toLowerCase()}. Choose the size and finish on each one to see its price.`)
+    : 'Doors, windows, cladding, finishes and furniture from our yard. Set the size and finish on each item, see the price, and add it to your cart.';
+  const crumbs = [['Home', '/'], ['Materials', '/atelier']].concat(c && f && f.id !== c.id ? [[f.name, '/atelier?c=' + enc(f.slug)]] : []).concat(c ? [[c.name, path]] : []);
+  const list = (c ? items : []).slice(0, 120);
+  const kids = c ? cats.filter((x) => x.parent_id === c.id) : top;
+  const ssr = `<div class="ssr-cat">${kids.length ? `<nav class="chips" aria-label="Categories" style="margin-bottom:18px">${kids.map((k) => `<a class="chip" href="/atelier?c=${enc(k.slug)}">${L.esc(k.name)}</a>`).join('')}</nav>` : ''}
+    ${list.length ? `<ul class="ssr-list">${list.map((p) => `<li><a href="/atelier/${enc(p.slug)}">${L.esc(p.name)}</a>${p.summary ? ` <span>${L.esc(L.clip(p.summary, 140))}</span>` : ''}</li>`).join('')}</ul>` : ''}</div>`;
+  let html = L.read('atelier.html')
+    .replace(/(<nav class="crumbs"[^>]*id="crumbs">)[\s\S]*?(<\/nav>)/, `$1${crumbs.map(([n, u], i) => i === crumbs.length - 1 ? `<span aria-current="page">${L.esc(n)}</span>` : `<a href="${u}">${L.esc(n)}</a><span aria-hidden="true">›</span>`).join('')}$2`)
+    .replace(/(<p class="eyebrow" id="eyebrow">)[\s\S]*?(<\/p>)/, `$1${c && f && f.id !== c.id ? L.esc(f.name) : 'Firmcop Materials'}$2`)
+    .replace(/(<h1 id="title">)[\s\S]*?(<\/h1>)/, `$1${c ? L.esc(c.name) : 'Materials and furniture, <em style="color:#F26419;font-style:normal">made to your sizes.</em>'}$2`)
+    .replace(/(<p class="lead" id="lead">)[\s\S]*?(<\/p>)/, `$1${L.esc(lead)}$2`);
+  html = L.render(html, { canonical: ov.canonical_url || s.base + (noindex && want && !c ? '/atelier' : path), noindex, title: ov.title || title, description: ov.description || description,
+    image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(HERO, 1200), body: ssr, route: { kind: 'atelier', c: c ? c.slug : '' },
+    jsonld: [L.crumbs(s, crumbs)].concat(list.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: c ? c.name : 'Materials',
+      itemListElement: list.slice(0, 50).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: s.base + '/atelier/' + enc(p.slug) })) }] : []) });
+  return L.send(res, 200, html, { noindex });
+}
