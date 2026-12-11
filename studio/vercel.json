@@ -130,7 +130,7 @@
       "includeFiles": "404.html"
     },
     "api/sales-page.js": {
-      "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,404}.html"
+      "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,atelier,404}.html"
     },
     "api/wm.js": {
       "includeFiles": "brand/wm-*.png",
