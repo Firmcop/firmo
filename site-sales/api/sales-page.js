@@ -58,7 +58,7 @@ module.exports = async (req, res) => {
         jsonld: [{ '@context': 'https://schema.org', '@type': 'Brand', name: 'Firmcop ' + b.name, description: b.description, url: canonical, image },
           L.crumbs(s, [['Home', '/'], ['Firmcop ' + b.name, b.path]])] }), { noindex });
     }
-    if (kind === 'atelier') return atelier(req, res, q, s);
+    if (kind === 'atelier') return await atelier(req, res, q, s);
     const path = kind === 'design' ? '/designs/' + slug : kind === 'project' ? '/projects/' + slug : null;
     if (!path || !slug) return L.notFound(res, s);
     const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(path)).catch(() => []))[0] || {};

@@ -73,7 +73,7 @@ new_rd = [
 ]
 src = {r[0] for r in new_rd}
 v['redirects'] = [{'source': a, 'destination': b, 'permanent': p} for a, b, p in new_rd] + [r for r in v.get('redirects', []) if r['source'] not in src]
-v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,404}.html'}
+v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,atelier,404}.html'}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 
 # the sitemap lists the new addresses
