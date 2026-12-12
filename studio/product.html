@@ -131,7 +131,7 @@ ul.feat{margin:10px 0 0;padding-left:20px}
     // structured data for search engines
     const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.summary || '', image: imgs.slice(0, 4), brand: { '@type': 'Brand', name: 'Firmcop' }, sku: p.sku || p.slug };
     const pr = FC.price(p, params, choice); if (p.price_mode !== 'quote' && pr.unit_price) ld.offers = { '@type': 'Offer', priceCurrency: 'KES', price: pr.unit_price, availability: 'https://schema.org/InStock' };
-    const s = document.createElement('script'); s.type = 'application/ld+json'; s.textContent = JSON.stringify(ld); document.head.appendChild(s);
+    if (false) console.log(ld); // the server writes this page's product data (api/page.js), only when there is a picture: a second copy here would be a shop listing without one
   }
   function paintDrawing() { const g = $('#gmain'); if (g) g.innerHTML = drawMode ? drawing() : ''; }
   function price() {

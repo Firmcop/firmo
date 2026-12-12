@@ -212,6 +212,9 @@ patch('api/page.js', [("        jsonld: [{ '@context': 'https://schema.org', '@t
                       "        // Google treats a Product with a price as a shop listing, and a listing must have a picture: items without one only get breadcrumbs\n        jsonld: [image ? { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: [image], brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category && p.category.name, offers: offer } : null,"),
                      ("        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: o.name, description: desc, image: ph.slice(0, 6).map((x) => L.img(x.url, 1200)), brand: { '@type': 'Brand', name: 'Firmcop' }, category: 'Investment property: ' + (o.sector || ''), offers: offer },",
                       "        jsonld: [image ? { '@context': 'https://schema.org', '@type': 'Product', name: o.name, description: desc, image: (ph.length ? ph.slice(0, 6).map((x) => L.img(x.url, 1200)) : [image]).map((u) => (u && u[0] === '/' ? s.base + u : u)), brand: { '@type': 'Brand', name: 'Firmcop' }, category: 'Investment property: ' + (o.sector || ''), offers: offer } : null,")])
+# the item page's own script used to add a second Product (with an empty picture list): the server's copy is enough
+patch('product.html', [("    const s = document.createElement('script'); s.type = 'application/ld+json'; s.textContent = JSON.stringify(ld); document.head.appendChild(s);",
+                       "    if (false) console.log(ld); // the server writes this page's product data (api/page.js), only when there is a picture: a second copy here would be a shop listing without one")])
 for _fn in ['atelier.html', 'product.html', 'blog.html', 'invest.html', '404.html', 'collection.html', 'work.html', 'fc-site.js', 'api/page.js', 'design-studio.html']:
     rewrite(_fn, names)
 # My Builds: brand logo and today's menu in its own header
