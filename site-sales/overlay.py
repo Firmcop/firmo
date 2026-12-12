@@ -207,6 +207,11 @@ def names(s):
                  ('<a class="btn" href="/collection">The Collection</a>', '<a class="btn" href="/designs">Designs</a>'), ('<a class="btn line" href="/works">Works</a>', '<a class="btn line" href="/projects">Projects</a>')]:
         s = s.replace(a, b)
     return s
+# product data for Google: only pages with a picture say they are a Product (a priced Product without one is a broken shop listing)
+patch('api/page.js', [("        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: image ? [image] : undefined, brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category && p.category.name, offers: offer },",
+                      "        // Google treats a Product with a price as a shop listing, and a listing must have a picture: items without one only get breadcrumbs\n        jsonld: [image ? { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: [image], brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category && p.category.name, offers: offer } : null,"),
+                     ("        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: o.name, description: desc, image: ph.slice(0, 6).map((x) => L.img(x.url, 1200)), brand: { '@type': 'Brand', name: 'Firmcop' }, category: 'Investment property: ' + (o.sector || ''), offers: offer },",
+                      "        jsonld: [image ? { '@context': 'https://schema.org', '@type': 'Product', name: o.name, description: desc, image: (ph.length ? ph.slice(0, 6).map((x) => L.img(x.url, 1200)) : [image]).map((u) => (u && u[0] === '/' ? s.base + u : u)), brand: { '@type': 'Brand', name: 'Firmcop' }, category: 'Investment property: ' + (o.sector || ''), offers: offer } : null,")])
 for _fn in ['atelier.html', 'product.html', 'blog.html', 'invest.html', '404.html', 'collection.html', 'work.html', 'fc-site.js', 'api/page.js', 'design-studio.html']:
     rewrite(_fn, names)
 # My Builds: brand logo and today's menu in its own header
