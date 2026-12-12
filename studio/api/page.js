@@ -30,7 +30,8 @@ module.exports = async (req, res) => {
       return done('product.html', {
         title: p.seo_title || `${p.name} · ${p.category ? p.category.name + ' · ' : ''}Firmcop`, ogTitle: p.seo_title || p.name, description: desc, image, type: 'product',
         route: { kind: 'product', slug: p.slug, scope },
-        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: image ? [image] : undefined, brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category && p.category.name, offers: offer },
+        // Google treats a Product with a price as a shop listing, and a listing must have a picture: items without one only get breadcrumbs
+        jsonld: [image ? { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: [image], brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category && p.category.name, offers: offer } : null,
           L.crumbs(s, [['Home', '/'], [listName, '/' + scope], ...(p.category ? [[p.category.name, '/' + scope + '?c=' + enc(p.category.slug)]] : []), [p.name, '/' + scope + '/' + p.slug]])],
       });
     }
@@ -94,7 +95,7 @@ module.exports = async (req, res) => {
       const offer = Number(o.price) > 0 ? { '@type': 'Offer', priceCurrency: 'KES', price: Math.round(Number(o.price)), url: base.canonical, availability: Math.max(0, (o.units || 0) - (o.taken || 0)) > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut', seller: { '@type': 'Organization', name: 'Firmcop' } } : undefined;
       const data = Object.assign({}, o);
       return done('invest.html', { title: o.seo_title || `${o.name} · ${STAGE[o.stage] || 'Invest'} · Firmcop`, ogTitle: o.seo_title || o.name, description: desc, image, type: 'product', route: { kind: 'model', slug: o.slug }, body, data: ['FC_MODEL', data],
-        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: o.name, description: desc, image: ph.slice(0, 6).map((x) => L.img(x.url, 1200)), brand: { '@type': 'Brand', name: 'Firmcop' }, category: 'Investment property: ' + (o.sector || ''), offers: offer },
+        jsonld: [image ? { '@context': 'https://schema.org', '@type': 'Product', name: o.name, description: desc, image: (ph.length ? ph.slice(0, 6).map((x) => L.img(x.url, 1200)) : [image]).map((u) => (u && u[0] === '/' ? s.base + u : u)), brand: { '@type': 'Brand', name: 'Firmcop' }, category: 'Investment property: ' + (o.sector || ''), offers: offer } : null,
           ...vids.slice(0, 1).map((v) => ({ '@context': 'https://schema.org', '@type': 'VideoObject', name: v.caption || o.name + ' video', description: desc, thumbnailUrl: [image || ''], uploadDate: o.updated_at, contentUrl: /\.(mp4|webm|mov)/i.test(v.url) ? v.url : undefined, embedUrl: /\.(mp4|webm|mov)/i.test(v.url) ? undefined : v.url })),
           L.crumbs(s, [['Home', '/'], ['Invest', '/invest'], [o.name, '/invest/' + o.slug]])] });
     }

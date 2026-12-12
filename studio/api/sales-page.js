@@ -88,8 +88,8 @@ module.exports = async (req, res) => {
       return done('design.html', { ssr,
         title: p.seo_title || `${p.name} · ${p.category ? p.category.name + ' · ' : ''}Designs · Firmcop`, ogTitle: p.seo_title || p.name, description: desc, image, type: 'product',
         route: { kind: 'design', slug: p.slug },
-        jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: image ? [image] : undefined, brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category ? p.category.name : undefined, url: s.base + path,
-            offers: p.price_approved_at && Number(p.price_from_kes) > 0 ? { '@type': 'AggregateOffer', priceCurrency: 'KES', lowPrice: Number(p.price_from_kes), offerCount: 1, url: s.base + path } : undefined },
+        jsonld: [image ? { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: desc, image: [image], brand: { '@type': 'Brand', name: 'Firmcop' }, category: p.category ? p.category.name : undefined, url: s.base + path,
+            offers: p.price_approved_at && Number(p.price_from_kes) > 0 ? { '@type': 'AggregateOffer', priceCurrency: 'KES', lowPrice: Number(p.price_from_kes), offerCount: 1, url: s.base + path } : undefined } : null,
           L.crumbs(s, [['Home', '/'], ['Designs', '/designs'], [p.name, path]])],
       });
     }
