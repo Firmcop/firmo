@@ -22,7 +22,7 @@ VIEWS.quickdesign = async (m) => {
     <form class="f qw" id="qd" style="max-width:760px" novalidate>
       <section class="card wide"><h3 style="margin-top:0">1. Pictures and notes</h3>
         <div class="qw-in"><label class="qw-drop">Choose pictures<input type="file" id="qdf" multiple accept="image/*"></label><button class="btn line qw-paste" type="button" id="qdpaste">Paste a picture</button></div>
-        <p class="small muted" style="margin:0">You can also paste: copy a picture (right-click › Copy image), then press Ctrl+V here (Cmd+V on a Mac, long-press › Paste on a phone).</p>
+        <p class="small muted" style="margin:0">You can also paste: copy a picture (right-click › Copy image), then press Ctrl+V here (Cmd+V on a Mac, long-press › Paste on a phone). Pasting gives the size the picture was copied at, often a smaller preview; for full HD, upload the original file.</p>
         <p class="small muted" id="qdst" role="status" aria-live="polite">The first picture is the cover. Use the arrows to change the order.</p>
         <div id="qdg" class="qw-g qd-g"></div>
         <label class="fl wide">Notes for the AI <span class="small muted">(optional, but the words come out much better)</span><textarea name="notes" rows="3" placeholder="e.g. Two 40 ft containers side by side, 2 bedrooms, open kitchen, covered deck. Made for rental cabins."></textarea><span class="small muted">What the pictures cannot show: sizes, rooms, finishes, who it suits. The AI uses every fact here; change the notes and it rewrites the words.</span></label>
@@ -44,10 +44,10 @@ VIEWS.quickdesign = async (m) => {
     document.head.appendChild(s); }
   const f = $('#qd', m), grid = $('#qdg', m), st = $('#qdst', m);
   const draw = () => {
-    grid.innerHTML = photos.map((p, i) => `<div class="qd-it"><figure>${p.url ? `<img src="${esc(qwThumb(p.url))}" alt="">` : p.preview ? `<img src="${p.preview}" alt="">` : ''}${i === 0 ? '<span class="cov">COVER</span>' : ''}${p.url ? '' : `<span class="up">${p.error ? 'Failed: tap ✕' : 'Uploading…'}</span>`}
+    grid.innerHTML = photos.map((p, i) => `<div class="qd-it"><figure>${p.url ? `<img src="${esc(qwThumb(p.url))}" alt="">` : p.preview ? `<img src="${p.preview}" alt="">` : ''}${i === 0 ? '<span class="cov">COVER</span>' : ''}${qwDim(p)}${p.url ? '' : `<span class="up">${p.error ? 'Failed: tap ✕' : 'Uploading…'}</span>`}
       <figcaption><button type="button" data-mv="${i}" data-d="-1" aria-label="Move picture ${i + 1} earlier" ${i === 0 ? 'disabled' : ''}>←</button><button type="button" data-rm="${i}" aria-label="Remove picture ${i + 1}">✕</button><button type="button" data-mv="${i}" data-d="1" aria-label="Move picture ${i + 1} later" ${i === photos.length - 1 ? 'disabled' : ''}>→</button></figcaption></figure>
       <select data-k="${i}" aria-label="What picture ${i + 1} is">${QD_KINDS.map(([v, l]) => `<option value="${v}" ${p.kind === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`).join('');
-    st.textContent = uploading ? `Uploading ${uploading} picture${uploading === 1 ? '' : 's'}…` : photos.length ? `${photos.length} picture${photos.length === 1 ? '' : 's'}. The first is the cover. Check what each one is: it sets the label on the website.` : 'The first picture is the cover. Use the arrows to change the order.';
+    st.textContent = uploading ? `Uploading ${uploading} picture${uploading === 1 ? '' : 's'}…` : photos.length ? `${photos.length} picture${photos.length === 1 ? '' : 's'}. The first is the cover. Check what each one is: it sets the label on the website.${qwSmallNote(photos)}` : 'The first picture is the cover. Use the arrows to change the order.';
     grid.querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; [photos[i], photos[j]] = [photos[j], photos[i]]; draw(); });
     grid.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { photos.splice(+b.dataset.rm, 1); draw(); });
     grid.querySelectorAll('select[data-k]').forEach((x) => x.onchange = () => { photos[+x.dataset.k].kind = x.value; photos[+x.dataset.k].kindSet = true; });
@@ -55,7 +55,7 @@ VIEWS.quickdesign = async (m) => {
   async function addFiles(files) {
     const items = files.map((file) => ({ file, url: '', preview: URL.createObjectURL(file), error: false, kind: 'render-exterior' })); photos.push(...items); uploading += items.length; draw();
     for (const it of items) {
-      try { it.url = await uploadFile(await qwShrink(it.file), folder); } catch (ex) { it.error = true; toast(ex.message, true); }
+      try { const up = await qwShrink(it.file); it.dims = up.dims; it.url = await uploadFile(up, folder); } catch (ex) { it.error = true; toast(ex.message, true); }
       uploading--; draw();
     }
     if (!uploading) readPics(false);
