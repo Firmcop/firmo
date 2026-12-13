@@ -8,7 +8,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const BUCKET = "media", MAX = 2000, QUALITY = 80, KEEP_BYTES = 350_000, YEAR = "public, max-age=31536000, immutable";
+const BUCKET = "media", MAX = 2000, QUALITY = 86, KEEP_BYTES = 350_000, YEAR = "public, max-age=31536000, immutable";
 const IMG = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?)$/i;
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-media-secret", "access-control-allow-methods": "POST, OPTIONS" };
 const svc = { apikey: SRK, Authorization: "Bearer " + SRK };
