@@ -269,7 +269,9 @@ ${VOICE}
     const design = b.for === "design";
     const facts = { what: design ? "a design in the Firmcop catalogue" : b.concept ? "a concept project (renders or illustrations, not built yet)" : "a finished Firmcop build",
       name: String(b.name || "").slice(0, 120) || null, category: String(b.category || "").slice(0, 120) || null, built_as: String(b.type || "").slice(0, 60) || null,
-      town_or_county: String(b.location || "").slice(0, 80) || null, staff_notes: String(b.notes || "").slice(0, 3000) || null, photo_count: images.length };
+      town_or_county: String(b.location || "").slice(0, 80) || null, staff_notes: String(b.notes || "").slice(0, 3000) || null, photo_count: images.length,
+      categories: design && Array.isArray(b.categories) ? b.categories.map((c: unknown) => String(c).slice(0, 80)).slice(0, 80) : undefined };
+    const catNames = new Set(facts.categories || []);
     return {
       images,
       system: `You look at photos for the Firmcop website (modular buildings: shipping containers, A-frames, timber cabins and steel structures, Nairobi, Kenya) and draft words for staff to check before publishing.
@@ -280,14 +282,15 @@ ${VOICE}
 - caption: alt text for that photo, under 120 characters, plain description, e.g. "40 ft container café with a fold-down serving hatch and a timber deck". No "image of" or "photo of".
 - cover: the number of the photo that best shows the whole building from outside, sharp and well lit.
 - features: 3 to 8 short things that are clearly visible (e.g. "Covered veranda", "Full-height sliding glass doors"). Nothing you cannot see.
-${design ? '- summary: one sentence under 160 characters. description: two or three short paragraphs separated by a blank line.' : '- title: under 60 characters, what it is and where if the notes say where. brief: one or two sentences on what was needed, only if the notes say; otherwise empty. description: two or three short paragraphs separated by a blank line on what was built and its main features.'}`,
-      user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nThe ${images.length} photos are attached in order, numbered 1 to ${images.length}.\n\nReply with one JSON object and nothing else: {"photos": [{"n": 1, "kind": "...", "view": "exterior|interior|plan|detail|other", "caption": "..."}], "cover": 1, "mix": "one short sentence: are these real photos, renders, or a mix", ${design ? '"summary": "...", ' : '"title": "...", "brief": "...", '}"description": "...", "features": ["..."]}`,
+${design ? '- name: the design\'s name, under 50 characters, plain and descriptive, e.g. "Two-Bedroom Veranda Cabin" or "40 ft Container Café". No place names, no "Firmcop". Keep the name in the facts if one is given.\n- category: exactly one name from facts.categories that fits best, or "" if none fits.\n- summary: one sentence under 160 characters. description: two or three short paragraphs separated by a blank line.' : '- title: under 60 characters, what it is and where if the notes say where. brief: one or two sentences on what was needed, only if the notes say; otherwise empty. description: two or three short paragraphs separated by a blank line on what was built and its main features.'}`,
+      user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nThe ${images.length} photos are attached in order, numbered 1 to ${images.length}.\n\nReply with one JSON object and nothing else: {"photos": [{"n": 1, "kind": "...", "view": "exterior|interior|plan|detail|other", "caption": "..."}], "cover": 1, "mix": "one short sentence: are these real photos, renders, or a mix", ${design ? '"name": "...", "category": "...", "summary": "...", ' : '"title": "...", "brief": "...", '}"description": "...", "features": ["..."]}`,
       max: 2500,
       finish: (o) => {
         const kept = urls.map((u, i) => i + 1).filter((n) => !skipped.includes(n)); // photo number the AI saw -> number in the list sent
         const photos = (Array.isArray(o.photos) ? o.photos : []).map((x: Record<string, unknown>) => { const k = Number(x.n); const i = kept[k - 1]; return i ? { i: i - 1, kind: String(x.kind || "").slice(0, 30), view: String(x.view || "").slice(0, 20), caption: String(x.caption || "").replace(/^(an? )?(image|photo|picture) of /i, "").slice(0, 160) } : null; }).filter(Boolean);
         const c = kept[Number(o.cover) - 1];
         return { photos, cover: c ? c - 1 : null, skipped: skipped.map((n) => n - 1), mix: String(o.mix || "").slice(0, 200),
+          name: String(o.name || "").replace(/^firmcop\s+/i, "").slice(0, 80), category: catNames.has(String(o.category || "")) ? String(o.category) : "",
           title: String(o.title || "").replace(/\s*·?\s*concept\s*$/i, "").slice(0, 90), brief: String(o.brief || "").slice(0, 400), summary: String(o.summary || "").slice(0, 200),
           description: String(o.description || "").slice(0, 3000), features: (Array.isArray(o.features) ? o.features : []).map((f: unknown) => String(f).slice(0, 80)).slice(0, 8) };
       },

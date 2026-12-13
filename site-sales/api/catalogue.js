@@ -16,7 +16,8 @@ const hex = (h) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5)
 const INK = hex('#181A1D'), ORANGE = hex('#F26419'), WHITE = hex('#FFFFFF'), MIST = hex('#F1F2F3'), GREY = hex('#6A6E75'), LINE = hex('#E3E4E6'), SOFT = hex('#B9BCC1'), DEEP = hex('#0E0F11');
 const isAI = (u) => /library\/ai-photos\//.test(u || '');   // same rule as the website (fc-sales.js S.isAI)
 const isStock = (u) => /unsplash\.com|pexels\.com/.test(u || '');
-const imgKind = (u) => /-plan\.(jpe?g|png|webp)/i.test(u) ? 'plan' : /-inside\.(jpe?g|png|webp)/i.test(u) ? 'interior' : 'exterior';
+const KINDS = {}; // what each picture is, when staff set it (catalog_products.image_kinds)
+const imgKind = (u) => (KINDS[u] && KINDS[u].view) || (/-plan\.(jpe?g|png|webp)/i.test(u) ? 'plan' : /-inside\.(jpe?g|png|webp)/i.test(u) ? 'interior' : 'exterior');
 const mediaPath = (u) => { const m = String(u || '').match(/\/storage\/v1\/object\/public\/media\/([^?#]+)/); return m ? decodeURIComponent(m[1]) : /^https?:/.test(u) ? null : String(u || '').replace(/^\/+/, ''); };
 const fontFile = (n) => [path.join(process.cwd(), 'brand', n), path.join(__dirname, '..', 'brand', n)].find((p) => fs.existsSync(p));
 const kes = (n) => 'KES ' + Math.round(n).toLocaleString('en-KE');
@@ -69,9 +70,10 @@ async function build(c, token, base, test) {
   const [sets, cats, prods] = await Promise.all([
     test ? [] : sb(token, '/rest/v1/site_settings?select=key,value&key=in.(contact_phone,contact_email,contact_address,whatsapp_number)').catch(() => []),
     sb(token, '/rest/v1/catalog_categories?select=id,slug,name'),
-    sb(token, '/rest/v1/catalog_products?select=id,slug,name,category_id,summary,features,cover_url,images,price_from_kes,price_approved_at,featured,sort,kind&published=eq.true&kind=in.(building,design)&order=featured.desc,sort.asc,name.asc')]);
+    sb(token, '/rest/v1/catalog_products?select=id,slug,name,category_id,summary,features,cover_url,images,image_kinds,price_from_kes,price_approved_at,featured,sort,kind&published=eq.true&kind=in.(building,design)&order=featured.desc,sort.asc,name.asc')]);
   const st = Object.fromEntries((sets || []).map((r) => [r.key, r.value || '']));
   const phone = st.contact_phone || '+254 714 521 170', email = st.contact_email || 'info@firmcop.com', addr = st.contact_address || 'Utawala, Eastern Bypass, Nairobi, Kenya';
+  prods.forEach((p) => Object.assign(KINDS, p.image_kinds || {}));
   const catIds = new Set(cats.filter((x) => (c.categories || []).includes(x.slug)).map((x) => x.id));
   const designs = prods.filter((p) => catIds.has(p.category_id)).map((p) => {
     const imgs = [p.cover_url].concat(p.images || []).filter((u, i, a) => u && a.indexOf(u) === i && !isStock(u));
@@ -84,7 +86,7 @@ async function build(c, token, base, test) {
   const pool = (c.photos || []).filter(Boolean).concat(auto).filter((u, i, a) => a.indexOf(u) === i);
   // labels as on the website: AI pictures say so, design pictures are 3D renders, photos staff chose from real projects carry no label
   const renders = new Set(designs.flatMap((d) => d.all.concat(d.plan || [])));
-  const label = (u) => isAI(u) ? 'AI illustration' : renders.has(u) && !(c.photos || []).includes(u) ? '3D render' : '';
+  const label = (u) => KINDS[u] && KINDS[u].label ? (KINDS[u].label === 'Photo' ? '' : KINDS[u].label) : isAI(u) ? 'AI illustration' : renders.has(u) && !(c.photos || []).includes(u) ? '3D render' : '';
 
   const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
   pdf.setTitle(`Firmcop ${c.title} catalogue`); pdf.setAuthor('Firmcop Limited'); pdf.setCreator('www.firmcop.com'); pdf.setSubject(c.tagline || '');

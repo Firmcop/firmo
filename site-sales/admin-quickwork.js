@@ -13,6 +13,35 @@ async function qwShrink(file, max = 2000) {
     return blob ? new File([blob], (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
   } catch (e) { return file; }
 }
+// pictures from the clipboard: Ctrl+V / Cmd+V (or long-press › Paste on a phone) anywhere on the page, or the Paste button
+// (the button needs the browser's clipboard permission; when it is refused the keyboard paste still works)
+function qwPasteFiles(dt) {
+  return [...((dt && dt.items) || [])].filter((it) => it.kind === 'file' && /^image\//.test(it.type)).map((it, i) => {
+    const f = it.getAsFile(); return f && new File([f], 'pasted-' + Date.now() + '-' + i + '.' + ((f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), { type: f.type }); }).filter(Boolean);
+}
+function qwPasteSetup(root, btn, add) {
+  const onPaste = (e) => {
+    if (!document.body.contains(root)) return document.removeEventListener('paste', onPaste);
+    const files = qwPasteFiles(e.clipboardData); if (!files.length) return;
+    e.preventDefault(); add(files); toast(files.length === 1 ? 'Pasted 1 picture' : 'Pasted ' + files.length + ' pictures');
+  };
+  document.addEventListener('paste', onPaste);
+  if (!btn) return;
+  if (!(navigator.clipboard && navigator.clipboard.read)) { btn.hidden = true; return; }
+  btn.onclick = async () => {
+    try {
+      const out = [];
+      for (const it of await navigator.clipboard.read()) { const t = it.types.find((x) => /^image\//.test(x)); if (t) { const b = await it.getType(t); out.push(new File([b], 'pasted-' + Date.now() + '-' + out.length + '.' + (t.split('/')[1] || 'png').replace('jpeg', 'jpg'), { type: t })); } }
+      if (!out.length) return toast('There is no picture on the clipboard. Copy a picture first (right-click it › Copy image).', true);
+      add(out); toast(out.length === 1 ? 'Pasted 1 picture' : 'Pasted ' + out.length + ' pictures');
+    } catch (ex) { toast('The browser did not allow it. Press Ctrl+V (Cmd+V on a Mac, or long-press › Paste on a phone) instead.', true); }
+  };
+}
+function qwCss() { // shared with New design from photos (admin-quickdesign.js)
+  if (document.getElementById('qw-css')) return; const s = document.createElement('style'); s.id = 'qw-css';
+  s.textContent = '.qw .card{display:grid;gap:12px}.qw-drop{position:relative;display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed #BDB29C;border-radius:6px;font-weight:600;cursor:pointer;background:#FBFAF7}.qw-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}.qw-drop:focus-within{outline:3px solid #FF6A1A}.qw-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.qw-g figure{position:relative;margin:0;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:#ECEAE6}.qw-g img{width:100%;height:100%;object-fit:cover}.qw-g figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;background:rgba(28,28,28,.7)}.qw-g button{width:34px;height:34px;border:0;background:transparent;color:#fff;font-size:15px;cursor:pointer}.qw-g .cov{position:absolute;top:4px;left:4px;background:#FF6A1A;color:#1C1C1C;font:600 10px var(--mono,monospace);padding:2px 6px;border-radius:2px}.qw-g .up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.7);font-size:12px}.qw-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:600px){.qw-row{grid-template-columns:1fr}}.qw-kind{border:0;margin:0;padding:0;display:grid;gap:8px}.qw-kind label{display:flex;gap:8px;align-items:center;min-height:36px}.qw-kind input{width:20px;height:20px}.qw-acts{position:sticky;bottom:0;background:var(--bg,#F5F4F1);padding:10px 0;z-index:2}.qw-acts .btn{flex:1;min-height:50px}.qw-how{margin:0 0 14px;padding-left:20px;max-width:680px;display:grid;gap:4px;color:var(--muted,#55585E)}.qw-how b{color:var(--ink,#1C1C1C)}.qw-in{display:flex;gap:8px;flex-wrap:wrap}.qw-in .qw-drop{flex:1 1 240px}.qw-paste{min-height:64px}';
+  document.head.appendChild(s);
+}
 const qwThumb = (u) => /\/storage\/v1\/object\/public\//.test(u) ? u.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?width=300&quality=60' : u;
 
 VIEWS.quickwork = async (m) => {
@@ -23,7 +52,8 @@ VIEWS.quickwork = async (m) => {
     <ol class="qw-how"><li><b>Add the photos.</b> As soon as they upload, the AI looks at them.</li><li><b>The AI fills in the project:</b> title, write-up, a caption for each photo, the best cover, and whether they are real photos or renders.</li><li><b>Check it and save for approval.</b> It stays hidden from the website until someone approves it in Projects.</li></ol>
     <form class="f qw" id="qw" style="max-width:760px" novalidate>
       <section class="card wide"><h3 style="margin-top:0">1. Photos</h3>
-        <label class="qw-drop">Take or choose photos<input type="file" id="qwf" multiple accept="image/*"></label>
+        <div class="qw-in"><label class="qw-drop">Take or choose photos<input type="file" id="qwf" multiple accept="image/*"></label><button class="btn line qw-paste" type="button" id="qwpaste">Paste a picture</button></div>
+        <p class="small muted" style="margin:0">You can also paste: copy a picture, then press Ctrl+V here (Cmd+V on a Mac, long-press › Paste on a phone).</p>
         <p class="small muted" id="qwst" role="status" aria-live="polite">The first photo is the cover. Use the arrows to change the order.</p>
         <div id="qwg" class="qw-g"></div><div id="qwphout"></div></section>
       <section class="card wide"><h3 style="margin-top:0">2. About it</h3>
@@ -43,9 +73,7 @@ VIEWS.quickwork = async (m) => {
         <label class="fl wide">What we built<textarea name="story" rows="5"></textarea></label></section>
       <div class="wide tools qw-acts"><button class="btn" type="submit" data-pub="0">Save for approval</button><button class="btn line" type="submit" data-pub="1">Publish now</button></div>
     </form>`;
-  if (!document.getElementById('qw-css')) { const s = document.createElement('style'); s.id = 'qw-css';
-    s.textContent = '.qw .card{display:grid;gap:12px}.qw-drop{position:relative;display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed #BDB29C;border-radius:6px;font-weight:600;cursor:pointer;background:#FBFAF7}.qw-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}.qw-drop:focus-within{outline:3px solid #FF6A1A}.qw-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.qw-g figure{position:relative;margin:0;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:#ECEAE6}.qw-g img{width:100%;height:100%;object-fit:cover}.qw-g figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;background:rgba(28,28,28,.7)}.qw-g button{width:34px;height:34px;border:0;background:transparent;color:#fff;font-size:15px;cursor:pointer}.qw-g .cov{position:absolute;top:4px;left:4px;background:#FF6A1A;color:#1C1C1C;font:600 10px var(--mono,monospace);padding:2px 6px;border-radius:2px}.qw-g .up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(255,255,255,.7);font-size:12px}.qw-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:600px){.qw-row{grid-template-columns:1fr}}.qw-kind{border:0;margin:0;padding:0;display:grid;gap:8px}.qw-kind label{display:flex;gap:8px;align-items:center;min-height:36px}.qw-kind input{width:20px;height:20px}.qw-acts{position:sticky;bottom:0;background:var(--bg,#F5F4F1);padding:10px 0;z-index:2}.qw-acts .btn{flex:1;min-height:50px}.qw-how{margin:0 0 14px;padding-left:20px;max-width:680px;display:grid;gap:4px;color:var(--muted,#55585E)}.qw-how b{color:var(--ink,#1C1C1C)}';
-    document.head.appendChild(s); }
+  qwCss();
   const f = $('#qw', m), grid = $('#qwg', m), st = $('#qwst', m);
   const draw = () => {
     grid.innerHTML = photos.map((p, i) => `<figure>${p.url ? `<img src="${esc(qwThumb(p.url))}" alt="">` : p.preview ? `<img src="${p.preview}" alt="">` : ''}${i === 0 ? '<span class="cov">COVER</span>' : ''}${p.url ? '' : `<span class="up">${p.error ? 'Failed: tap ✕' : 'Uploading…'}</span>`}
@@ -54,15 +82,16 @@ VIEWS.quickwork = async (m) => {
     grid.querySelectorAll('[data-mv]').forEach((b) => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; [photos[i], photos[j]] = [photos[j], photos[i]]; draw(); });
     grid.querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { photos.splice(+b.dataset.rm, 1); draw(); });
   };
-  $('#qwf', m).onchange = async (e) => {
-    const files = [...e.target.files]; e.target.value = '';
+  $('#qwf', m).onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; addFiles(files); };
+  qwPasteSetup(f, $('#qwpaste', m), (files) => addFiles(files));
+  async function addFiles(files) {
     const items = files.map((file) => ({ file, url: '', preview: URL.createObjectURL(file), error: false })); photos.push(...items); uploading += items.length; draw();
     for (const it of items) {
       try { it.url = await uploadFile(await qwShrink(it.file), folder); } catch (ex) { it.error = true; toast(ex.message, true); }
       uploading--; draw();
     }
     if (!uploading) readPhotos(false);
-  };
+  }
   // the AI reads the photos by itself once they have uploaded; "Read the photos again" runs it on demand
   let readFor = '', kindTouched = false;
   f.querySelectorAll('[name=kind]').forEach((x) => x.addEventListener('change', () => { kindTouched = true; }));

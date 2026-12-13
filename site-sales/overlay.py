@@ -103,6 +103,7 @@ LEAD_CHANNELS = ("const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 
 SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(HERE, 'admin-social.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-prices.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-quickwork.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-quickdesign.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-stock.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-emails.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-tidy.js'), encoding='utf-8').read()
@@ -121,6 +122,12 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("['emails', 'Emails'], ", "['emails', 'Emails'], ['careers', 'Careers'], "),
                      ("['careers', 'Careers'], ", "['careers', 'Careers'], ['catalogues', 'Catalogues'], "),
                      ("['catalogues', 'Catalogues'], ", "['catalogues', 'Catalogues'], ['clients', 'Clients'], "),
+                     # New design from photos or renders (admin-quickdesign.js): menu, a button on Designs, and approval like projects
+                     ("['collection', 'Collection'], ", "['collection', 'Collection'], ['quickdesign', 'New design'], "),
+                     ('<button class="btn" type="button" id="newb">Add a building</button>', '<a class="btn line" href="#quickdesign">New design from photos (AI)</a><button class="btn" type="button" id="newb">Add a building</button>'),
+                     ("<td>${[!p.published ? pill('hidden') : '',", "<td>${[!p.published ? '<span class=\"pill due\">waiting for approval</span>' : '',"),
+                     ("    d.el.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => render(b.dataset.pt));\n    const box = $('#pb', d.el);\n",
+                      "    d.el.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => render(b.dataset.pt));\n    const box = $('#pb', d.el);\n    if (!isNew && !p.published && ['building', 'design'].includes(p.kind)) { // designs saved from New design from photos wait for approval\n      d.el.insertAdjacentHTML('afterbegin', '<div class=\"tools\" style=\"margin:10px 0 0;align-items:center\"><span class=\"pill due\">Waiting for approval: hidden from the website</span><button type=\"button\" class=\"btn sm\" data-approve>Approve and publish</button></div>');\n      $('[data-approve]', d.el).onclick = async (e) => { e.target.disabled = true; await guard(api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body: { published: true } }), 'Approved: it is now on the website'); p.published = true; reload(); render(tab); };\n    }\n"),
                      ('<nav class="side" aria-label="Admin sections">${NAV.map(([k, l, c]) => `<button type="button" data-v="${k}"><span>${l}</span>${c ? `<span class="badge" data-c="${c}" hidden></span>` : \'\'}</button>`).join(\'\')}</nav>',
                       '<nav class="side" aria-label="Admin sections">${navHtml()}</nav>'),  # grouped menu, see admin-tidy.js
                      ("['works', 'Works'], ", "['quickwork', 'New project'], ['works', 'Works'], "),

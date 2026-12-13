@@ -3,16 +3,16 @@
 const NAV_GROUPS = [
   ['', ['dashboard']],
   ['Sales', ['leads', 'quotes', 'stock', 'orders', 'builds']],
-  ['Website', ['collection', 'works', 'quickwork', 'clients', 'prices', 'blog', 'library']],
+  ['Website', ['collection', 'quickdesign', 'works', 'quickwork', 'clients', 'prices', 'blog', 'library']],
   ['Marketing', ['social', 'emails', 'catalogues', 'subscribers', 'seo']],
   ['People', ['careers']],
   ['More', ['catalogue', 'opps', 'designs', 'projects', 'aframe', 'media', 'ai', 'settings', 'team']],
 ];
-const NAV_LABEL = { works: 'Projects', quickwork: 'New project from photos', collection: 'Designs', designs: '3D design reviews', catalogue: 'Materials shop', orders: 'Materials orders', opps: 'Invest' };
+const NAV_LABEL = { works: 'Projects', quickwork: 'New project from photos', quickdesign: 'New design from photos', collection: 'Designs', designs: '3D design reviews', catalogue: 'Materials shop', orders: 'Materials orders', opps: 'Invest' };
 const NAV_KEY = 'fc-admin-nav';
 function navHtml() {
   const by = Object.fromEntries(NAV.map((n) => [n[0], n])), placed = new Set(NAV_GROUPS.flatMap((g) => g[1]));
-  const groups = NAV_GROUPS.map(([t, ks]) => [t, t === 'More' ? ks.concat(NAV.map((n) => n[0]).filter((k) => !placed.has(k) && k !== 'quickwork')) : ks]);
+  const groups = NAV_GROUPS.map(([t, ks]) => [t, t === 'More' ? ks.concat(NAV.map((n) => n[0]).filter((k) => !placed.has(k) && k !== 'quickwork' && k !== 'quickdesign')) : ks]);
   let open = {}; try { open = JSON.parse(localStorage.getItem(NAV_KEY) || '{}'); } catch (e) { /* private mode */ }
   const item = (k) => { const n = by[k]; if (!n) return ''; const [, l, c] = n;
     return `<button type="button" data-v="${k}"><span>${esc(NAV_LABEL[k] || l)}</span>${c ? `<span class="badge" data-c="${c}" hidden></span>` : ''}</button>`; };
