@@ -269,19 +269,21 @@ ${VOICE}
     const design = b.for === "design";
     const facts = { what: design ? "a design in the Firmcop catalogue" : b.concept ? "a concept project (renders or illustrations, not built yet)" : "a finished Firmcop build",
       name: String(b.name || "").slice(0, 120) || null, category: String(b.category || "").slice(0, 120) || null, built_as: String(b.type || "").slice(0, 60) || null,
-      town_or_county: String(b.location || "").slice(0, 80) || null, staff_notes: String(b.notes || "").slice(0, 3000) || null, photo_count: images.length,
+      town_or_county: String(b.location || "").slice(0, 80) || null, build_time_weeks: String(b.weeks || "").slice(0, 10) || null, floor_area_m2: String(b.area_m2 || "").slice(0, 10) || null,
+      notes_from_staff: String(b.notes || "").slice(0, 3000) || null, photo_count: images.length,
       categories: design && Array.isArray(b.categories) ? b.categories.map((c: unknown) => String(c).slice(0, 80)).slice(0, 80) : undefined };
     const catNames = new Set(facts.categories || []);
     return {
       images,
       system: `You look at photos for the Firmcop website (modular buildings: shipping containers, A-frames, timber cabins and steel structures, Nairobi, Kenya) and draft words for staff to check before publishing.
 ${VOICE}
-- Describe only what you can see in the photos, plus the staff notes. Never guess sizes, floor areas, prices, materials you cannot see, the client, the build time or the place.
+- notes_from_staff are facts from the Firmcop team: treat them as true and use every useful one (sizes, number of containers, rooms, finishes, materials, what it is for, who it suits, the client's need, build time, place). Work them into the name or title, the summary, the description and the features. Where the notes and the photos disagree, follow the notes. Do not drop a fact from the notes because you cannot see it.
+- Apart from the facts given, describe only what you can see. Never guess sizes, floor areas, prices, materials you cannot see, the client, the build time or the place.
 - For each photo say what kind of picture it is: "site photo" (a real camera photo of a built thing), "3D render", "illustration", "floor plan", "drawing" or "other". Be strict: clean, perfect lighting with no real-world wear usually means a 3D render.
 - If the photos are renders or illustrations, never write as if the building exists or has been built.
 - caption: alt text for that photo, under 120 characters, plain description, e.g. "40 ft container café with a fold-down serving hatch and a timber deck". No "image of" or "photo of".
 - cover: the number of the photo that best shows the whole building from outside, sharp and well lit.
-- features: 3 to 8 short things that are clearly visible (e.g. "Covered veranda", "Full-height sliding glass doors"). Nothing you cannot see.
+- features: 3 to 8 short items, first the key facts from the notes (e.g. "2 bedrooms", "Two 40 ft containers"), then things clearly visible (e.g. "Covered veranda", "Full-height sliding glass doors"). Nothing that is neither in the facts nor visible.
 ${design ? '- name: the design\'s name, under 50 characters, plain and descriptive, e.g. "Two-Bedroom Veranda Cabin" or "40 ft Container Café". No place names, no "Firmcop". Keep the name in the facts if one is given.\n- category: exactly one name from facts.categories that fits best, or "" if none fits.\n- summary: one sentence under 160 characters. description: two or three short paragraphs separated by a blank line.' : '- title: under 60 characters, what it is and where if the notes say where. brief: one or two sentences on what was needed, only if the notes say; otherwise empty. description: two or three short paragraphs separated by a blank line on what was built and its main features.'}`,
       user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nThe ${images.length} photos are attached in order, numbered 1 to ${images.length}.\n\nReply with one JSON object and nothing else: {"photos": [{"n": 1, "kind": "...", "view": "exterior|interior|plan|detail|other", "caption": "..."}], "cover": 1, "mix": "one short sentence: are these real photos, renders, or a mix", ${design ? '"name": "...", "category": "...", "summary": "...", ' : '"title": "...", "brief": "...", '}"description": "...", "features": ["..."]}`,
       max: 2500,
