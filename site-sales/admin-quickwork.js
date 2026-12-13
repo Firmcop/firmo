@@ -55,7 +55,9 @@ VIEWS.quickwork = async (m) => {
         <div class="qw-in"><label class="qw-drop">Take or choose photos<input type="file" id="qwf" multiple accept="image/*"></label><button class="btn line qw-paste" type="button" id="qwpaste">Paste a picture</button></div>
         <p class="small muted" style="margin:0">You can also paste: copy a picture, then press Ctrl+V here (Cmd+V on a Mac, long-press › Paste on a phone).</p>
         <p class="small muted" id="qwst" role="status" aria-live="polite">The first photo is the cover. Use the arrows to change the order.</p>
-        <div id="qwg" class="qw-g"></div><div id="qwphout"></div></section>
+        <div id="qwg" class="qw-g"></div>
+        <label class="fl wide">Notes for the AI <span class="small muted">(optional, but the write-up comes out much better)</span><textarea name="notes" rows="4" placeholder="e.g. One 20 ft container made into 2 offices and a washroom for a client in Nyahururu. Built in 2 weeks. Insulated, tiled floor, AC."></textarea><span class="small muted">What the photos cannot show: who it was for, what they needed, build time, special finishes. The AI uses every fact here; change the notes and it rewrites the words.</span></label>
+        <div id="qwphout"></div></section>
       <section class="card wide"><h3 style="margin-top:0">2. About it</h3>
         <div class="qw-row"><label class="fl">What is it built as<select name="type">${WORK_TYPES.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
           <label class="fl">Town or county<input name="location" placeholder="e.g. Nyahururu" autocomplete="off"></label></div>
@@ -65,7 +67,6 @@ VIEWS.quickwork = async (m) => {
         <div class="qw-row"><label class="fl">Build time in weeks <span class="small muted">(optional)</span><input name="weeks" inputmode="numeric"></label>
           <label class="fl">Floor area in m² <span class="small muted">(optional)</span><input name="area_m2" inputmode="decimal"></label></div>
         <label class="fl wide">Based on a design <span class="small muted">(optional)</span><select name="design"><option value="">None</option>${designs.map((d) => `<option value="${esc(d.slug)}">${esc(d.name)}</option>`).join('')}</select></label>
-        <label class="fl wide">Notes<textarea name="notes" rows="4" placeholder="e.g. One 20 ft container made into 2 offices and a washroom for a client in Nyahururu. Built in 2 weeks. Insulated, tiled floor, AC."></textarea><span class="small muted">Optional. Anything the photos cannot show: who it was for, what they needed, build time, special finishes. Then press "Read the photos again" so the AI uses them.</span></label>
         <div class="wide tools"><button class="btn line" type="button" id="qwph">Read the photos again (AI)</button><button class="btn line" type="button" id="qwai">Write it up from the notes only</button><span class="small muted" id="qwaist"></span></div></section>
       <section class="card wide"><h3 style="margin-top:0">3. Check the words</h3>
         <label class="fl wide">Title<input name="title" required placeholder="e.g. 20 ft Container Office, Nyahururu"></label>
@@ -93,7 +94,9 @@ VIEWS.quickwork = async (m) => {
     if (!uploading) readPhotos(false);
   }
   // the AI reads the photos by itself once they have uploaded; "Read the photos again" runs it on demand
-  let readFor = '', kindTouched = false;
+  // mode: false = automatic after upload, 'notes' = the notes changed, true = "Read the photos again"
+  let readFor = '', readNotes = null, kindTouched = false; const edited = new Set();
+  ['title', 'brief', 'story'].forEach((n) => f[n].addEventListener('input', () => edited.add(n)));
   f.querySelectorAll('[name=kind]').forEach((x) => x.addEventListener('change', () => { kindTouched = true; }));
   async function readPhotos(force) {
     const b = $('#qwph', m), out = $('#qwphout', m);
@@ -101,10 +104,10 @@ VIEWS.quickwork = async (m) => {
     const ok = photos.filter((p) => p.url), key = ok.map((p) => p.url).join('|');
     if (!ok.length) return force ? toast('Add some photos first', true) : null;
     if (!force && key === readFor) return;
-    readFor = key;
+    readFor = key; readNotes = f.notes.value.trim();
     const d = designs.find((x) => x.slug === f.design.value);
-    out.innerHTML = '<p class="small muted" style="margin:8px 0 0">The AI is looking at the photos…</p>';
-    const res = await aipRun(b, out, ok.map((p) => p.url), { for: 'project', concept: f.kind.value === 'concept', type: f.type.value, location: f.location.value.trim(), name: d ? 'based on the design ' + d.name : '', notes: f.notes.value.trim() });
+    out.innerHTML = `<p class="small muted" style="margin:8px 0 0">${force === 'notes' ? 'Rewriting with your notes…' : 'The AI is looking at the photos…'}</p>`;
+    const res = await aipRun(b, out, ok.map((p) => p.url), { for: 'project', concept: f.kind.value === 'concept', type: f.type.value, location: f.location.value.trim(), weeks: f.weeks.value.trim(), area_m2: f.area_m2.value.trim(), name: d ? 'based on the design ' + d.name : '', notes: f.notes.value.trim() });
     if (!res) { out.innerHTML = '<p class="small muted" style="margin:8px 0 0">The AI could not read the photos. You can still fill in the words yourself.</p>'; readFor = ''; return; }
     (res.photos || []).forEach((x) => { if (ok[x.i] && x.caption) ok[x.i].caption = x.caption; });
     // real photos or renders: set "These photos show" unless staff already chose
@@ -112,10 +115,11 @@ VIEWS.quickwork = async (m) => {
     let kindNote = '';
     if (!kindTouched && (fake || real)) { const want = fake > real ? 'concept' : 'built'; if (f.kind.value !== want) { f.querySelector(`[name=kind][value=${want}]`).checked = true; kindNote = want === 'concept' ? ' Most look like renders or illustrations, so it is marked as a concept.' : ' They look like real photos, so it is marked as a finished build.'; } }
     const concept = f.kind.value === 'concept';
-    const fill = (el, v) => { if (v && (force || !el.value.trim())) el.value = v; };
+    if (force === true) edited.clear();
+    const fill = (el, v) => { if (v && (force === true || !el.value.trim() || (force === 'notes' && !edited.has(el.name)))) el.value = v; };
     fill(f.title, res.title); fill(f.brief, res.brief); fill(f.story, res.description);
     out.innerHTML = `<div class="aip"><h4>What the AI sees</h4>${aipPhotosHtml(res, ok.map((p) => p.url), { built: !concept, concept })}
-      <p class="small" style="margin:0">The title and write-up in step 3 have been filled in, and each photo gets the caption shown.${kindNote} Check everything before you save.</p>
+      <p class="small" style="margin:0">${readNotes ? 'Written with your notes. ' : 'No notes yet: add some above for a better write-up. '}The title and write-up in step 3 have been filled in, and each photo gets the caption shown.${kindNote} Check everything before you save.</p>
       ${res.cover > 0 && ok[res.cover] ? `<div class="tools"><button class="btn sm" type="button" data-cv>Make photo ${res.cover + 1} the cover</button></div>` : ''}${aipDone(res)}</div>`;
     const cv = $('[data-cv]', out); if (cv) cv.onclick = () => { const it = ok[res.cover], i = photos.indexOf(it); if (i > 0) { photos.splice(i, 1); photos.unshift(it); readFor = photos.filter((p) => p.url).map((p) => p.url).join('|'); draw(); } cv.remove(); };
   }
@@ -132,6 +136,8 @@ VIEWS.quickwork = async (m) => {
     b.disabled = false;
   };
   $('#qwph', m).onclick = () => readPhotos(true);
+  // new or changed notes after a reading: read again with them (fields typed over by hand are kept)
+  f.notes.addEventListener('change', () => { if (readFor && f.notes.value.trim() !== readNotes && !uploading) readPhotos('notes'); });
   f.onsubmit = async (e) => {
     e.preventDefault(); const pub = e.submitter && e.submitter.dataset.pub === '1', btns = f.querySelectorAll('.qw-acts .btn');
     const ok = photos.filter((p) => p.url);
