@@ -101,6 +101,7 @@ function aiPhotosProductDetails(f, p) {
 }
 // a design's Photos and 3D tab: captions for photos without one, plans marked as drawings, the best cover; one button saves them
 function aiPhotosProductMedia(box, p, media, rerender) {
+  if (typeof productKindsMedia === 'function') productKindsMedia(box, p, media); // website label per picture (admin-productedit.js)
   const ph = media.filter((x) => x.kind !== 'model'); if (!ph.length) return;
   const st = $('#mstatus', box); const b = document.createElement('button'); b.type = 'button'; b.className = 'btn line'; b.textContent = 'Read the photos (AI)'; st.parentNode.insertBefore(b, st);
   const out = document.createElement('div'); st.closest('section').appendChild(out);
