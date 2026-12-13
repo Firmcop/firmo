@@ -104,6 +104,7 @@ SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(
              + '\n' + open(os.path.join(HERE, 'admin-prices.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-quickwork.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-quickdesign.js'), encoding='utf-8').read()
+             + '\n' + open(os.path.join(HERE, 'admin-productedit.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-stock.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-emails.js'), encoding='utf-8').read()
              + '\n' + open(os.path.join(HERE, 'admin-tidy.js'), encoding='utf-8').read()
@@ -115,6 +116,9 @@ SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(
 _ap = os.path.join(OUT, 'admin.html'); _at = open(_ap, encoding='utf-8').read()
 _at2 = re.sub(r'\n// >>> social \(site-sales/admin-social\.js\)\n.*?\n// <<< social', '', _at, flags=re.S)  # an older copy is replaced, not doubled
 if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
+_at3 = open(_ap, encoding='utf-8').read()  # designs: the old approve-only bar became productBar (admin-productedit.js)
+_old_bar = re.compile(r"    if \(!isNew && !p\.published && \['building', 'design'\]\.includes\(p\.kind\)\) \{ // designs saved from New design from photos wait for approval\n.*?\n    \}\n", re.S)
+if _old_bar.search(_at3): open(_ap, 'w', encoding='utf-8').write(_old_bar.sub('', _at3))
 patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', 'leads_new'], ['social', 'Social'], "),
                      ("['collection', 'Collection'], ", "['collection', 'Collection'], ['prices', 'Starting prices'], "),
                      ("['prices', 'Starting prices'], ", "['prices', 'Starting prices'], ['stock', 'Container stock'], "),
@@ -127,7 +131,15 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ('<button class="btn" type="button" id="newb">Add a building</button>', '<a class="btn line" href="#quickdesign">New design from photos (AI)</a><button class="btn" type="button" id="newb">Add a building</button>'),
                      ("<td>${[!p.published ? pill('hidden') : '',", "<td>${[!p.published ? '<span class=\"pill due\">waiting for approval</span>' : '',"),
                      ("    d.el.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => render(b.dataset.pt));\n    const box = $('#pb', d.el);\n",
-                      "    d.el.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => render(b.dataset.pt));\n    const box = $('#pb', d.el);\n    if (!isNew && !p.published && ['building', 'design'].includes(p.kind)) { // designs saved from New design from photos wait for approval\n      d.el.insertAdjacentHTML('afterbegin', '<div class=\"tools\" style=\"margin:10px 0 0;align-items:center\"><span class=\"pill due\">Waiting for approval: hidden from the website</span><button type=\"button\" class=\"btn sm\" data-approve>Approve and publish</button></div>');\n      $('[data-approve]', d.el).onclick = async (e) => { e.target.disabled = true; await guard(api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body: { published: true } }), 'Approved: it is now on the website'); p.published = true; reload(); render(tab); };\n    }\n"),
+                      "    d.el.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => render(b.dataset.pt));\n    const box = $('#pb', d.el);\n    if (!isNew) productBar(d, p, reload, () => render(tab)); // on the website or hidden, hide / approve, delete\n"),
+                     # edit, hide and delete designs; category and status filters on Designs (admin-productedit.js)
+                     ('<select class="f" id="cd" aria-label="Design">', '<select class="f" id="cc" aria-label="Category"><option value="">All categories</option>${pdCatOptions()}</select><select class="f" id="cs" aria-label="Status"><option value="">Any status</option><option value="live">On the website</option><option value="hidden">Hidden or waiting</option></select><select class="f" id="cd" aria-label="Design">'),
+                     ("const tb = $('tbody', m), st = { q: '', d: '' };", "const tb = $('tbody', m), st = { q: '', d: '', c: '', s: '' };"),
+                     ("    if (st.d === 'none') q.push('design_slug=is.null');", "    if (st.c) q.push('category_id=in.(' + pdCatIds(st.c).join(',') + ')'); if (st.s) q.push('published=is.' + (st.s === 'live'));\n    if (st.d === 'none') q.push('design_slug=is.null');"),
+                     ("const o = () => editProduct(rows[+tr.dataset.i], load, 'design');", "const o = () => editProduct(rows[+tr.dataset.i], load, 'details');"),
+                     ("  $('#cd', m).onchange = (e) => { st.d = e.target.value; load(); };", "  $('#cd', m).onchange = (e) => { st.d = e.target.value; load(); };\n  $('#cc', m).onchange = (e) => { st.c = e.target.value; load(); }; $('#cs', m).onchange = (e) => { st.s = e.target.value; load(); };"),
+                     ("p.is_placeholder ? '<span class=\"pill\">placeholder</span>' : ''].join(' ')}</td></tr>`;", "p.is_placeholder ? '<span class=\"pill\">placeholder</span>' : ''].join(' ')} <span class=\"btn sm line\" aria-hidden=\"true\">Edit</span></td></tr>`;"),
+                     ("Open one to edit its details, price, photos and options, and to upload or develop its 3D design.", "Click a design to edit its name, category, words, photos and their labels, price and options, or its 3D design. You can hide it or delete it from there too."),
                      ('<nav class="side" aria-label="Admin sections">${NAV.map(([k, l, c]) => `<button type="button" data-v="${k}"><span>${l}</span>${c ? `<span class="badge" data-c="${c}" hidden></span>` : \'\'}</button>`).join(\'\')}</nav>',
                       '<nav class="side" aria-label="Admin sections">${navHtml()}</nav>'),  # grouped menu, see admin-tidy.js
                      ("['works', 'Works'], ", "['quickwork', 'New project'], ['works', 'Works'], "),

@@ -200,7 +200,7 @@ where email = '${esc(ME.email)}';</pre>
 // ---------- shell ----------
 const NAV = [
   ['dashboard', 'Dashboard'], ['leads', 'Leads', 'leads_new'], ['social', 'Social'], ['emails', 'Emails'], ['careers', 'Careers'], ['catalogues', 'Catalogues'], ['clients', 'Clients'], ['quotes', 'Quotes', 'quotes_review'], ['orders', 'Atelier orders', 'orders_pending'],
-  ['builds', 'Client builds', 'variations_pending'], ['collection', 'Collection'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['stock', 'Container stock'], ['catalogue', 'Catalogue', 'low_stock'], ['quickwork', 'New project'], ['works', 'Works'], ['opps', 'Invest'],
+  ['builds', 'Client builds', 'variations_pending'], ['collection', 'Collection'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['quickdesign', 'New design'], ['prices', 'Starting prices'], ['stock', 'Container stock'], ['catalogue', 'Catalogue', 'low_stock'], ['quickwork', 'New project'], ['works', 'Works'], ['opps', 'Invest'],
   ['designs', 'Designs', 'designs_review'], ['projects', 'Studio projects'], ['aframe', 'A-frame engineering'], ['blog', 'Blog'], ['seo', 'SEO'], ['subscribers', 'Subscribers'], ['library', 'Image library'], ['media', 'Photo optimiser'], ['ai', 'AI helper'], ['settings', 'Site settings'], ['team', 'Team']
 ];
 function shell() {
@@ -1714,13 +1714,14 @@ VIEWS.collection = async (m) => {
   await loadCats();
   const colCats = CATS.filter((c) => (c.scopes || []).includes('collection')).map((c) => c.id);
   m.innerHTML = `<div class="top"><div><p class="eb">Website</p><h1>Collection</h1></div><div class="tools"><input class="q" type="search" placeholder="Search buildings" aria-label="Search buildings">
-    <select class="f" id="cd" aria-label="Design"><option value="">All</option><option value="none">No 3D design yet</option><option value="has">Has a 3D design</option></select><a class="btn line" href="#quickdesign">New design from photos (AI)</a><button class="btn" type="button" id="newb">Add a building</button></div></div>
-    <p class="muted" style="margin-top:0">Every building on the Collection pages. Open one to edit its details, price, photos and options, and to upload or develop its 3D design.</p>
+    <select class="f" id="cc" aria-label="Category"><option value="">All categories</option>${pdCatOptions()}</select><select class="f" id="cs" aria-label="Status"><option value="">Any status</option><option value="live">On the website</option><option value="hidden">Hidden or waiting</option></select><select class="f" id="cd" aria-label="Design"><option value="">All</option><option value="none">No 3D design yet</option><option value="has">Has a 3D design</option></select><a class="btn line" href="#quickdesign">New design from photos (AI)</a><button class="btn" type="button" id="newb">Add a building</button></div></div>
+    <p class="muted" style="margin-top:0">Every building on the Collection pages. Click a design to edit its name, category, words, photos and their labels, price and options, or its 3D design. You can hide it or delete it from there too.</p>
     <div class="tablewrap"><table><thead><tr><th></th><th>Building</th><th>Category</th><th class="n">Price from</th><th>3D design</th><th>Status</th></tr></thead><tbody><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div><p class="small muted" id="bcount"></p>`;
-  const tb = $('tbody', m), st = { q: '', d: '' }; let rows = [], designs = [];
+  const tb = $('tbody', m), st = { q: '', d: '', c: '', s: '' }; let rows = [], designs = [];
   async function load() {
     const q = ['select=id,slug,name,kind,category_id,base_price,price_mode,cover_url,shape,design_slug,published,needs_review,is_placeholder', 'category_id=in.(' + colCats.join(',') + ')', 'order=sort.asc,name.asc', 'limit=1000'];
     if (st.q) q.push('name=ilike.*' + encodeURIComponent(st.q.replace(/[(),*]/g, ' ')) + '*');
+    if (st.c) q.push('category_id=in.(' + pdCatIds(st.c).join(',') + ')'); if (st.s) q.push('published=is.' + (st.s === 'live'));
     if (st.d === 'none') q.push('design_slug=is.null'); if (st.d === 'has') q.push('design_slug=not.is.null');
     [rows, designs] = await Promise.all([colCats.length ? api('catalog_products?' + q.join('&')) : [], api('ds_designs?select=slug,name,status').catch(() => [])]);
     $('#bcount', m).textContent = rows.length + ' building' + (rows.length === 1 ? '' : 's') + ' · ' + rows.filter((r) => !r.design_slug).length + ' without a 3D design';
@@ -1728,11 +1729,12 @@ VIEWS.collection = async (m) => {
       const sw = p.cover_url ? `<img src="${esc(p.cover_url)}" alt="" width="48" height="36" style="object-fit:cover;border-radius:3px;display:block">` : '<span aria-hidden="true" style="display:block;width:48px;height:36px;border-radius:3px;background:#D9D4CA"></span>';
       return `<tr class="row" tabindex="0" data-i="${i}"><td>${sw}</td><td><b style="font-weight:600">${esc(p.name)}</b><br><span class="small muted mono">${esc(p.slug)}</span></td><td class="small">${esc(catPath(p.category_id))}</td><td class="n">${p.price_mode === 'quote' ? 'On request' : kes(p.base_price)}</td>
         <td>${p.design_slug ? `<span class="pill ${dz && dz.status === 'published' ? 'yes' : 'due'}">${esc(dz ? DSTATUS[dz.status] || dz.status : 'linked')}</span> <span class="small muted mono">${esc(p.design_slug)}</span>` : '<span class="small muted">None yet</span>'}</td>
-        <td>${[!p.published ? '<span class="pill due">waiting for approval</span>' : '', p.needs_review ? '<span class="pill due">check price</span>' : '', p.is_placeholder ? '<span class="pill">placeholder</span>' : ''].join(' ')}</td></tr>`; }).join('') : '<tr><td colspan="6" class="empty">Nothing matches.</td></tr>';
-    tb.querySelectorAll('tr.row').forEach((tr) => { const o = () => editProduct(rows[+tr.dataset.i], load, 'design'); tr.onclick = o; tr.onkeydown = (e) => { if (e.key === 'Enter') o(); }; });
+        <td>${[!p.published ? '<span class="pill due">waiting for approval</span>' : '', p.needs_review ? '<span class="pill due">check price</span>' : '', p.is_placeholder ? '<span class="pill">placeholder</span>' : ''].join(' ')} <span class="btn sm line" aria-hidden="true">Edit</span></td></tr>`; }).join('') : '<tr><td colspan="6" class="empty">Nothing matches.</td></tr>';
+    tb.querySelectorAll('tr.row').forEach((tr) => { const o = () => editProduct(rows[+tr.dataset.i], load, 'details'); tr.onclick = o; tr.onkeydown = (e) => { if (e.key === 'Enter') o(); }; });
   }
   let t; $('.q', m).oninput = (e) => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value.trim(); load(); }, 250); };
   $('#cd', m).onchange = (e) => { st.d = e.target.value; load(); };
+  $('#cc', m).onchange = (e) => { st.c = e.target.value; load(); }; $('#cs', m).onchange = (e) => { st.s = e.target.value; load(); };
   $('#newb', m).onclick = () => editProduct(null, load, null, { kind: 'building', category_id: colCats[0] });
   await load();
 };
@@ -1786,10 +1788,7 @@ async function editProduct(p, reload, tab, defaults) {
     d.el.innerHTML = (isNew ? '' : `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" data-pt="${k}">${l}</button>`).join('')}</div>`) + '<div id="pb"></div>';
     d.el.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => render(b.dataset.pt));
     const box = $('#pb', d.el);
-    if (!isNew && !p.published && ['building', 'design'].includes(p.kind)) { // designs saved from New design from photos wait for approval
-      d.el.insertAdjacentHTML('afterbegin', '<div class="tools" style="margin:10px 0 0;align-items:center"><span class="pill due">Waiting for approval: hidden from the website</span><button type="button" class="btn sm" data-approve>Approve and publish</button></div>');
-      $('[data-approve]', d.el).onclick = async (e) => { e.target.disabled = true; await guard(api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body: { published: true } }), 'Approved: it is now on the website'); p.published = true; reload(); render(tab); };
-    }
+    if (!isNew) productBar(d, p, reload, () => render(tab)); // on the website or hidden, hide / approve, delete
     if (tab === 'details') {
       const F = PRODUCT_FIELDS();
       box.innerHTML = `<form class="f" style="margin-top:12px">${formHtml(F, p)}<div class="wide tools"><button class="btn" type="submit">${isNew ? 'Create' : 'Save'}</button>${p.slug ? `<a class="btn line" href="atelier.html" target="_blank" rel="noopener">See it on the website</a>` : ''}</div></form>`;
@@ -2397,6 +2396,77 @@ VIEWS.quickdesign = async (m) => {
   };
   draw();
 };
+
+// ---------- Edit, hide and delete designs and products (added by site-sales/overlay.py) ----------
+// A bar at the top of every product drawer: whether it is on the website, Hide / Show (Approve for new designs), and Delete.
+// Delete first shows what links to the product (projects, blog posts, investment listings), removes those links, and for a
+// design that was on the website adds a redirect from its old page to /designs so visitors and Google do not hit a dead page.
+// Also: category and status filters on Designs, and the website label (Photo, 3D render...) of each picture in the Photos tab.
+const PD_KINDS = [['', 'Label: automatic'], ['Photo|exterior', 'Photo, outside'], ['Photo|interior', 'Photo, inside'], ['3D render|exterior', '3D render, outside'],
+  ['3D render|interior', '3D render, inside'], ['Floor plan|plan', 'Floor plan or drawing'], ['AI illustration|exterior', 'AI illustration']];
+const pdIsDesign = (p) => ['building', 'design'].includes(p.kind);
+// a category and everything under it
+function pdCatIds(id) { const out = [id]; for (let i = 0; i < out.length; i++) CATS.filter((c) => c.parent_id === out[i]).forEach((c) => out.push(c.id)); return out; }
+function pdCatOptions() { return CATS.filter((c) => (c.scopes || []).includes('collection')).map((c) => [c.id, catPath(c.id)]).sort((a, b) => a[1].localeCompare(b[1])).map(([id, l]) => `<option value="${esc(id)}">${esc(l)}</option>`).join(''); }
+
+function productBar(d, p, reload, rerender) {
+  const des = pdIsDesign(p), bar = document.createElement('div');
+  bar.className = 'tools pbar'; bar.style.cssText = 'margin:10px 0 0;align-items:center;flex-wrap:wrap';
+  bar.innerHTML = (p.published ? '<span class="pill yes">On the website</span><button type="button" class="btn sm line" data-hide>Hide from the website</button>'
+    : des ? '<span class="pill due">Waiting for approval: hidden from the website</span><button type="button" class="btn sm" data-approve>Approve and publish</button>'
+      : '<span class="pill">Hidden from the website</span><button type="button" class="btn sm" data-approve>Show on the website</button>')
+    + '<span style="flex:1"></span><button type="button" class="btn sm line danger" data-pdel>Delete…</button><div class="pdel wide" hidden style="flex-basis:100%"></div>';
+  d.el.prepend(bar);
+  const setPub = async (b, v, msg) => { b.disabled = true; const r = await guard(api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body: { published: v }, headers: { Prefer: 'return=representation' } }), msg); if (r) Object.assign(p, r[0]); reload(); rerender(); };
+  const ap = $('[data-approve]', bar); if (ap) ap.onclick = () => setPub(ap, true, des ? 'Approved: it is now on the website' : 'It is on the website now');
+  const hd = $('[data-hide]', bar); if (hd) hd.onclick = () => setPub(hd, false, 'Hidden: it is off the website and kept here');
+  $('[data-pdel]', bar).onclick = async (e) => {
+    const box = $('.pdel', bar); if (!box.hidden) { box.hidden = true; return; }
+    e.target.disabled = true; const s = encodeURIComponent(p.slug);
+    const [works, posts, inv] = await Promise.all([api('works?select=id,title,product_slugs&product_slugs=cs.{' + s + '}').catch(() => []),
+      api('blog_posts?select=id,title,related_products&related_products=cs.{' + s + '}').catch(() => []), api('investment_opportunities?select=id,name&product_slug=eq.' + s).catch(() => [])]);
+    e.target.disabled = false;
+    const links = [].concat(works.map((x) => 'project “' + x.title + '”'), posts.map((x) => 'blog post “' + x.title + '”'), inv.map((x) => 'investment listing “' + x.name + '”'));
+    box.hidden = false;
+    box.innerHTML = `<div class="card" style="margin:8px 0 0;border-color:#C0392B"><p style="margin:0 0 6px"><b>Delete “${esc(p.name)}” for good?</b> This cannot be undone.</p>
+      <p class="small" style="margin:0 0 6px">Its photo list, captions, options and price rules are deleted with it. The picture files stay in the Media library.${p.published && des ? ' Its page on the website will send visitors to the Designs list.' : ''}</p>
+      ${links.length ? `<p class="small" style="margin:0 0 6px">It is linked from ${links.map(esc).join(', ')}. Those links will be removed.</p>` : ''}
+      <p class="small muted" style="margin:0 0 8px">${p.published ? 'To take it off the website but keep it, use "Hide from the website" instead.' : 'It is already hidden from the website; keeping it costs nothing.'}</p>
+      <div class="tools"><button type="button" class="btn sm danger" data-yes>Delete for good</button>${p.published ? '<button type="button" class="btn sm line" data-hide2>Hide instead</button>' : ''}<button type="button" class="btn sm line" data-no>Cancel</button></div></div>`;
+    $('[data-no]', box).onclick = () => { box.hidden = true; };
+    const h2 = $('[data-hide2]', box); if (h2) h2.onclick = () => setPub(h2, false, 'Hidden: it is off the website and kept here');
+    $('[data-yes]', box).onclick = async (ev) => {
+      ev.target.disabled = true;
+      try {
+        await Promise.all([].concat(
+          works.map((x) => api('works?id=eq.' + x.id, { method: 'PATCH', body: { product_slugs: (x.product_slugs || []).filter((y) => y !== p.slug) } })),
+          posts.map((x) => api('blog_posts?id=eq.' + x.id, { method: 'PATCH', body: { related_products: (x.related_products || []).filter((y) => y !== p.slug) } })),
+          inv.map((x) => api('investment_opportunities?id=eq.' + x.id, { method: 'PATCH', body: { product_slug: null } }))));
+        await api('catalog_products?id=eq.' + p.id, { method: 'DELETE' });
+        if (p.published && des) await api('seo_redirects', { method: 'POST', body: { source_path: '/designs/' + p.slug, destination_path: '/designs', status_code: 301, active: true, notes: 'Design “' + p.name + '” deleted ' + new Date().toISOString().slice(0, 10) } }).catch(() => {});
+        toast('Deleted “' + p.name + '”'); d.close(); reload(); if (typeof refreshCounts === 'function') refreshCounts();
+      } catch (ex) { toast(ex.message, true); ev.target.disabled = false; }
+    };
+  };
+}
+
+// Photos tab: what each picture is, which sets its label on the website (saved in catalog_products.image_kinds)
+function productKindsMedia(box, p, media) {
+  if (!pdIsDesign(p)) return;
+  const kinds = p.image_kinds || {};
+  box.querySelectorAll('tr[data-id]').forEach((tr) => {
+    const x = media.find((mm) => mm.id === tr.dataset.id); if (!x || x.kind === 'model') return;
+    const cap = tr.querySelector('[data-k=caption]'); if (!cap) return;
+    const k = kinds[x.url], cur = k ? k.label + '|' + k.view : '';
+    cap.insertAdjacentHTML('afterend', `<select data-ik aria-label="Website label for this picture" style="display:block;margin-top:4px;width:100%;min-height:32px;font-size:12.5px">${PD_KINDS.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`);
+    tr.querySelector('[data-ik]').onchange = async (e) => {
+      const next = Object.assign({}, p.image_kinds || {});
+      if (e.target.value) { const [label, view] = e.target.value.split('|'); next[x.url] = { label, view }; } else delete next[x.url];
+      const r = await guard(api('catalog_products?id=eq.' + p.id, { method: 'PATCH', body: { image_kinds: next }, headers: { Prefer: 'return=representation' } }), 'Label saved');
+      if (r) Object.assign(p, r[0]);
+    };
+  });
+}
 
 // ---------- Stock for sale: containers as they are and ready-made units, a photo folder per unit, reservations and invoices (added by site-sales/overlay.py) ----------
 // Buyers on /containers reserve (deposit holds the unit 24 h once confirmed here) or buy; each gets a proforma invoice.
@@ -3011,6 +3081,7 @@ function aiPhotosProductDetails(f, p) {
 }
 // a design's Photos and 3D tab: captions for photos without one, plans marked as drawings, the best cover; one button saves them
 function aiPhotosProductMedia(box, p, media, rerender) {
+  if (typeof productKindsMedia === 'function') productKindsMedia(box, p, media); // website label per picture (admin-productedit.js)
   const ph = media.filter((x) => x.kind !== 'model'); if (!ph.length) return;
   const st = $('#mstatus', box); const b = document.createElement('button'); b.type = 'button'; b.className = 'btn line'; b.textContent = 'Read the photos (AI)'; st.parentNode.insertBefore(b, st);
   const out = document.createElement('div'); st.closest('section').appendChild(out);
