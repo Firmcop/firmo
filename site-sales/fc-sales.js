@@ -40,7 +40,9 @@
   FC.link = Object.assign(FC.link || {}, { product: (p) => (p.kind === 'building' || p.kind === 'design') ? S.designUrl(p.slug) : '/atelier/' + encodeURIComponent(p.slug), work: (slug) => S.projectUrl(slug) });
 
   // ---------- images: say what they are ----------
-  S.imgKind = (u) => /-plan\.(jpe?g|png|webp)/i.test(u) ? 'plan' : /-inside\.(jpe?g|png|webp)/i.test(u) ? 'interior' : 'exterior';
+  // what each design picture is, when staff set it (catalog_products.image_kinds, from New design from photos); else worked out from the address
+  S.KINDS = {};
+  S.imgKind = (u) => (S.KINDS[u] && S.KINDS[u].view) || (/-plan\.(jpe?g|png|webp)/i.test(u) ? 'plan' : /-inside\.(jpe?g|png|webp)/i.test(u) ? 'interior' : 'exterior');
   S.isAI = (u) => /\/library\/ai-photos\//.test(u || '');
   // full-screen photo viewer: items [{ u, alt, label }], opens at start; arrows, swipe, Esc, thumbnails
   S.lightbox = (items, start) => {
@@ -92,7 +94,7 @@
     }));
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => S.clientsFill()); else S.clientsFill();
-  S.imgLabel = (u, realPhotos) => realPhotos ? 'Photo' : /unsplash\.com/.test(u) ? 'Stock photo' : S.isAI(u) ? 'AI illustration' : S.imgKind(u) === 'plan' ? 'Floor plan' : '3D render';
+  S.imgLabel = (u, realPhotos) => realPhotos ? 'Photo' : S.KINDS[u] && S.KINDS[u].label ? S.KINDS[u].label : /unsplash\.com/.test(u) ? 'Stock photo' : S.isAI(u) ? 'AI illustration' : S.imgKind(u) === 'plan' ? 'Floor plan' : '3D render';
   S.pic = (u, w, alt, opts) => {
     opts = opts || {};
     if (!u) return '<span class="noimg" aria-hidden="true"></span>';
@@ -129,7 +131,7 @@
     if (f.baths) out.push(f.baths + (f.baths === 1 ? ' bathroom' : ' bathrooms'));
     return out;
   };
-  const PROD_COLS = 'id,slug,name,kind,category_id,summary,description,features,cover_url,images,design_slug,featured,sort,lead_time_weeks,unit,price_from_kes,price_scope,price_approved_at';
+  const PROD_COLS = 'id,slug,name,kind,category_id,summary,description,features,cover_url,images,image_kinds,design_slug,featured,sort,lead_time_weeks,unit,price_from_kes,price_scope,price_approved_at';
   let designsPromise = null;
   S.designs = function () {
     if (designsPromise) return designsPromise;
@@ -141,6 +143,7 @@
   S.shapeDesign = function (p, cats, pkg) {
     const cat = cats.find((c) => c.id === p.category_id) || null; let root = cat, n = 0;
     while (root && root.parent_id && n++ < 6) root = cats.find((c) => c.id === root.parent_id);
+    Object.assign(S.KINDS, p.image_kinds || {});
     const imgs = [p.cover_url].concat(p.images || []).filter((u, i, a) => u && a.indexOf(u) === i);
     const rankImg = (u) => (S.isAI(u) ? 1 : 0) + (/unsplash\.com/.test(u) ? 2 : 0);
     const ext = imgs.filter((u) => S.imgKind(u) === 'exterior').sort((a, b) => rankImg(a) - rankImg(b)), int = imgs.filter((u) => S.imgKind(u) === 'interior'), plan = imgs.filter((u) => S.imgKind(u) === 'plan');
