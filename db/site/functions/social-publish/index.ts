@@ -233,8 +233,16 @@ async function longLived(userToken: string) {
   const j = await metaGet(`oauth/access_token?grant_type=fb_exchange_token&client_id=${encodeURIComponent(id)}&client_secret=${encodeURIComponent(secret)}&fb_exchange_token=${encodeURIComponent(userToken)}`, userToken).catch((e) => { throw new Error(String(e.message) + " (check the App ID and App Secret)"); });
   return { token: j.access_token as string, long: true };
 }
+// what posting needs; a token without these can list pages but cannot read or post to them
+const META_NEED = ["pages_show_list", "pages_read_engagement", "pages_manage_posts"], META_IG_NEED = ["instagram_basic", "instagram_content_publish"];
 async function metaPages(userToken: string) {
   if (!userToken || userToken.length < 20) throw new Error("Paste the access token from Meta's Graph API Explorer.");
+  const perms = await metaGet("me/permissions", userToken.trim()).catch(() => null);
+  if (perms && Array.isArray(perms.data)) {
+    const granted = perms.data.filter((x: { status: string }) => x.status === "granted").map((x: { permission: string }) => x.permission);
+    const missing = META_NEED.filter((x) => !granted.includes(x));
+    if (missing.length) throw new Error("This token is missing the permission" + (missing.length > 1 ? "s " : " ") + missing.join(", ") + ". In the Graph API Explorer, add " + (missing.length > 1 ? "them" : "it") + " under Permissions, click Generate Access Token again, allow the Page, then paste the new token.");
+  }
   const u = await longLived(userToken.trim());
   const j = await metaGet("me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50", u.token);
   return { long: u.long, pages: (j.data || []) as { id: string; name: string; access_token: string; instagram_business_account?: { id: string; username?: string } }[] };
@@ -249,7 +257,8 @@ async function status() {
   const cfg = await settings();
   const out: Record<string, unknown> = { base: cfg.base, pinterest_board: !!cfg.board };
   if (META.page && META.token) {
-    try { const pg = await graph(META.page, { fields: "name,link" }, "GET"); out.facebook = { ok: true, name: pg.name, link: pg.link }; } catch (e) { out.facebook = { ok: false, error: String((e as Error).message) }; }
+    try { const pg = await graph(META.page, { fields: "name,link" }, "GET"); out.facebook = { ok: true, name: pg.name, link: pg.link }; }
+    catch (e) { const m = String((e as Error).message); out.facebook = { ok: false, error: /pages_read_engagement|code 10\)|code 200\)/.test(m) ? "The saved Facebook connection does not have permission to read and post on the Page. Reconnect it in Set up connections: in the Graph API Explorer tick pages_read_engagement and pages_manage_posts (and instagram_basic, instagram_content_publish for Instagram)." : /code 190\)|expired|Session has expired/i.test(m) ? "The Facebook connection has expired. Reconnect it in Set up connections (save the Meta app ID and secret first so it lasts)." : m }; }
   } else out.facebook = { ok: false, missing: ["META_PAGE_ID", "META_PAGE_TOKEN"].filter((n) => !E(n)) };
   if (META.ig && META.token) {
     try { const ig = await graph(META.ig, { fields: "username" }, "GET"); out.instagram = { ok: true, name: "@" + ig.username }; } catch (e) { out.instagram = { ok: false, error: String((e as Error).message) }; }
