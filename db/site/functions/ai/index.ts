@@ -162,7 +162,7 @@ ${VOICE}
 - Answer the search phrase fully and early: the first paragraph says what the reader will learn and gives the short answer.
 - 1,200 to 1,800 words under 4 to 7 <h2> headings (<h3> sparingly). Use a <table> when comparing options or prices. Include a short FAQ with 3 to 5 questions as <h3> items.
 - Prices: only Firmcop prices from the product list below, written as "from KES …".
-- Link 2 to 5 relevant products in the text: <a href="/collection/SLUG"> for buildings and designs, <a href="/atelier/SLUG"> for other items, only slugs from the list. You may link /3d-studio and /works/SLUG.
+- Link 2 to 5 relevant products in the text: <a href="/designs/SLUG"> for buildings and designs, <a href="/atelier/SLUG"> for other items, only slugs from the list. You may link /3d-studio and /projects/SLUG.
 - End with a short section inviting the reader to design it in the 3D Studio or ask Firmcop for a quote.
 - HTML only with p, h2, h3, ul, ol, li, strong, em, a, blockquote, table, thead, tbody, tr, th, td. No h1, images, styles or classes.
 

@@ -23,10 +23,11 @@ module.exports = async (req, res) => {
       const p = (await L.rest('catalog_products?select=slug,name,kind,summary,description,seo_title,seo_description,cover_url,images,price_mode,base_price,unit,lead_time_weeks,updated_at,category:catalog_categories(name,slug)&published=eq.true&slug=eq.' + enc(slug)))[0];
       if (!p) return L.notFound(res, s);
       const scope = BUILDING[p.kind] ? 'collection' : 'atelier';
-      if (q.get('scope') && q.get('scope') !== scope) { res.statusCode = 301; res.setHeader('Location', '/' + scope + '/' + enc(slug)); return res.end(); }
+      if (q.get('scope') && q.get('scope') !== scope) { res.statusCode = 301; res.setHeader('Location', '/' + (scope === 'collection' ? 'designs' : scope) + '/' + enc(slug)); return res.end(); }
       const desc = p.seo_description || L.clip(p.summary || L.text(p.description) || `${p.name} from Firmcop, Nairobi.`, 158);
       const image = L.img(p.cover_url || (p.images || [])[0], 1200), listName = scope === 'collection' ? 'Designs' : 'Materials';
       const offer = p.price_mode !== 'quote' && Number(p.base_price) > 0 ? { '@type': 'Offer', priceCurrency: 'KES', price: Math.round(Number(p.base_price)), availability: 'https://schema.org/InStock', url: base.canonical, seller: { '@type': 'Organization', name: 'Firmcop' } } : undefined;
+      if (scope === 'atelier' && !image) base.noindex = true; // a Materials item without a picture stays out of Google until it has one
       return done('product.html', {
         title: p.seo_title || `${p.name} · ${p.category ? p.category.name + ' · ' : ''}Firmcop`, ogTitle: p.seo_title || p.name, description: desc, image, type: 'product',
         route: { kind: 'product', slug: p.slug, scope },
