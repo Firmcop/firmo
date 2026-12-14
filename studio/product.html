@@ -56,14 +56,14 @@ ul.feat{margin:10px 0 0;padding-left:20px}
   let FALLBACK = '', drawMode = false;
   const isBuildingKind = (k) => k === 'building' || k === 'design';
   const scopeFor = (k) => (k === 'building' || k === 'design') ? 'collection' : 'atelier';
-  const listPage = (k) => (k === 'building' || k === 'design') ? 'collection.html' : 'atelier.html';
+  const listPage = (k) => (k === 'building' || k === 'design') ? '/designs' : '/atelier';
   // a to-scale drawing from the item's own sizes, until a photo or 3D model is uploaded
   const geo = (k) => { const x = (P.params || []).find((y) => y.geometry === k); if (x) return Number(choice[x.key]); const v = (P.specs || {})[k]; return v ? v * 1000 : null; };
   const colourNow = () => { const x = (P.params || []).find((y) => y.kind === 'color'); const o = x && (x.options || []).find((z) => z.value === choice[x.key]); return (o && o.swatch) || (P.specs || {}).swatch || (P.shape || {}).color || '#87898C'; };
   const drawing = () => (P.shape && P.shape.kind) ? FC.shape({ kind: P.shape.kind, w: geo('w'), h: geo('h'), d: geo('d'), color: colourNow(), glass: !!((P.specs || {}).glass || /glass|glaz/i.test(JSON.stringify(choice))) }) : '';
 
   function fail(msg) {
-    $('#pd').innerHTML = `<div class="empty" style="grid-column:1/-1">${msg} <a href="collection.html">Browse the collection</a>.</div>`;
+    $('#pd').innerHTML = `<div class="empty" style="grid-column:1/-1">${msg} <a href="/designs">Browse the designs</a>.</div>`;
   }
 
   function render() {
@@ -73,7 +73,7 @@ ul.feat{margin:10px 0 0;padding-left:20px}
     const fallback = (fam && (fam.image_url || FC.FAMILY_IMG[fam.slug])) || ''; FALLBACK = fallback;
     document.title = p.name + ' · Firmcop';
     const md = document.querySelector('meta[name=description]'); if (md) md.content = (p.summary || p.name).slice(0, 160);
-    const studio = p.design_slug ? '3d-studio.html?design=' + encodeURIComponent(p.design_slug) : '3d-studio.html';
+    const studio = p.design_slug ? '/3d-studio?design=' + encodeURIComponent(p.design_slug) : '/3d-studio';
     const isBuilding = p.kind === 'building' || p.kind === 'design';
     const params = (p.params || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
     params.forEach((x) => { if (choice[x.key] == null) choice[x.key] = x.kind === 'number' ? Number(x.default_value || x.min || 0) : (x.default_value || ((x.options || [])[0] || {}).value); });

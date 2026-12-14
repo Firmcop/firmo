@@ -14,7 +14,7 @@
 <body>
 <header id="fc-head" class="fc-head"></header>
 <section class="hero"><div class="wrap">
-  <nav class="crumbs" aria-label="Breadcrumb" id="crumbs"><a href="Main.dc.html">Home</a><span aria-hidden="true">›</span><span>Collection</span></nav>
+  <nav class="crumbs" aria-label="Breadcrumb" id="crumbs"><a href="/">Home</a><span aria-hidden="true">›</span><span>Collection</span></nav>
   <p class="eyebrow" id="eyebrow">The Firmcop collection</p>
   <h1 id="title">Built in our yard, <em style="color:#F26419;font-style:normal">delivered to your plot.</em></h1>
   <p class="lead" id="lead">Container products, A-frames, cabins and steel structures. Every price is in KES and every design can be changed in the 3D Studio.</p>
@@ -41,7 +41,7 @@
       bands: [['', 'Any price'], ['0-1000000', 'Under KES 1M'], ['1000000-3000000', 'KES 1M to 3M'], ['3000000-6000000', 'KES 3M to 6M'], ['6000000-', 'Over KES 6M']],
       bannerEye: 'Not quite right?', bannerTitle: 'Design your own in the 3D Studio', bannerBtn: 'Open the 3D Studio' };
   FC.header($('#fc-head'), M.page);
-  if (ATL) { if (!window.FC_ROUTE || window.FC_ROUTE.kind !== 'atelier') document.title = 'Materials, fittings and furniture · Firmcop Kenya'; $('#eyebrow').textContent = M.eyebrow; $('#title').innerHTML = M.title; $('#lead').textContent = M.lead; $('#crumbs').innerHTML = '<a href="Main.dc.html">Home</a><span aria-hidden="true">›</span><span>Materials</span>'; }
+  if (ATL) { if (!window.FC_ROUTE || window.FC_ROUTE.kind !== 'atelier') document.title = 'Materials, fittings and furniture · Firmcop Kenya'; $('#eyebrow').textContent = M.eyebrow; $('#title').innerHTML = M.title; $('#lead').textContent = M.lead; $('#crumbs').innerHTML = '<a href="/">Home</a><span aria-hidden="true">›</span><span>Materials</span>'; }
   const q = new URLSearchParams(location.search);
   const want = q.get('c') || '';
   const st = { q: q.get('q') || '', sort: q.get('sort') || 'featured', band: q.get('band') || '' };
@@ -100,7 +100,7 @@
   function renderCat(c) {
     const fam = famOf(c), isFam = fam === c, ids = FC.subtree(CATS, c.id);
     document.title = c.name + (ATL ? ' · Materials' : '') + ' · Firmcop';
-    $('#crumbs').innerHTML = `<a href="Main.dc.html">Home</a><span aria-hidden="true">›</span><a href="${M.page}">${M.home}</a>${isFam ? '' : `<span aria-hidden="true">›</span><a href="${M.page}?c=${encodeURIComponent(fam.slug)}">${esc(fam.name)}</a>`}<span aria-hidden="true">›</span><span aria-current="page">${esc(c.name)}</span>`;
+    $('#crumbs').innerHTML = `<a href="/">Home</a><span aria-hidden="true">›</span><a href="${M.page}">${M.home}</a>${isFam ? '' : `<span aria-hidden="true">›</span><a href="${M.page}?c=${encodeURIComponent(fam.slug)}">${esc(fam.name)}</a>`}<span aria-hidden="true">›</span><span aria-current="page">${esc(c.name)}</span>`;
     $('#eyebrow').textContent = isFam ? M.home : fam.name;
     $('#title').textContent = c.name;
     $('#lead').textContent = c.description || (isFam ? 'Choose a category, or browse everything below.' : 'Prices in KES. Each one can be changed to suit your plot and budget.');
@@ -110,7 +110,7 @@
       ${toolbar()}<div class="grid" id="list"></div>
       <section class="sec" style="padding-bottom:0"><div style="background:var(--night);color:#FFFFFF;border-radius:6px;padding:28px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
         <div><p class="eyebrow">${M.bannerEye}</p><h2 class="serif" style="margin:6px 0 0;font-size:30px;color:#FFFFFF">${M.bannerTitle}</h2></div>
-        <div class="tools"><a class="btn" href="3d-studio.html">${M.bannerBtn}</a><button class="btn line" style="color:#FFFFFF;border-color:#FFFFFF" type="button" data-fc-lead="callback">Ask us to call you</button></div></div></section>`;
+        <div class="tools"><a class="btn" href="/3d-studio">${M.bannerBtn}</a><button class="btn line" style="color:#FFFFFF;border-color:#FFFFFF" type="button" data-fc-lead="callback">Ask us to call you</button></div></div></section>`;
     wireTools(ids);
   }
 

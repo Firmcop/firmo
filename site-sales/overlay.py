@@ -322,4 +322,12 @@ for _fn, _canon in [('3d-studio.html', '/3d-studio'), ('careers.html', '/careers
     rewrite(_fn, lambda t, c=_canon: t if 'rel="canonical"' in t else t.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="canonical" href="https://www.firmcop.com' + c + '">' + ('<script>(function(){var m=location.pathname.match(/^\\/careers\\/[\\w-]+$/);if(m)document.querySelector(\'link[rel=canonical]\').href=\'https://www.firmcop.com\'+m[0];})();</script>' if c == '/careers' else ''), 1))
 for _fn in ['2x4.html', 'studio.html', 'design-manager.html', 'design-studio.html', 'tools.html', 'Portal.dc.html']:
     rewrite(_fn, lambda t: t if 'name="robots"' in t else (t.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1) if '<meta charset="utf-8">' in t else t.replace('<title>', '<meta name="robots" content="noindex">\n<title>', 1)))
+# links on the Materials pages go straight to the clean addresses (no "Page with redirect" in Search Console)
+def _clean_links(t):
+    for a, b in [('href="Main.dc.html"', 'href="/"'), ('href="3d-studio.html"', 'href="/3d-studio"'), ("'3d-studio.html?design='", "'/3d-studio?design='"), (": '3d-studio.html';", ": '/3d-studio';"),
+                 ('<a href="collection.html">Browse the collection</a>', '<a href="/designs">Browse the designs</a>'),
+                 ("const listPage = (k) => (k === 'building' || k === 'design') ? 'collection.html' : 'atelier.html';", "const listPage = (k) => (k === 'building' || k === 'design') ? '/designs' : '/atelier';")]:
+        t = t.replace(a, b)
+    return t
+for _fn in ['atelier.html', 'product.html']: rewrite(_fn, _clean_links)
 print('sales overlay applied to', OUT)
