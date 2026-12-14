@@ -319,23 +319,43 @@
       "permanent": true
     },
     {
+      "source": "/3d-studio.html",
+      "destination": "/3d-studio",
+      "permanent": true
+    },
+    {
+      "source": "/careers.html",
+      "destination": "/careers",
+      "permanent": true
+    },
+    {
+      "source": "/catalogues.html",
+      "destination": "/catalogues",
+      "permanent": true
+    },
+    {
+      "source": "/invest.html",
+      "destination": "/invest",
+      "permanent": true
+    },
+    {
       "source": "/configure",
-      "destination": "/3d-studio.html",
+      "destination": "/3d-studio",
       "permanent": false
     },
     {
       "source": "/Configurator.dc.html",
-      "destination": "/3d-studio.html",
+      "destination": "/3d-studio",
       "permanent": true
     },
     {
       "source": "/store",
-      "destination": "/atelier.html",
+      "destination": "/atelier",
       "permanent": false
     },
     {
       "source": "/design-studio",
-      "destination": "/3d-studio.html",
+      "destination": "/3d-studio",
       "permanent": false
     },
     {

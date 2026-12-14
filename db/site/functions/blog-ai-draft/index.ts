@@ -63,7 +63,7 @@ Rules:
 - Answer the search phrase fully and early: the first paragraph says what the reader will learn and gives the short answer.
 - 1,200 to 1,800 words, organised under 4 to 7 <h2> headings (use <h3> sparingly). Use a <table> when comparing options or prices. Include a short FAQ section with 3 to 5 questions as <h3> items.
 - Prices: only quote Firmcop prices from the product list below, written as "from KES …". Never invent a Firmcop price, client, project, statistic, law, fee or approval timeline. Where a fact is needed that you are not given (county fees, regulations, market prices from other suppliers, delivery costs), write a sensible placeholder and mark it [CHECK: what to verify]. It is better to mark too much than to guess.
-- Link to 2 to 5 relevant Firmcop products inside the text with <a href="/collection/SLUG"> for buildings and designs, or <a href="/atelier/SLUG"> for other items. Use only slugs from the list. You may link /3d-studio (design it yourself in 3D) and /works/SLUG for real projects from the list.
+- Link to 2 to 5 relevant Firmcop products inside the text with <a href="/designs/SLUG"> for buildings and designs, or <a href="/atelier/SLUG"> for other items. Use only slugs from the list. You may link /3d-studio (design it yourself in 3D) and /works/SLUG for real projects from the list.
 - End with a short closing section that invites the reader to design it in the 3D Studio or ask Firmcop for a quote.
 - Output only HTML using p, h2, h3, ul, ol, li, strong, em, a, blockquote, table, thead, tbody, tr, th, td. No h1, no images, no styles, no classes.
 

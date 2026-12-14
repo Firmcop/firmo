@@ -126,8 +126,8 @@ async function atelier(req, res, q, s) {
   const fam = (x) => { let n = 0; while (x && x.parent_id && n++ < 6) x = cats.find((y) => y.id === x.parent_id); return x; };
   const path = c ? '/atelier?c=' + enc(c.slug) : '/atelier';
   const ov = (await L.rest('seo_overrides?select=*&path=eq.' + enc(path)).catch(() => []))[0] || {};
-  const noindex = !s.index || !!ov.noindex || (!!want && !c);   // an unknown category is not a page of its own
   const items = c ? prods.filter((p) => under(c.id).includes(p.category_id)) : prods;
+  const noindex = !s.index || !!ov.noindex || (!!want && !c) || (!!c && !items.length);   // an unknown or empty category is not a page of its own
   const f = c && fam(c), top = cats.filter((x) => !x.parent_id);
   const eg = [...new Set(items.map((p) => p.name.toLowerCase()))].slice(0, 3).join(', ');
   const title = c ? `${c.name}${f && f.id !== c.id ? ' · ' + f.name : ''} · Materials · Firmcop` : 'Materials, fittings and furniture · Firmcop Kenya';

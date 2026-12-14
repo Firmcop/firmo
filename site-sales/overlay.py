@@ -71,8 +71,11 @@ new_rd = [
     ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/solutions.html', '/solutions', True), ('/links.html', '/links', True),
     ('/how', '/how-we-build', True), ('/Store.dc.html', '/atelier', False), ('/Team.dc.html', '/how-we-build', False), ('/brand.html', '/', True), ('/aframes', '/a-frames', True), ('/a-frame', '/a-frames', True), ('/cabins', '/pods-cabins', True), ('/pods', '/pods-cabins', True), ('/steel-structures', '/steel', True), ('/container', '/containers', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False), ('/atelier.html', '/atelier', True),
 ]
+new_rd += [('/3d-studio.html', '/3d-studio', True), ('/careers.html', '/careers', True), ('/catalogues.html', '/catalogues', True), ('/invest.html', '/invest', True)]  # one address per page (Search Console duplicates)
 src = {r[0] for r in new_rd}
 v['redirects'] = [{'source': a, 'destination': b, 'permanent': p} for a, b, p in new_rd] + [r for r in v.get('redirects', []) if r['source'] not in src]
+for _r in v['redirects']:  # no redirect chains: old addresses go straight to the clean ones
+    _r['destination'] = {'/3d-studio.html': '/3d-studio', '/atelier.html': '/atelier'}.get(_r['destination'], _r['destination'])
 v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,atelier,404}.html'}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 
@@ -119,6 +122,9 @@ if _at2 != _at: open(_ap, 'w', encoding='utf-8').write(_at2)
 _at3 = open(_ap, encoding='utf-8').read()  # designs: the old approve-only bar became productBar (admin-productedit.js)
 _old_bar = re.compile(r"    if \(!isNew && !p\.published && \['building', 'design'\]\.includes\(p\.kind\)\) \{ // designs saved from New design from photos wait for approval\n.*?\n    \}\n", re.S)
 if _old_bar.search(_at3): open(_ap, 'w', encoding='utf-8').write(_old_bar.sub('', _at3))
+_at4 = open(_ap, encoding='utf-8').read()  # menu: undo repeated 'New design' / 'Starting prices' entries left by an older build step
+_at5 = re.sub(r"(\['prices', 'Starting prices'\], )+", "['prices', 'Starting prices'], ", _at4.replace("['quickdesign', 'New design'], ", ''))
+if _at5 != _at4: open(_ap, 'w', encoding='utf-8').write(_at5)
 patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', 'leads_new'], ['social', 'Social'], "),
                      ("['collection', 'Collection'], ", "['collection', 'Collection'], ['prices', 'Starting prices'], "),
                      ("['prices', 'Starting prices'], ", "['prices', 'Starting prices'], ['stock', 'Container stock'], "),
@@ -127,7 +133,7 @@ patch('admin.html', [("['leads', 'Leads', 'leads_new'], ", "['leads', 'Leads', '
                      ("['careers', 'Careers'], ", "['careers', 'Careers'], ['catalogues', 'Catalogues'], "),
                      ("['catalogues', 'Catalogues'], ", "['catalogues', 'Catalogues'], ['clients', 'Clients'], "),
                      # New design from photos or renders (admin-quickdesign.js): menu, a button on Designs, and approval like projects
-                     ("['collection', 'Collection'], ", "['collection', 'Collection'], ['quickdesign', 'New design'], "),
+                     ("['prices', 'Starting prices'], ['stock', 'Container stock'], ", "['prices', 'Starting prices'], ['stock', 'Container stock'], ['quickdesign', 'New design'], "),
                      ('<button class="btn" type="button" id="newb">Add a building</button>', '<a class="btn line" href="#quickdesign">New design from photos (AI)</a><button class="btn" type="button" id="newb">Add a building</button>'),
                      ("<td>${[!p.published ? pill('hidden') : '',", "<td>${[!p.published ? '<span class=\"pill due\">waiting for approval</span>' : '',"),
                      ("    d.el.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => render(b.dataset.pt));\n    const box = $('#pb', d.el);\n",
@@ -299,4 +305,21 @@ for _fn in ['fc-site.js', 'api/_lib.js']:
     rewrite(_fn, lambda s: re.sub(r"\+ '&w=' \+ w( \+ '&v=\d+')?;", "+ '&w=' + w + '&v=" + WM_V + "';", s))
 
 if os.path.exists(os.path.join(OUT, 'api', 'stock.js')): os.remove(os.path.join(OUT, 'api', 'stock.js'))  # stock now lives in admin (container_stock)
+# ---- Search Console: one address per page, nothing thin in the sitemap ----
+patch('api/sitemap.js', [
+    ("L.rest('catalog_products?select=slug,kind,cover_url,updated_at&", "L.rest('catalog_products?select=slug,kind,cover_url,images,category_id,updated_at&"),
+    ("L.rest('catalog_categories?select=slug,scopes,published&", "L.rest('catalog_categories?select=id,parent_id,slug,scopes,published&"),
+    ("  const urls = [];\n", "  const urls = [];\n  // Materials: a category page only when something is in it; an item page only once it has a picture (thin pages hurt the whole site)\n  const under = (id) => { const o = [id]; for (let i = 0; i < o.length; i++) cats.forEach((y) => { if (y.parent_id === o[i]) o.push(y.id); }); return o; };\n  const catHas = (c) => { const ids = under(c.id); return prods.some((p) => !BUILDING[p.kind] && ids.includes(p.category_id)); };\n  prods.splice(0, prods.length, ...prods.filter((p) => BUILDING[p.kind] || p.cover_url || (p.images || []).length));\n"),
+    ("(c.scopes || []).includes('atelier')) add('/atelier?c='", "(c.scopes || []).includes('atelier') && catHas(c)) add('/atelier?c='"),
+])
+patch('api/page.js', [
+    ("res.setHeader('Location', '/' + scope + '/' + enc(slug));", "res.setHeader('Location', '/' + (scope === 'collection' ? 'designs' : scope) + '/' + enc(slug));"),
+    ("      return done('product.html', {", "      if (scope === 'atelier' && !image) base.noindex = true; // a Materials item without a picture stays out of Google until it has one\n      return done('product.html', {"),
+])
+patch('invest.html', [('<a href="/works/${esc(work.slug)}">', '<a href="/projects/${esc(work.slug)}">')])
+# pages served as plain files: a canonical address; staff tools: never in Google
+for _fn, _canon in [('3d-studio.html', '/3d-studio'), ('careers.html', '/careers'), ('catalogues.html', '/catalogues')]:
+    rewrite(_fn, lambda t, c=_canon: t if 'rel="canonical"' in t else t.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<link rel="canonical" href="https://www.firmcop.com' + c + '">' + ('<script>(function(){var m=location.pathname.match(/^\\/careers\\/[\\w-]+$/);if(m)document.querySelector(\'link[rel=canonical]\').href=\'https://www.firmcop.com\'+m[0];})();</script>' if c == '/careers' else ''), 1))
+for _fn in ['2x4.html', 'studio.html', 'design-manager.html', 'design-studio.html', 'tools.html', 'Portal.dc.html']:
+    rewrite(_fn, lambda t: t if 'name="robots"' in t else (t.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex">', 1) if '<meta charset="utf-8">' in t else t.replace('<title>', '<meta name="robots" content="noindex">\n<title>', 1)))
 print('sales overlay applied to', OUT)
