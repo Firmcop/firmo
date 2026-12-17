@@ -330,4 +330,14 @@ def _clean_links(t):
         t = t.replace(a, b)
     return t
 for _fn in ['atelier.html', 'product.html']: rewrite(_fn, _clean_links)
+# a page that has gone (deleted design, removed product): follow the redirect left for it, only then 404
+patch('api/_lib.js', [
+    ("const ORG = (s) =>", "async function gone(res, s, path) {\n  try {\n    const r = (await rest('seo_redirects?select=destination_path,status_code&active=eq.true&source_path=eq.' + encodeURIComponent(path) + '&limit=1'))[0];\n    if (r) { res.statusCode = r.status_code || 301; res.setHeader('Location', r.destination_path); res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600'); return res.end(); }\n  } catch (e) { /* fall through */ }\n  return notFound(res, s);\n}\nconst ORG = (s) =>"),
+    ("module.exports = { CFG, rest, settings, site, esc, text, clip, img, clean, read, render, send, notFound, ORG, crumbs };", "module.exports = { CFG, rest, settings, site, esc, text, clip, img, clean, read, render, send, notFound, gone, ORG, crumbs };"),
+])
+patch('api/page.js', [
+    ("      if (!p) return L.notFound(res, s);\n      const scope = BUILDING", "      if (!p) return L.gone(res, s, pathOf);\n      const scope = BUILDING"),
+    ("if (!w) return L.notFound(res, s);", "if (!w) return L.gone(res, s, pathOf);"),
+    ("      if (!p) return L.notFound(res, s);\n      const c = p.category", "      if (!p) return L.gone(res, s, pathOf);\n      const c = p.category"),
+])
 print('sales overlay applied to', OUT)
