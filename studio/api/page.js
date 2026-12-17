@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
 
     if (kind === 'product') {
       const p = (await L.rest('catalog_products?select=slug,name,kind,summary,description,seo_title,seo_description,cover_url,images,price_mode,base_price,unit,lead_time_weeks,updated_at,category:catalog_categories(name,slug)&published=eq.true&slug=eq.' + enc(slug)))[0];
-      if (!p) return L.notFound(res, s);
+      if (!p) return L.gone(res, s, pathOf);
       const scope = BUILDING[p.kind] ? 'collection' : 'atelier';
       if (q.get('scope') && q.get('scope') !== scope) { res.statusCode = 301; res.setHeader('Location', '/' + (scope === 'collection' ? 'designs' : scope) + '/' + enc(slug)); return res.end(); }
       const desc = p.seo_description || L.clip(p.summary || L.text(p.description) || `${p.name} from Firmcop, Nairobi.`, 158);
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     }
     if (kind === 'work') {
       const w = (await L.rest('works?select=slug,title,type,location,brief,story,outcome,seo_title,seo_description,images,updated_at,created_at&published=eq.true&slug=eq.' + enc(slug)))[0];
-      if (!w) return L.notFound(res, s);
+      if (!w) return L.gone(res, s, pathOf);
       const desc = w.seo_description || L.clip(w.brief || L.text(w.story) || `${w.title}: a Firmcop ${String(w.type || '').toLowerCase()} project${w.location ? ' in ' + w.location : ''}.`, 158);
       const image = L.img((w.images || [])[0], 1200);
       return done('work.html', {
@@ -62,7 +62,7 @@ module.exports = async (req, res) => {
     }
     if (kind === 'post') {
       const p = (await L.rest('blog_posts?select=*&slug=eq.' + enc(slug)))[0];
-      if (!p) return L.notFound(res, s);
+      if (!p) return L.gone(res, s, pathOf);
       const c = p.category ? (await L.rest('blog_categories?select=slug,name&slug=eq.' + enc(p.category)))[0] : null;
       const desc = p.seo_description || L.clip(p.excerpt || L.text(p.body_html), 158), image = L.img(p.og_image_url || p.cover_url, 1200), html = L.clean(p.body_html);
       const day = p.published_at ? new Date(p.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';

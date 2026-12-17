@@ -84,6 +84,13 @@ function notFound(res, s) {
   let h = read('404.html');
   return send(res, 404, h, { noindex: true, cache: 'public, max-age=0, s-maxage=60' });
 }
+async function gone(res, s, path) {
+  try {
+    const r = (await rest('seo_redirects?select=destination_path,status_code&active=eq.true&source_path=eq.' + encodeURIComponent(path) + '&limit=1'))[0];
+    if (r) { res.statusCode = r.status_code || 301; res.setHeader('Location', r.destination_path); res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600'); return res.end(); }
+  } catch (e) { /* fall through */ }
+  return notFound(res, s);
+}
 const ORG = (s) => ({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Firmcop', url: s.base + '/', logo: s.base + '/img/container.jpg', address: { '@type': 'PostalAddress', addressLocality: 'Nairobi', addressCountry: 'KE' } });
 const crumbs = (s, list) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: list.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: s.base + u })) });
-module.exports = { CFG, rest, settings, site, esc, text, clip, img, clean, read, render, send, notFound, ORG, crumbs };
+module.exports = { CFG, rest, settings, site, esc, text, clip, img, clean, read, render, send, notFound, gone, ORG, crumbs };

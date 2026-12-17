@@ -76,7 +76,7 @@ module.exports = async (req, res) => {
 
     if (kind === 'design') {
       const p = (await L.rest('catalog_products?select=slug,name,kind,summary,description,seo_title,seo_description,cover_url,images,updated_at,price_from_kes,price_approved_at,category:catalog_categories(slug,name)&published=eq.true&slug=eq.' + enc(slug)))[0];
-      if (!p) return L.notFound(res, s);
+      if (!p) return L.gone(res, s, path);
       if (!BUILDING[p.kind]) { res.statusCode = 301; res.setHeader('Location', '/atelier/' + enc(slug)); return res.end(); }
       const desc = p.seo_description || L.clip((p.summary || L.text(p.description) || p.name) + ' Designed and built by Firmcop in Kenya. Request a project estimate.', 158);
       const image = L.img(realExt([p.cover_url].concat(p.images || []))[0] || p.cover_url, 1200);
@@ -94,7 +94,7 @@ module.exports = async (req, res) => {
       });
     }
     const w = (await L.rest('works?select=slug,title,type,location,brief,story,outcome,seo_title,seo_description,images,updated_at,created_at&published=eq.true&slug=eq.' + enc(slug)))[0];
-    if (!w) return L.notFound(res, s);
+    if (!w) return L.gone(res, s, path);
     const concept = /^concept-/.test(w.slug) || /concept/i.test(w.title || '');
     const title = String(w.title || '').replace(/\s*·\s*Concept$/i, '').replace(/(\d)\s*FT\b/g, '$1 ft');
     const desc = w.seo_description || L.clip(w.brief || L.text(w.story) || `${title}: ${concept ? 'a Firmcop concept design' : 'a project built by Firmcop'}${w.location ? ' in ' + w.location : ''}.`, 158);
