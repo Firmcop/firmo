@@ -298,6 +298,14 @@
       <div><h2>Talk to us</h2><a href="/quote">Get a Quote</a><a href="#" data-fc-wa>WhatsApp us</a><a href="#" data-fc-lead="visit">Book a yard visit</a><a href="/my-builds">My Builds</a></div></div>
       <div class="base"><span>© ${new Date().getFullYear()} Firmcop${st.founded_year ? ' · Established ' + esc(st.founded_year) : ''}</span><span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span data-f="soc" style="display:contents"></span>${FC.staffLink('#B3B5B8')}</span></div>`;
     document.body.appendChild(f);
+    // floating WhatsApp button on every page that has the shared footer; the message says which page they came from
+    const oldWa = document.getElementById('fc-wa-fab'); if (oldWa) oldWa.remove();
+    const wa = document.createElement('a'); wa.id = 'fc-wa-fab'; wa.className = 'fc-wa-fab'; wa.target = '_blank'; wa.rel = 'noopener';
+    wa.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg><span class="vh">WhatsApp us</span>';
+    const waHref = () => { const n = String(FC.settings.whatsapp_number || FC.settings.contact_phone || '').replace(/\D/g, ''); const pg = location.pathname === '/' || /home\.html$/.test(location.pathname) ? '' : 'firmcop.com' + location.pathname;
+      return 'https://wa.me/' + n + '?text=' + encodeURIComponent('Hello Firmcop, I found you on your website' + (pg ? '. I was looking at ' + pg : '') + '.'); };
+    wa.href = waHref(); wa.setAttribute('aria-label', 'WhatsApp us'); document.body.appendChild(wa);
+    FC.ready.then(() => { wa.href = waHref(); }).catch(() => {});
     f.querySelector('.nf').onsubmit = async (e) => {
       e.preventDefault(); const fm = e.target, msg = fm.querySelector('.nmsg'), b = fm.querySelector('button');
       if (fm.website.value) return;   // bots fill the hidden field
