@@ -22,6 +22,10 @@
       "destination": "/api/sales-page?kind=static&slug=how-we-build"
     },
     {
+      "source": "/faq",
+      "destination": "/api/sales-page?kind=static&slug=faq"
+    },
+    {
       "source": "/solutions",
       "destination": "/api/sales-page?kind=static&slug=solutions"
     },
@@ -130,7 +134,7 @@
       "includeFiles": "404.html"
     },
     "api/sales-page.js": {
-      "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,atelier,404}.html"
+      "includeFiles": "{home,designs,design,projects,project,quote,how-we-build,faq,solutions,links,brand,atelier,404}.html"
     },
     "api/wm.js": {
       "includeFiles": "brand/wm-*.png",
@@ -241,6 +245,16 @@
     {
       "source": "/how-we-build.html",
       "destination": "/how-we-build",
+      "permanent": true
+    },
+    {
+      "source": "/faq.html",
+      "destination": "/faq",
+      "permanent": true
+    },
+    {
+      "source": "/faqs",
+      "destination": "/faq",
       "permanent": true
     },
     {
