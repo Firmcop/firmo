@@ -10,6 +10,7 @@ const HERO = L.CFG.url + '/storage/v1/object/public/media/imported/mvkwsqst-3ojd
 const STATIC = {
   home: { tpl: 'home.html', path: '/' }, designs: { tpl: 'designs.html', path: '/designs' }, projects: { tpl: 'projects.html', path: '/projects' },
   quote: { tpl: 'quote.html', path: '/quote' }, 'how-we-build': { tpl: 'how-we-build.html', path: '/how-we-build' }, solutions: { tpl: 'solutions.html', path: '/solutions' },
+  faq: { tpl: 'faq.html', path: '/faq', faq: true },
   links: { tpl: 'links.html', path: '/links', noindex: true },
 };
 // /designs?use=… gets its own title, description, heading and address (the same words as the menus in fc-sales.js S.USES)
@@ -21,6 +22,12 @@ const USES = {
 };
 const realExt = (imgs) => (imgs || []).filter((u) => u && !/-(plan|inside)\.(jpe?g|png|webp)/i.test(u)).sort((a, b) => (/ai-photos|unsplash/.test(a) ? 1 : 0) - (/ai-photos|unsplash/.test(b) ? 1 : 0));
 
+// FAQPage structured data from the questions written in faq.html, so the page and the data never disagree
+function faqLd(tpl, un) {
+  const txt = (h) => un(h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+  const qs = [...tpl.matchAll(/<details class="qa"><summary>([\s\S]*?)<\/summary><div class="a">([\s\S]*?)<\/div><\/details>/g)];
+  return { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qs.map((m) => ({ '@type': 'Question', name: txt(m[1]), acceptedAnswer: { '@type': 'Answer', text: txt(m[2]) } })) };
+}
 module.exports = async (req, res) => {
   const u = new URL(req.url, 'http://x'), q = u.searchParams;
   const kind = q.get('kind'), slug = (q.get('slug') || '').trim();
@@ -44,7 +51,7 @@ module.exports = async (req, res) => {
           image: L.img(HERO, 1200), jsonld: [L.crumbs(s, [['Home', '/'], ['Designs', '/designs'], [x.label, fpath]])] }), { noindex: noindex || !!fov.noindex });
       }
       return L.send(res, 200, L.render(tpl, { canonical: ov.canonical_url || s.base + pg.path, noindex, title: ov.title || un(t), description: ov.description || un(d),
-        image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(HERO, 1200), jsonld: pg.path === '/' ? [L.ORG(s)] : [L.crumbs(s, [['Home', '/'], [un(t).split(' · ')[0], pg.path]])],
+        image: ov.og_image_url ? L.img(ov.og_image_url, 1200) : L.img(HERO, 1200), jsonld: pg.path === '/' ? [L.ORG(s)] : [L.crumbs(s, [['Home', '/'], [un(t).split(' · ')[0], pg.path]])].concat(pg.faq ? [faqLd(tpl, un)] : []),
         body: pg.path === '/' ? B.cardsHtml(L) : undefined }), { noindex });
     }
     if (kind === 'brand') { // /containers, /a-frames, /pods-cabins, /steel: one template, each brand's own words written in

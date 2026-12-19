@@ -31,6 +31,14 @@
 .side b{color:#fff}
 .side .wa{margin-top:22px;padding-top:18px;border-top:1px solid #3A3A3A;color:#D2D4D7;font-size:15px}
 .side .wa a{color:#fff;font-weight:700}
+.files{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.files li{display:flex;align-items:center;gap:10px;background:var(--mist);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:15px}
+.files li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files li small{color:var(--muted);font-family:var(--mono);font-size:12px}
+.files li button{border:0;background:transparent;color:var(--ink);font-size:20px;line-height:1;cursor:pointer;width:36px;height:36px;border-radius:50%}
+.files li button:focus-visible{outline:2px solid var(--orange)}
+.fpick{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:1.5px dashed #9EA1A6;border-radius:4px;cursor:pointer;font-weight:600;background:#fff}
+.fpick:focus-within{outline:2px solid var(--orange);outline-offset:2px}
 .done{padding:28px;border:1px solid #A6F4C5;background:#ECFDF3;border-radius:4px}
 .done h2{font-family:var(--display);font-weight:500;font-size:36px;margin:0 0 8px;color:#05603A}
 .done .ref{font:600 22px var(--mono);letter-spacing:.06em;margin:6px 0 14px}
@@ -56,12 +64,15 @@
             <label class="check"><input type="checkbox" id="f-undecided" name="undecided"> Site not decided yet</label></div>
           <div class="field" data-f="brief"><label for="f-brief" id="l-brief">What do you want to build?</label><p class="hint" id="h-brief">Use, rough size, rooms, and anything that matters to you.</p>
             <textarea id="f-brief" name="brief" maxlength="4000" aria-describedby="h-brief"></textarea></div>
+          <div class="field" data-f="files"><label for="f-files" id="l-files">Drawings, BoQ, tender documents or photos <span class="opt">optional</span></label>
+            <p class="hint" id="h-files">Up to 5 files, 10 MB each: PDF, photos, Word or Excel. Only our estimators can open them.</p>
+            <ul class="files" id="flist" aria-live="polite"></ul>
+            <label class="fpick"><input id="f-files" type="file" multiple class="vh" aria-describedby="h-files" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx,.csv,application/pdf,image/*">＋ Attach files</label></div>
           <details class="more" id="more"><summary>Add email, budget or timing <span class="opt">&nbsp;(optional)</span></summary>
             <div class="form" style="gap:14px">
               <div class="field" data-f="email"><label for="f-email">Email <span class="opt">optional</span></label><input id="f-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
               <div class="field" data-f="budget"><label for="f-budget">Budget <span class="opt">optional</span></label><select id="f-budget" name="budget"><option value="">Not sure yet</option><option>Under KES 1M</option><option>KES 1M to 3M</option><option>KES 3M to 6M</option><option>KES 6M to 12M</option><option>Over KES 12M</option></select></div>
               <div class="field" data-f="timing"><label for="f-timing">When do you want it? <span class="opt">optional</span></label><select id="f-timing" name="timing"><option value="">Not sure yet</option><option>As soon as possible</option><option>Within 3 months</option><option>3 to 6 months</option><option>6 months or later</option></select></div>
-              <p class="formnote">Have drawings, a sketch or reference photos? After you send this, share them with us on WhatsApp and quote your reference number.</p>
             </div></details>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:4px"><button class="btn" type="submit" id="qsend" style="min-height:52px;padding:0 28px;font-size:16px">Send quote request</button><span class="formnote" id="qstatus" role="status" aria-live="polite"></span></div>
           <p class="formnote">We use your details only to reply to this request.</p>
@@ -71,6 +82,7 @@
     <aside class="side" aria-labelledby="nh">
       <h2 id="nh">What happens next</h2>
       <ol><li><b>We call you</b> to understand the site, the use and your budget.</li><li><b>You get an estimate</b> with what is included and what is priced separately, such as delivery, cranage, foundations and connections.</li><li><b>We survey the site</b> before the final quote and drawings.</li></ol>
+      <p class="wa" style="border-top:0;padding-top:0;margin-top:18px">Questions about cost, delivery or approvals? <a href="/faq">Read the FAQ</a>.</p>
       <p class="wa">Prefer to chat? <a href="#" data-fc-wa>WhatsApp us</a> or call <a href="tel:+254714521170" id="tel">+254 714 521 170</a>.</p>
       <div data-fc-clients="" data-variant="side" hidden></div>
     </aside>
@@ -151,11 +163,49 @@
     if (!v.name) e.name = 'Please give your name';
     const digits = v.phone.replace(/\D/g, ''); if (digits.length < 9 || digits.length > 15) e.phone = 'Please give a phone or WhatsApp number we can call';
     if (!v.undecided && v.site.length < 2) e.site = 'Tell us the town or county, or tick "Site not decided yet"';
-    if (ctx.source === 'general' && v.brief.length < 10) e.brief = 'Tell us a little about what you want to build';
+    if (ctx.source === 'general' && v.brief.length < 10 && !FILES.length) e.brief = 'Tell us a little about what you want to build';
     if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) e.email = 'Please check the email address';
     return e;
   }
 
+  // ---------- attachments: chosen here, uploaded to the private quote-files bucket when the form is sent ----------
+  const FILES = [], MAXF = 5, MAXB = 10 * 1024 * 1024;
+  const OKEXT = /\.(pdf|jpe?g|png|webp|heic|heif|docx?|xlsx?|csv)$/i;
+  const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv' };
+  const ext = (n) => (String(n).match(/\.([A-Za-z0-9]+)$/) || [, ''])[1].toLowerCase();
+  const kb = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  const flist = $('#flist'), finput = $('#f-files');
+  function drawFiles() {
+    flist.innerHTML = FILES.map((f, i) => `<li><span>${esc(f.name)}</span><small>${kb(f.size)}</small><button type="button" data-i="${i}" aria-label="Remove ${esc(f.name)}">×</button></li>`).join('');
+    flist.querySelectorAll('button').forEach((b) => { b.onclick = () => { FILES.splice(Number(b.dataset.i), 1); drawFiles(); finput.focus(); }; });
+  }
+  finput.addEventListener('change', () => {
+    clearErr('files'); const bad = [];
+    [...finput.files].forEach((f) => {
+      if (FILES.length >= MAXF) return bad.push('You can attach up to ' + MAXF + ' files');
+      if (!OKEXT.test(f.name)) return bad.push(f.name + ' is not a file type we accept. Please send a PDF, photo, Word or Excel file (export CAD drawings to PDF)');
+      if (f.size > MAXB) return bad.push(f.name + ' is larger than 10 MB. Please send a smaller copy, or WhatsApp it');
+      if (!FILES.some((x) => x.name === f.name && x.size === f.size)) FILES.push(f);
+    });
+    finput.value = ''; drawFiles();
+    if (bad.length) setErr('files', [...new Set(bad)].join('. ') + '.');
+  });
+  async function uploadFiles(status) {
+    const cfg = window.FC_SUPA, out = [];
+    for (let i = 0; i < FILES.length; i++) {
+      const f = FILES[i], e = ext(f.name);
+      status.textContent = 'Uploading file ' + (i + 1) + ' of ' + FILES.length + '…';
+      const rnd = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).replace(/-/g, '');
+      const base = f.name.replace(/\.[^.]+$/, '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'file';
+      const path = 'q/' + rnd.slice(0, 20) + '-' + base + '.' + e;
+      const up = await fetch(cfg.url + '/storage/v1/object/quote-files/' + path, { method: 'POST',
+        headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'content-type': MIME[e] || f.type || 'application/octet-stream', 'x-upsert': 'false' }, body: f });
+      if (!up.ok) throw new Error('files: ' + f.name + ' could not be uploaded. Try again, or send it on WhatsApp after you submit.');
+      out.push({ path, name: f.name.slice(0, 160) });
+    }
+    return out;
+  }
   let busy = false;
   $('#qf').addEventListener('submit', async (ev) => {
     ev.preventDefault(); if (busy) return;
@@ -167,12 +217,15 @@
     if (keys.length) { keys.forEach((k) => setErr(k, errs[k])); const first = document.querySelector(`.field[data-f="${keys[0]}"] input, .field[data-f="${keys[0]}"] textarea`); if (first) first.focus(); $('#qstatus').textContent = keys.length + (keys.length === 1 ? ' thing needs' : ' things need') + ' fixing.'; return; }
     busy = true; const btn = $('#qsend'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'Sending…'; $('#qstatus').textContent = 'Sending your request…';
     try {
+      const files = FILES.length ? await uploadFiles($('#qstatus')) : [];
+      $('#qstatus').textContent = 'Sending your request…';
       const r = await FC.rpc('site_submit_quote_request', { _name: v.name, _phone: v.phone, _email: v.email || null, _site: v.undecided ? null : v.site, _site_undecided: v.undecided,
         _brief: v.brief || null, _source: ctx.source, _ref_slug: ctx.ref || null, _budget: v.budget || null, _timing: v.timing || null,
-        _page: (location.pathname + location.search).slice(0, 200), _context: { referrer: document.referrer ? document.referrer.slice(0, 200) : null, brand: ctx.brand || null } });
+        _page: (location.pathname + location.search).slice(0, 200), _context: { referrer: document.referrer ? document.referrer.slice(0, 200) : null, brand: ctx.brand || null }, _files: files.length ? files : null });
+      ctx.sentFiles = files.length;
       done(r, v);
     } catch (e) {
-      const m = String(e.message || e), mm = m.match(/^(name|phone|email|site|brief):\s*(.+)$/);
+      const m = String(e.message || e), mm = m.match(/^(name|phone|email|site|brief|files):\s*(.+)$/);
       if (mm) { setErr(mm[1], mm[2]); const el = document.querySelector(`.field[data-f="${mm[1]}"] input, .field[data-f="${mm[1]}"] textarea`); if (el) el.focus(); $('#qstatus').textContent = ''; }
       else { $('#qerr').hidden = false; $('#qerr').innerHTML = 'Your request did not go through. Please try again, or <a href="#" data-fc-wa>send it on WhatsApp</a>.'; $('#qerr').focus && $('#qerr').setAttribute('tabindex', '-1'); $('#qerr').focus(); $('#qstatus').textContent = ''; }
       busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = 'Send quote request';
@@ -184,7 +237,7 @@
     const msg = 'Hello Firmcop, my quote reference is ' + code + (ctx.name ? ' (' + ctx.name + ')' : '') + '. Here are my drawings or photos:';
     $('#formbox').innerHTML = `<div class="done" tabindex="-1" id="donebox"><h2>Request received</h2><p style="margin:0">Thank you${v.name ? ', ' + esc(v.name.split(' ')[0]) : ''}. An estimator will call or WhatsApp you on <b>${esc(v.phone)}</b>.</p>
       ${code ? `<p class="ref">Reference ${esc(code)}</p>` : ''}
-      <p style="margin:0 0 16px">Have drawings, a sketch or reference photos? Send them on WhatsApp with your reference.</p>
+      <p style="margin:0 0 16px">${ctx.sentFiles ? `We received your ${ctx.sentFiles === 1 ? 'file' : ctx.sentFiles + ' files'}. Anything else? Send it on WhatsApp with your reference.` : 'Have drawings, a sketch or reference photos? Send them on WhatsApp with your reference.'}</p>
       <div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="btn dark" id="wa-refs">Send photos on WhatsApp</button><a class="btn line" href="/designs">Keep browsing designs</a></div></div>`;
     $('#wa-refs').onclick = () => FC.wa(msg);
     $('#donebox').focus();
