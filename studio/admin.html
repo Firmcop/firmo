@@ -2121,16 +2121,16 @@ VIEWS.prices = async (m) => {
 // ---------- New project from photos: one screen, made for a phone on site (added by site-sales/overlay.py) ----------
 // Photos are shrunk on the phone before upload (saves mobile data), notes become a write-up with the AI helper
 // (from the notes, or from the photos with "Read the photos"; see admin-aiphotos.js), and the project is saved as a draft or published. Publishing also creates a social draft.
-async function qwShrink(file, max = 2000) {
+async function qwShrink(file, max = 2500) {
   if (!/^image\/(jpe?g|png|webp|heic|heif)$/i.test(file.type || '') || typeof createImageBitmap !== 'function') return file;
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    // within 2000 px and under 4 MB: upload it exactly as it is, so renders and plans stay sharp (the server compresses once)
-    if (k === 1 && file.size < 4e6 && !/hei[cf]/i.test(file.type)) { file.dims = [bmp.width, bmp.height]; return file; }
+    // within 2500 px (Full HD and more) and under 10 MB: upload it exactly as it is, so photos, renders and plans keep full quality
+    if (k === 1 && file.size < 10e6 && !/hei[cf]/i.test(file.type)) { file.dims = [bmp.width, bmp.height]; return file; }
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95));
     const out = blob ? new File([blob], (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
     out.dims = [c.width, c.height]; return out;
   } catch (e) { return file; }

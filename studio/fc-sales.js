@@ -55,11 +55,13 @@
       <div class="lbx-bar"><span class="lbx-cap"></span>${one ? '' : '<span class="lbx-cnt"></span>'}</div>
       ${one ? '' : `<div class="lbx-th" role="group" aria-label="Photos">${items.map((x, i) => `<button type="button" data-t="${i}" aria-label="Photo ${i + 1}" style="background-image:url('${FC.esc(FC.img(x.u, 160))}')"></button>`).join('')}</div>`}`;
     const img = dlg.querySelector('.lbx-stage img'), th = [...dlg.querySelectorAll('.lbx-th button')]; let i = 0;
+    // as many pixels as the screen has (a Full HD screen gets 1920+), in 320 px steps so the CDN copies are shared
+    const LW = Math.min(2500, Math.max(1280, Math.ceil(Math.max(screen.width, screen.height) * Math.min(2, window.devicePixelRatio || 1) / 320) * 320));
     const show = (n) => { i = (n + items.length) % items.length; const x = items[i];
-      img.src = FC.img(x.u, 1800); img.alt = x.alt || ''; dlg.querySelector('.lbx-lab').textContent = x.label || ''; dlg.querySelector('.lbx-lab').hidden = !x.label;
+      img.src = FC.img(x.u, LW); img.alt = x.alt || ''; dlg.querySelector('.lbx-lab').textContent = x.label || ''; dlg.querySelector('.lbx-lab').hidden = !x.label;
       dlg.querySelector('.lbx-cap').textContent = x.alt || ''; const c = dlg.querySelector('.lbx-cnt'); if (c) c.textContent = (i + 1) + ' / ' + items.length;
       th.forEach((b, k) => b.setAttribute('aria-current', k === i));
-      if (items.length > 1) { const p = new Image(); p.src = FC.img(items[(i + 1) % items.length].u, 1800); } };
+      if (items.length > 1) { const p = new Image(); p.src = FC.img(items[(i + 1) % items.length].u, LW); } };
     dlg.onclick = (e) => { if (e.target.closest('.lbx-x') || e.target === dlg || e.target.classList.contains('lbx-stage')) return dlg.close();
       if (e.target.closest('.lbx-nx')) return show(i + 1); if (e.target.closest('.lbx-pv')) return show(i - 1);
       const t = e.target.closest('[data-t]'); if (t) show(+t.dataset.t); };
@@ -98,8 +100,8 @@
   S.pic = (u, w, alt, opts) => {
     opts = opts || {};
     if (!u) return '<span class="noimg" aria-hidden="true"></span>';
-    const src = FC.img(u, w), src2 = FC.img(u, Math.min(w * 2, 2000));
-    return `<img src="${esc(src)}" srcset="${esc(src)} ${w}w, ${esc(src2)} ${Math.min(w * 2, 2000)}w" sizes="${esc(opts.sizes || '(max-width:700px) 100vw, 33vw')}" alt="${esc(alt || '')}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${opts.style ? ` style="${opts.style}"` : ''}>`;
+    const src = FC.img(u, w), src2 = FC.img(u, Math.min(w * 2, 2400));
+    return `<img src="${esc(src)}" srcset="${esc(src)} ${w}w, ${esc(src2)} ${Math.min(w * 2, 2400)}w" sizes="${esc(opts.sizes || '(max-width:700px) 100vw, 33vw')}" alt="${esc(alt || '')}" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"${opts.style ? ` style="${opts.style}"` : ''}>`;
   };
 
   // ---------- design data: catalogue rows + sizes and rooms from the 3D engine ----------

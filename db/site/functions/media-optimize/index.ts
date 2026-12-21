@@ -8,7 +8,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const BUCKET = "media", MAX = 2000, QUALITY = 86, KEEP_BYTES = 350_000, YEAR = "public, max-age=31536000, immutable";
+const BUCKET = "media", MAX = 2500, QUALITY = 92, KEEP_BYTES = 10_000_000, YEAR = "public, max-age=31536000, immutable";
 const IMG = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?)$/i;
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-media-secret", "access-control-allow-methods": "POST, OPTIONS" };
 const svc = { apikey: SRK, Authorization: "Bearer " + SRK };
@@ -49,7 +49,8 @@ async function record(row: Record<string, unknown>) {
   await rest("media_assets?on_conflict=path", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ ...row, updated_at: new Date().toISOString() }) });
 }
 
-// shrink one stored photo in place: at most 2000 px on the long side, WebP, cached for a year
+// keep each stored photo at full quality: only one larger than 2500 px (the most Supabase can resize to) or 10 MB is resized (WebP, quality 92).
+// Anything smaller is left byte-for-byte as uploaded (Full HD photos and renders stay sharp); every file gets the year-long cache.
 async function optimize(path: string, force = false) {
   if (!IMG.test(path)) return { path, skipped: "not a photo" };
   if (!force) { const done = await rest(`media_assets?select=status&path=eq.${encodeURIComponent(path)}`); if (done && done[0] && done[0].status === "done") return { path, skipped: "already done" }; }
@@ -57,9 +58,9 @@ async function optimize(path: string, force = false) {
     const o = await fetch(pub(path) + "?t=" + Date.now());
     if (!o.ok) throw new Error("cannot read the file (" + o.status + ")");
     const orig = new Uint8Array(await o.arrayBuffer()), type = o.headers.get("content-type") || "", d = dims(orig);
-    const big = d ? Math.max(d[0], d[1]) > MAX : orig.length > 1_500_000;
+    const big = d ? Math.max(d[0], d[1]) > MAX : orig.length > KEEP_BYTES;
     let out = orig, outType = type || "application/octet-stream", w = d ? d[0] : null, h = d ? d[1] : null;
-    if (big || orig.length > KEEP_BYTES || !/webp/.test(type)) {
+    if (big || orig.length > KEEP_BYTES) {
       const s = d && Math.max(d[0], d[1]) > MAX ? MAX / Math.max(d[0], d[1]) : 1;
       const tw = d ? Math.max(1, Math.round(d[0] * s)) : MAX, th = d ? Math.max(1, Math.round(d[1] * s)) : MAX;
       const r = await fetch(`${URL_}/storage/v1/render/image/authenticated/${BUCKET}/${path.split("/").map(encodeURIComponent).join("/")}?width=${Math.min(2500, tw)}&height=${Math.min(2500, th)}&resize=contain&quality=${QUALITY}`, { headers: { ...svc, accept: "image/webp,image/*" } });
