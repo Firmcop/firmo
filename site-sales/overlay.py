@@ -300,13 +300,6 @@ patch('api/_lib.js', [
      "  m = Object.assign({}, m, { image: absImg(m.image), jsonld: (m.jsonld || []).map((j) => j && JSON.parse(JSON.stringify(j).replace(/\"\\/api\\/wm\\?([^\"]*)\"/g, (x, qs) => JSON.stringify(origin + '/api/wm?' + qs + '&f=jpg')))) });"),
 ])
 
-# ---- the FAQ page in the sitemap (its own line, so the address list patched above still matches on a re-run) ----
-patch('api/sitemap.js', [("['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));", "['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));\n  add('/faq', null, '0.7'); // site-sales/faq.html")])
-# ---- quote attachments (db/site/330_quote_attachments.sql): show the files on a quote lead, open each with a signed link ----
-patch('admin.html', [
-    ("VIEWS.leads = (m) => listView(m, {", "// quote attachments are private: open each one with a 10-minute signed link\ndocument.addEventListener('click', async (e) => {\n  const b = e.target.closest && e.target.closest('[data-qfile]'); if (!b) return;\n  e.preventDefault(); const w = window.open('', '_blank');\n  try { const cfg = window.FC_SUPA, t = await FC.auth.token();\n    const r = await fetch(cfg.url + '/storage/v1/object/sign/quote-files/' + b.dataset.qfile, { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 600 }) });\n    const j = await r.json(); if (!r.ok || !j.signedURL) throw new Error(j.message || 'The file could not be opened');\n    if (w) w.location = cfg.url + '/storage/v1' + j.signedURL; else window.open(cfg.url + '/storage/v1' + j.signedURL, '_blank', 'noopener');\n  } catch (ex) { if (w) w.close(); toast(ex.message, true); }\n});\n" + "VIEWS.leads = (m) => listView(m, {"),
-])
-
 WM_V = '6'  # bump when the watermark changes: the CDN keeps each image for a year
 for _fn in ['fc-site.js', 'api/_lib.js']:
     rewrite(_fn, lambda s: re.sub(r"\+ '&w=' \+ w( \+ '&v=\d+')?;", "+ '&w=' + w + '&v=" + WM_V + "';", s))
@@ -347,4 +340,12 @@ patch('api/page.js', [
     ("if (!w) return L.notFound(res, s);", "if (!w) return L.gone(res, s, pathOf);"),
     ("      if (!p) return L.notFound(res, s);\n      const c = p.category", "      if (!p) return L.gone(res, s, pathOf);\n      const c = p.category"),
 ])
+
+# ---- the FAQ page in the sitemap (its own line, so the address list patched above still matches on a re-run) ----
+patch('api/sitemap.js', [("['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));", "['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));\n  add('/faq', null, '0.7'); // site-sales/faq.html")])
+# ---- quote attachments (db/site/330_quote_attachments.sql): show the files on a quote lead, open each with a signed link ----
+patch('admin.html', [
+    ("VIEWS.leads = (m) => listView(m, {", "// quote attachments are private: open each one with a 10-minute signed link\ndocument.addEventListener('click', async (e) => {\n  const b = e.target.closest && e.target.closest('[data-qfile]'); if (!b) return;\n  e.preventDefault(); const w = window.open('', '_blank');\n  try { const cfg = window.FC_SUPA, t = await FC.auth.token();\n    const r = await fetch(cfg.url + '/storage/v1/object/sign/quote-files/' + b.dataset.qfile, { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 600 }) });\n    const j = await r.json(); if (!r.ok || !j.signedURL) throw new Error(j.message || 'The file could not be opened');\n    if (w) w.location = cfg.url + '/storage/v1' + j.signedURL; else window.open(cfg.url + '/storage/v1' + j.signedURL, '_blank', 'noopener');\n  } catch (ex) { if (w) w.close(); toast(ex.message, true); }\n});\n" + "VIEWS.leads = (m) => listView(m, {"),
+])
+
 print('sales overlay applied to', OUT)
