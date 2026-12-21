@@ -16,14 +16,14 @@ const OK_PATH = /^[A-Za-z0-9][A-Za-z0-9._\/ %()+-]{0,300}$/;
 module.exports = async (req, res) => {
   const q = new URL(req.url, 'http://x').searchParams;
   const p = String(q.get('p') || '').replace(/^\/+/, '');
-  const w = Math.max(80, Math.min(2400, Math.round(Number(q.get('w')) || 1200)));
+  const w = Math.max(80, Math.min(2500, Math.round(Number(q.get('w')) || 1200)));
   const jpg = q.get('f') === 'jpg';
   const g = String(q.get('g') || ''); // or a photo from Google Drive (container stock Sheet), by file id
   if (g ? !/^[A-Za-z0-9_-]{20,80}$/.test(g) : (!OK_PATH.test(p) || p.includes('..'))) { res.statusCode = 400; return res.end('bad path'); }
   try {
-    // Supabase sizes the original; we only add the mark
+    // Supabase sizes the original at full quality; the only compression is our one encode below
     const src = g ? 'https://drive.google.com/thumbnail?id=' + g + '&sz=w' + w
-      : CFG.url + '/storage/v1/render/image/public/media/' + p.split('/').map(encodeURIComponent).join('/') + '?width=' + w + '&quality=88';
+      : CFG.url + '/storage/v1/render/image/public/media/' + p.split('/').map(encodeURIComponent).join('/') + '?width=' + w + '&quality=100';
     const r = await fetch(src, { redirect: 'follow' });
     if (g && !/^image\//.test(r.headers.get('content-type') || '')) { res.statusCode = 404; res.setHeader('Cache-Control', 'public, max-age=300'); return res.end('not shared'); }
     if (!r.ok) { res.statusCode = r.status === 404 ? 404 : 502; res.setHeader('Cache-Control', 'public, max-age=60'); return res.end('not found'); }
@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
       marks.push({ input: await sharp(layer(lum > 140 || plan ? 'wm-corner-dark.png' : 'wm-corner-light.png')).resize({ width: cw }).toBuffer(), left, top });
     }
     let out = sharp(base).composite(marks).withExif({ IFD0: { Copyright: 'Copyright Firmcop - www.firmcop.com', Artist: 'Firmcop Spaces' } });
-    out = jpg ? out.jpeg({ quality: 84, mozjpeg: true }) : out.webp({ quality: 80 });
+    out = jpg ? out.jpeg({ quality: 90, mozjpeg: true, chromaSubsampling: '4:4:4' }) : out.webp({ quality: 90, smartSubsample: true });
     const buf = await out.toBuffer();
     res.statusCode = 200;
     res.setHeader('Content-Type', jpg ? 'image/jpeg' : 'image/webp');
