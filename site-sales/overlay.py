@@ -10,7 +10,7 @@ import json, os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'studio'))
 
-PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'solutions.html', 'links.html', 'brand.html', 'invoice.html', 'unsubscribe.html', 'careers.html', 'catalogues.html']
+PAGES = ['3d-studio.html', 'home.html', 'designs.html', 'design.html', 'projects.html', 'project.html', 'quote.html', 'how-we-build.html', 'faq.html', 'solutions.html', 'links.html', 'brand.html', 'invoice.html', 'unsubscribe.html', 'careers.html', 'catalogues.html']
 ASSETS = ['fc-sales.css', 'fc-sales.js']
 for f in PAGES + ASSETS:
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, f))
@@ -47,7 +47,7 @@ for fn in ['atelier.html', 'blog.html', 'invest.html', 'product.html', 'work.htm
 vp = os.path.join(OUT, 'vercel.json')
 v = json.load(open(vp))
 BRAND_PAGES = {'/containers': 'containers', '/a-frames': 'aframes', '/pods-cabins': 'cabins', '/steel': 'steel'}  # see api/_brands.js
-STATIC = {'/': 'home', '/designs': 'designs', '/projects': 'projects', '/quote': 'quote', '/how-we-build': 'how-we-build', '/solutions': 'solutions', '/links': 'links'}
+STATIC = {'/': 'home', '/designs': 'designs', '/projects': 'projects', '/quote': 'quote', '/how-we-build': 'how-we-build', '/faq': 'faq', '/solutions': 'solutions', '/links': 'links'}
 new_rw = [{'source': p, 'destination': f'/api/sales-page?kind=static&slug={s}'} for p, s in STATIC.items()] + [
     {'source': '/designs/:slug', 'destination': '/api/sales-page?kind=design&slug=:slug'},
     {'source': '/atelier', 'destination': '/api/sales-page?kind=atelier'},  # Materials: server-written title, heading and item list per ?c= category
@@ -68,7 +68,7 @@ new_rd = [
     ('/DesignDetail.dc.html', '/designs/design-container-one-bed-40', True), ('/design.html', '/designs', True), ('/product.html', '/designs', False),
     ('/works', '/projects', True), ('/works/:slug', '/projects/:slug', True), ('/Projects.dc.html', '/projects', True), ('/work.html', '/projects', True),
     ('/projects.html', '/projects', True), ('/project.html', '/projects', True), ('/designs.html', '/designs', True),
-    ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/solutions.html', '/solutions', True), ('/links.html', '/links', True),
+    ('/quote.html', '/quote', True), ('/how-we-build.html', '/how-we-build', True), ('/faq.html', '/faq', True), ('/faqs', '/faq', True), ('/solutions.html', '/solutions', True), ('/links.html', '/links', True),
     ('/how', '/how-we-build', True), ('/Store.dc.html', '/atelier', False), ('/Team.dc.html', '/how-we-build', False), ('/brand.html', '/', True), ('/aframes', '/a-frames', True), ('/a-frame', '/a-frames', True), ('/cabins', '/pods-cabins', True), ('/pods', '/pods-cabins', True), ('/steel-structures', '/steel', True), ('/container', '/containers', True), ('/get-a-quote', '/quote', True), ('/materials', '/atelier', False), ('/atelier.html', '/atelier', True),
 ]
 new_rd += [('/3d-studio.html', '/3d-studio', True), ('/careers.html', '/careers', True), ('/catalogues.html', '/catalogues', True), ('/invest.html', '/invest', True)]  # one address per page (Search Console duplicates)
@@ -76,7 +76,7 @@ src = {r[0] for r in new_rd}
 v['redirects'] = [{'source': a, 'destination': b, 'permanent': p} for a, b, p in new_rd] + [r for r in v.get('redirects', []) if r['source'] not in src]
 for _r in v['redirects']:  # no redirect chains: old addresses go straight to the clean ones
     _r['destination'] = {'/3d-studio.html': '/3d-studio', '/atelier.html': '/atelier'}.get(_r['destination'], _r['destination'])
-v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,solutions,links,brand,atelier,404}.html'}
+v.setdefault('functions', {})['api/sales-page.js'] = {'includeFiles': '{home,designs,design,projects,project,quote,how-we-build,faq,solutions,links,brand,atelier,404}.html'}
 open(vp, 'w').write(json.dumps(v, indent=2) + '\n')
 
 # the sitemap lists the new addresses
@@ -100,7 +100,7 @@ LEAD_CTX = ("<dt>Message</dt><dd>${esc(r.message || '')}</dd>"
             " const ref = c.ref_slug ? `<a href=\"/${c.source === 'project' ? 'projects' : 'designs'}/${encodeURIComponent(c.ref_slug)}\" target=\"_blank\" rel=\"noopener\">${esc(c.ref_name || c.ref_slug)}</a>` : '';"
             " const src = r.channel ? esc(String(r.channel).replace('_', ' ')) + (c.utm && c.utm.campaign ? ' · ' + esc(c.utm.campaign) : '') + (c.utm && c.utm.content ? ' · ' + esc(c.utm.content) : '') : '';"
             " return row('Where from', src) + row('Quote for', c.source ? esc(c.source === 'design' ? 'A design' : c.source === 'project' ? 'A similar project' : 'Custom brief') : '') + row(c.source === 'project' ? 'Project' : 'Design', ref)"
-            " + row('Brand', esc(({ containers: 'Containers', aframes: 'A-Frames', cabins: 'Pods & Cabins', steel: 'Steel Structures' })[c.brand] || '')) + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')); })()}</dl>")
+            " + row('Brand', esc(({ containers: 'Containers', aframes: 'A-Frames', cabins: 'Pods & Cabins', steel: 'Steel Structures' })[c.brand] || '')) + row('Site', c.site_undecided ? 'Not decided yet' : esc(c.site || '')) + row('Budget', esc(c.budget || '')) + row('Timing', esc(c.timing || '')) + row('Files', Array.isArray(c.files) && c.files.length ? c.files.map((f) => `<button type=\"button\" class=\"btn line\" style=\"min-height:34px;padding:0 10px;margin:0 6px 6px 0;font-size:13px\" data-qfile=\"${esc(f.path)}\">${esc(f.name || 'File')}${f.size ? ' · ' + (f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') : ''}</button>`).join('') : ''); })()}</dl>")
 LEAD_CHANNELS = ("const LEAD_CHANNELS = [['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['pinterest', 'Pinterest'], ['phone', 'Phone call'], ['walk_in', 'Walk-in or yard visit'], ['referral', 'Referral'], ['website', 'Website'], ['google', 'Google'], ['linkedin', 'LinkedIn'], ['youtube', 'YouTube'], ['email', 'Email'], ['other', 'Other']];\n"
                  "const LEAD_KINDS = ['quote', 'visit', ")
 SOCIAL_JS = ('// >>> social (site-sales/admin-social.js)\n' + open(os.path.join(HERE, 'admin-social.js'), encoding='utf-8').read()
@@ -340,4 +340,12 @@ patch('api/page.js', [
     ("if (!w) return L.notFound(res, s);", "if (!w) return L.gone(res, s, pathOf);"),
     ("      if (!p) return L.notFound(res, s);\n      const c = p.category", "      if (!p) return L.gone(res, s, pathOf);\n      const c = p.category"),
 ])
+
+# ---- the FAQ page in the sitemap (its own line, so the address list patched above still matches on a re-run) ----
+patch('api/sitemap.js', [("['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));", "['/invest', '0.6']].forEach(([p, pr]) => add(p, null, pr));\n  add('/faq', null, '0.7'); // site-sales/faq.html")])
+# ---- quote attachments (db/site/330_quote_attachments.sql): show the files on a quote lead, open each with a signed link ----
+patch('admin.html', [
+    ("VIEWS.leads = (m) => listView(m, {", "// quote attachments are private: open each one with a 10-minute signed link\ndocument.addEventListener('click', async (e) => {\n  const b = e.target.closest && e.target.closest('[data-qfile]'); if (!b) return;\n  e.preventDefault(); const w = window.open('', '_blank');\n  try { const cfg = window.FC_SUPA, t = await FC.auth.token();\n    const r = await fetch(cfg.url + '/storage/v1/object/sign/quote-files/' + b.dataset.qfile, { method: 'POST', headers: { apikey: cfg.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 600 }) });\n    const j = await r.json(); if (!r.ok || !j.signedURL) throw new Error(j.message || 'The file could not be opened');\n    if (w) w.location = cfg.url + '/storage/v1' + j.signedURL; else window.open(cfg.url + '/storage/v1' + j.signedURL, '_blank', 'noopener');\n  } catch (ex) { if (w) w.close(); toast(ex.message, true); }\n});\n" + "VIEWS.leads = (m) => listView(m, {"),
+])
+
 print('sales overlay applied to', OUT)
