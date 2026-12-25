@@ -2,7 +2,7 @@
 // model, monthly limit and usage log live in one place.
 // Provider: whichever key is set in Supabase (Edge Functions > Secrets), or the one named in site setting ai_provider:
 //   GEMINI_API_KEY (Google AI Studio)  ·  ANTHROPIC_API_KEY (Claude)  ·  OPENAI_API_KEY  ·  AI_API_KEY (OpenRouter)
-// Tasks: status, test, blog_draft, invest_description, product_description, social_caption, work_writeup, job_posting, job_grade,
+// Tasks: status, test, blog_draft, invest_description, product_description, social_caption, work_writeup, job_posting, job_grade, seo_fixes,
 //   photo_read (looks at up to 8 photos of a design or project: what each shows, which is the best cover, a draft write-up).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -252,6 +252,43 @@ ${VOICE}
       user: `Facts (JSON):\n${JSON.stringify(facts)}\n\nReply with one JSON object and nothing else: {"title": "...", "brief": "...", "story": "..."}`,
       max: 1500,
       finish: (o) => ({ title: String(o.title || "").replace(/\s*·?\s*concept\s*$/i, "").slice(0, 90), brief: String(o.brief || "").slice(0, 400), story: String(o.story || "").slice(0, 3000) }),
+    };
+  },
+  // SEO › Checks › AI suggestions: a search title and description for each page the audit flagged. Staff review every one before it is saved.
+  seo_fixes: async (b) => {
+    const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 10).map((x: Record<string, any>) => ({
+      key: clip(x.key, 60), page: clip(x.path, 200), problems: (Array.isArray(x.problems) ? x.problems : []).slice(0, 6).map((p: unknown) => clip(p, 120)),
+      current_title: clip(x.title, 200), current_description: clip(x.description, 400), main_heading: clip(x.h1, 160), kind_of_page: clip(x.kind, 60),
+      facts: clip(x.facts, 1500) })).filter((x: { key: string; page: string }) => x.key && x.page);
+    if (!items.length) throw new Error("No pages to fix");
+    const taken = (Array.isArray(b.other_titles) ? b.other_titles : []).slice(0, 120).map((t: unknown) => clip(t, 90)).filter(Boolean);
+    return {
+      system: `You fix search titles and meta descriptions for pages of www.firmcop.com: Firmcop designs, fabricates and installs container buildings, A-frames, pods and cabins and steel structures from its yard in Utawala, Nairobi, Kenya. An editor checks every suggestion before it is saved.
+${VOICE}
+Rules for each page:
+- Use only what the page's facts, heading and current text say. Never add a price, size, lead time, warranty, client, award, statistic or claim that is not there. Never write placeholders or [CHECK] marks: if a fact is missing, leave it out.
+- title: 30 to 60 characters. Say what the page offers, and "Kenya" or the place where it fits naturally. End with " · Firmcop" only if it still fits in 60 characters. No ALL CAPS, no clickbait, no keyword stuffing.
+- description: 120 to 155 characters, one or two plain sentences that make a buyer want to click: what it is, who it is for, and a soft next step (see designs, get a quote, visit the yard) where it fits.
+- Every title must be different from the other pages' titles listed, and from each other.
+- If the current title or description is already good and has no problem listed, return null for it instead of rewriting it.
+- why: one short sentence for the editor on what you changed and why.`,
+      user: `Titles already used by other pages (do not repeat): ${JSON.stringify(taken)}
+
+Pages (JSON):
+${JSON.stringify(items)}
+
+Reply with one JSON object and nothing else: {"fixes": [{"key": "...", "title": "... or null", "description": "... or null", "why": "..."}]}`,
+      max: 2500,
+      finish: (o) => {
+        const keys = new Set(items.map((x: { key: string }) => x.key));
+        const fixes = (Array.isArray(o.fixes) ? o.fixes : []).filter((f: Record<string, any>) => f && keys.has(String(f.key))).map((f: Record<string, any>) => {
+          const bad = (v: string) => /\[CHECK|\bTODO\b|\bnull\b/i.test(v); // a suggestion with a placeholder is not offered
+          const t = f.title == null ? null : clip(f.title, 70), d = f.description == null ? null : clip(f.description, 170);
+          return { key: String(f.key), title: t && !bad(t) ? t : null, description: d && !bad(d) ? d : null, why: clip(f.why, 240) };
+        });
+        return { fixes };
+      },
     };
   },
   product_description: async (b) => {
