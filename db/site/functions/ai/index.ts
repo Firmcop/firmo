@@ -260,7 +260,9 @@ ${VOICE}
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 10).map((x: Record<string, any>) => ({
       key: clip(x.key, 60), page: clip(x.path, 200), problems: (Array.isArray(x.problems) ? x.problems : []).slice(0, 6).map((p: unknown) => clip(p, 120)),
       current_title: clip(x.title, 200), current_description: clip(x.description, 400), main_heading: clip(x.h1, 160), kind_of_page: clip(x.kind, 60),
-      facts: clip(x.facts, 1500) })).filter((x: { key: string; page: string }) => x.key && x.page);
+      facts: clip(x.facts, 1500),
+      // real Google searches this page appears for (Search Console, last 28 days): phrase, views, clicks, average position
+      google_searches: (Array.isArray(x.searches) ? x.searches : []).slice(0, 8).map((q: Record<string, any>) => ({ phrase: clip(q.q, 120), views: Math.round(Number(q.i) || 0), clicks: Math.round(Number(q.c) || 0), position: Math.round((Number(q.p) || 0) * 10) / 10 })).filter((q: { phrase: string }) => q.phrase) })).filter((x: { key: string; page: string }) => x.key && x.page);
     if (!items.length) throw new Error("No pages to fix");
     const taken = (Array.isArray(b.other_titles) ? b.other_titles : []).slice(0, 120).map((t: unknown) => clip(t, 90)).filter(Boolean);
     return {
@@ -272,20 +274,23 @@ Rules for each page:
 - description: 120 to 155 characters, one or two plain sentences that make a buyer want to click: what it is, who it is for, and a soft next step (see designs, get a quote, visit the yard) where it fits.
 - Every title must be different from the other pages' titles listed, and from each other.
 - If the current title or description is already good and has no problem listed, return null for it instead of rewriting it.
-- why: one short sentence for the editor on what you changed and why.`,
+- google_searches, when given, are real searches this page already appears for on Google. Build the title and description around the most valuable one that truly matches the page: usually the phrase with the most views where the page ranks between 3 and 20. Use its words naturally (exact phrase where it reads well); do not stuff in several phrases. Ignore phrases about something the page does not offer.
+- If a problem says the page is shown often but rarely clicked, make the title and description more specific and appealing for that search, without promising anything the page does not say.
+- why: one short sentence for the editor on what you changed and why, naming the search phrase you targeted if any.
+- tip: one concrete change to the page itself that would help it rank for that phrase (for example a heading or a short section answering a question buyers search), or null. Only suggest content the business can truthfully add; never suggest adding prices or claims.`,
       user: `Titles already used by other pages (do not repeat): ${JSON.stringify(taken)}
 
 Pages (JSON):
 ${JSON.stringify(items)}
 
-Reply with one JSON object and nothing else: {"fixes": [{"key": "...", "title": "... or null", "description": "... or null", "why": "..."}]}`,
-      max: 2500,
+Reply with one JSON object and nothing else: {"fixes": [{"key": "...", "title": "... or null", "description": "... or null", "why": "...", "target": "the search phrase targeted, or null", "tip": "... or null"}]}`,
+      max: 3500,
       finish: (o) => {
         const keys = new Set(items.map((x: { key: string }) => x.key));
         const fixes = (Array.isArray(o.fixes) ? o.fixes : []).filter((f: Record<string, any>) => f && keys.has(String(f.key))).map((f: Record<string, any>) => {
           const bad = (v: string) => /\[CHECK|\bTODO\b|\bnull\b/i.test(v); // a suggestion with a placeholder is not offered
           const t = f.title == null ? null : clip(f.title, 70), d = f.description == null ? null : clip(f.description, 170);
-          return { key: String(f.key), title: t && !bad(t) ? t : null, description: d && !bad(d) ? d : null, why: clip(f.why, 240) };
+          return { key: String(f.key), title: t && !bad(t) ? t : null, description: d && !bad(d) ? d : null, why: clip(f.why, 240), target: f.target ? clip(f.target, 120) : null, tip: f.tip && !bad(String(f.tip)) ? clip(f.tip, 300) : null };
         });
         return { fixes };
       },
